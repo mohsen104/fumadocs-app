@@ -1,0 +1,23 @@
+---
+title: Rendering Strategies
+---
+
+## SSG (Static Site Generation)
+
+- Time: Build time
+- Suitable for: Static content (blog posts, docs)
+- Next.js 13+: fetch with cache: 'force-cache'
+
+## ISR (Incremental Static Regeneration)
+
+- Mechanism: Regenerate static pages in background
+- On-Demand Revalidation: revalidatePath() or revalidateTag()
+
+## SSR (Server-Side Rendering)
+
+- Time: Every request
+- Next.js 13+: fetch with cache: 'no-store' or using headers(), cookies()
+
+## CSR (Client-Side Rendering)
+
+- Method: Using 'use client' and hooks like useEffect

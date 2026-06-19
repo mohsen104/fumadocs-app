@@ -1,0 +1,69 @@
+---
+title: Lifting State Up
+description: Moving state to the highest common parent component that needs it
+---
+
+## Why Lifting State Up?
+
+1. Synchronization: Multiple components need same state
+2. Single Source of Truth: State stored in one place only
+3. Data Flow: Top-down (one-way data flow)
+
+```jsx title="react"
+// ❌ Before - state separate in each component
+function TemperatureInput() {
+  const [temp, setTemp] = useState(0);
+  return <input value={temp} onChange={(e) => setTemp(e.target.value)} />;
+}
+
+function App() {
+  return (
+    <div>
+      <TemperatureInput /> {/* Celsius */}
+      <TemperatureInput /> {/* Fahrenheit */}
+      {/* These two aren't synced! */}
+    </div>
+  );
+}
+
+// ✅ After - lifting state up
+function TemperatureInput({ temp, onTempChange, scale }) {
+  return (
+    <div>
+      <label>Temperature in {scale}:</label>
+      <input value={temp} onChange={(e) => onTempChange(e.target.value)} />
+    </div>
+  );
+}
+
+function App() {
+  const [temperature, setTemperature] = useState(0);
+  const [scale, setScale] = useState("c");
+
+  const celsius = scale === "f" ? ((temperature - 32) * 5) / 9 : temperature;
+
+  const fahrenheit = scale === "c" ? (temperature * 9) / 5 + 32 : temperature;
+
+  return (
+    <div>
+      <TemperatureInput
+        scale="c"
+        temp={celsius}
+        onTempChange={(temp) => {
+          setTemperature(temp);
+          setScale("c");
+        }}
+      />
+      <TemperatureInput
+        scale="f"
+        temp={fahrenheit}
+        onTempChange={(temp) => {
+          setTemperature(temp);
+          setScale("f");
+        }}
+      />
+      <p>Water is {celsius >= 100 ? "boiling" : "not boiling"}</p>
+    </div>
+  );
+}
+```
