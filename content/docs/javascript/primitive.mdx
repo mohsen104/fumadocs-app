@@ -1,0 +1,56 @@
+---
+title: Primitive
+description: Basic data types that hold actual values, not references
+---
+
+```js title="javscript"
+// Primitive types (7 types)
+const str = "hello"           // string
+const num = 42                // number
+const bool = true             // boolean
+const nothing = null          // null
+const undef = undefined       // undefined
+const sym = Symbol('id')      // symbol
+const big = 9007199254740991n // bigint
+
+// Key characteristic: they are immutable
+let x = 5
+let y = x     // value copied
+y = 10
+console.log(x) // 5 (unchanged)
+
+// Reference types
+const obj1 = { name: 'Ali' }
+const obj2 = obj1  // reference copied
+obj2.name = 'Reza'
+console.log(obj1.name) // 'Reza' (changed!)
+
+// Comparison
+5 === 5                        // true (value comparison)
+"hello" === "hello"            // true
+{ name: 'Ali' } === { name: 'Ali' } // false (different references)
+
+// Primitives are converted to objects (boxing)
+const str = "hello"
+str.toUpperCase() // How does it have methods?
+// Behind the scenes: new String(str).toUpperCase()
+```
+
+```jsx title="react"
+// In React
+function Component() {
+  const [count, setCount] = useState(0) // primitive - simple comparison
+  const [user, setUser] = useState({ name: 'Ali' }) // reference - needs spread
+  
+  // ✅ primitive
+  setCount(count + 1)
+  
+  // ❌ reference - React won't detect change
+  user.name = 'Reza'
+  setUser(user)
+  
+  // ✅ reference - new object
+  setUser({ ...user, name: 'Reza' })
+}
+```
+

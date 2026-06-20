@@ -1,0 +1,120 @@
+---
+title: Readonly Use Cases
+description: Prevent modification after initial assignment
+---
+
+```ts title="typescript"
+// 1. Properties
+interface User {
+  readonly id: number;
+  name: string;
+  readonly createdAt: Date;
+}
+
+const user: User = {
+  id: 1,
+  name: "Ali",
+  createdAt: new Date(),
+};
+
+user.name = "Reza"; // ✅
+// user.id = 2 // ❌ Error!
+// user.createdAt = new Date() // ❌ Error!
+
+// 2. Arrays
+const numbers: readonly number[] = [1, 2, 3];
+const numbers2: ReadonlyArray<number> = [1, 2, 3];
+
+// numbers.push(4) // ❌ Error!
+// numbers[0] = 10 // ❌ Error!
+const first = numbers[0]; // ✅ Reading OK
+
+// 3. Tuples
+const point: readonly [number, number] = [10, 20];
+// point[0] = 15 // ❌ Error!
+
+// 4. Class Properties
+class Config {
+  readonly apiUrl: string;
+  readonly timeout: number;
+
+  constructor(apiUrl: string, timeout: number) {
+    this.apiUrl = apiUrl;
+    this.timeout = timeout;
+  }
+
+  updateUrl() {
+    // this.apiUrl = 'new url' // ❌ Error!
+  }
+}
+
+// 5. Function Parameters
+function process(data: readonly string[]) {
+  // data.push('new') // ❌ Error!
+  const copy = [...data]; // ✅ Make a copy
+  copy.push("new"); // ✅ Work on copy
+}
+```
+
+## Why use it?
+
+```ts title="typescript"
+// Prevent unwanted mutations
+function sortNumbers(numbers: number[]): number[] {
+  // ❌ Problem: input array is mutated
+  return numbers.sort((a, b) => a - b);
+}
+
+const nums = [3, 1, 2];
+const sorted = sortNumbers(nums);
+console.log(nums); // [1, 2, 3] - original changed!
+
+// ✅ Solution with readonly
+function sortNumbers(numbers: readonly number[]): number[] {
+  return [...numbers].sort((a, b) => a - b);
+}
+
+const nums = [3, 1, 2];
+const sorted = sortNumbers(nums);
+console.log(nums); // [3, 1, 2] - unchanged
+
+// Immutable state patterns (Redux, Zustand)
+interface State {
+  readonly users: readonly User[];
+  readonly count: number;
+}
+
+function reducer(state: State, action: Action): State {
+  // state.count++ // ❌ Error!
+  return { ...state, count: state.count + 1 }; // ✅ New object
+}
+
+// Readonly with generics
+function freeze<T>(obj: T): Readonly<T> {
+  return Object.freeze(obj);
+}
+
+const config = freeze({ apiUrl: "https://api.com", timeout: 5000 });
+// config.apiUrl = 'new' // ❌ Error!
+
+// Deep readonly
+type DeepReadonly<T> = {
+  readonly [P in keyof T]: DeepReadonly<T[P]>;
+};
+
+interface Config {
+  database: {
+    host: string;
+    port: number;
+  };
+}
+
+const config: DeepReadonly<Config> = {
+  database: {
+    host: "localhost",
+    port: 5432,
+  },
+};
+
+// config.database.host = 'new' // ❌ Error! (deep immutability)
+```

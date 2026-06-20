@@ -1,0 +1,70 @@
+---
+title: Basic Types
+---
+
+## Primitives
+
+````ts title="typescript"
+let name: string = "Ali"
+let age: number = 25
+let isActive: boolean = true
+let nothing: null = null
+let undef: undefined = undefined
+```
+## Arrays
+
+```ts title="typescript"
+let numbers: number[] = [1, 2, 3]
+let strings: Array<string> = ["a", "b"]
+```
+## Tuple
+
+```ts title="typescript"
+let tuple: [string, number] = ["Ali", 25]
+```
+## Enum
+
+```ts title="typescript"
+enum Direction {
+  Up,    // 0
+  Down,  // 1
+  Left,  // 2
+  Right  // 3
+}
+
+enum Status {
+  Active = "ACTIVE",
+  Inactive = "INACTIVE"
+}
+```
+
+## Any (loses type safety)
+
+```ts title="typescript"
+let anything: any = "hello"
+anything = 123
+anything = true
+```
+
+## Unknown (safer than any)
+
+```ts title="typescript"
+let uncertain: unknown = "hello"
+// uncertain.toUpperCase() // Error!
+if (typeof uncertain === "string") {
+  uncertain.toUpperCase() // ✅
+}
+```
+
+## Void
+```ts title="typescript"
+function log(message: string): void {
+  console.log(message)
+}
+```
+## Never (never returns)
+```ts title="typescript"
+function throwError(message: string): never {
+  throw new Error(message)
+}
+```

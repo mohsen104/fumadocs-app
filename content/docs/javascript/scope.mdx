@@ -1,0 +1,23 @@
+---
+title: Scope
+---
+
+```js title="javscript"
+// Global scope
+var globalVar = 'everywhere'
+
+function test() {
+  // Function scope
+  var functionVar = 'only inside function'
+
+  if (true) {
+    // Block scope
+    let blockLet = 'only inside this block'
+    const blockConst = 'only inside this block'
+    var functionVar2 = 'entire function' // var is not block-scoped!
+  }
+
+  console.log(functionVar2) // works
+  // console.log(blockLet) // Error!
+}
+```

@@ -1,0 +1,123 @@
+---
+title: Never vs Void
+---
+
+## Void
+
+Function returns nothing but completes
+
+```ts title="typescript"
+// Void: function completes
+function logMessage(message: string): void {
+  console.log(message)
+  // no return or return;
+}
+
+function doSomething(): void {
+  const x = 5
+  const y = 10
+  console.log(x + y)
+  return // or without return
+}
+
+// Usage
+const result = logMessage('Hello') // result has type void
+```
+## Never
+
+Function never completes (either throws or infinite loop)
+
+```ts title="typescript"
+// Never: function never returns
+function throwError(message: string): never {
+  throw new Error(message)
+  // No code after this executes
+}
+
+function infiniteLoop(): never {
+  while (true) {
+    console.log('Always running')
+  }
+  // Never reach here
+}
+
+function assertNever(value: never): never {
+  throw new Error(`Unexpected value: ${value}`)
+}
+```
+
+## Difference
+
+```ts title="typescript"
+// Void - we can assign result to variable
+const x: void = doSomething()
+
+// Never - we cannot because it never returns
+const y: never = throwError('Error') // This line never executes
+```
+
+## Never Use Case: Exhaustive Type Checking
+
+
+```ts title="typescript"
+type Shape = 
+  | { kind: 'circle'; radius: number }
+  | { kind: 'square'; size: number }
+  | { kind: 'triangle'; base: number; height: number }
+
+function getArea(shape: Shape): number {
+  switch (shape.kind) {
+    case 'circle':
+      return Math.PI * shape.radius ** 2
+    
+    case 'square':
+      return shape.size ** 2
+    
+    case 'triangle':
+      return (shape.base * shape.height) / 2
+    
+    default:
+      // If we add a new type and don't handle it here, it errors
+      const exhaustiveCheck: never = shape
+      return exhaustiveCheck
+  }
+}
+
+// If we add a new type:
+type Shape = 
+  | { kind: 'circle'; radius: number }
+  | { kind: 'square'; size: number }
+  | { kind: 'triangle'; base: number; height: number }
+  | { kind: 'rectangle'; width: number; height: number } // New!
+
+// TypeScript errors in default case because rectangle is not handled
+```
+
+## Precise Comparison
+
+```ts title="typescript"
+// Void
+function voidFunc(): void {
+  console.log('something')
+  // 1. Can have return;
+  // 2. Can have return undefined;
+  // 3. Can have no return
+}
+
+// Never
+function neverFunc(): never {
+  throw new Error('error')
+  // 1. Cannot have return
+  // 2. Cannot reach the end
+  // 3. Either throws or infinite loops
+}
+
+// Union types
+type Result = string | void // ✅ Valid
+type Result2 = string | never // Same as string (never is removed)
+
+// Function that takes never
+function handleNever(x: never): void {
+  // This function is never called with a valid value
+}
+```
