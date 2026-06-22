@@ -1,0 +1,22 @@
+---
+title: Type vs Interface
+---
+
+```ts title="typescript"
+// interface — for object and class shapes, mergeable
+interface User {
+  name: string;
+  age: number;
+}
+interface User {
+  email: string; // ✅ declaration merging — two declarations merge
+}
+
+// type — more flexible, supports primitives, unions, tuples
+type ID = string | number;
+type Point = [number, number];
+type User2 = {
+  name: string;
+};
+// type User2 = { age: number } // ❌ error — cannot merge
+```

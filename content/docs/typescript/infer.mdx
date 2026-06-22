@@ -1,0 +1,24 @@
+---
+title: Infer
+description: Extract a type from inside a conditional type — only used within extends clauses.
+---
+
+```ts title="typescript"
+// example 1 — extracting return type of a function
+type ReturnType<T> = T extends (...args: any[]) => infer R ? R : never;
+
+type Fn = () => string;
+type Result = ReturnType<Fn>; // string
+
+// example 2 — extracting array element type
+type ElementType<T> = T extends (infer E)[] ? E : never;
+
+type Arr = number[];
+type E = ElementType<Arr>; // number
+
+// example 3 — extracting first parameter
+type FirstParam<T> = T extends (first: infer F, ...rest: any[]) => any ? F : never;
+
+type Add = (a: number, b: number) => number;
+type P = FirstParam<Add>; // number
+```

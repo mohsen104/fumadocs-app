@@ -1,0 +1,21 @@
+---
+title: Instanceof
+description: Checks if an instance was created by a specific class — only works for classes, not interfaces.
+---
+
+```ts title="typescript"
+class Cat {
+  meow() {}
+}
+class Dog {
+  bark() {}
+}
+
+function speak(animal: Cat | Dog) {
+  if (animal instanceof Cat) {
+    animal.meow(); // TS knows it's Cat here
+  } else {
+    animal.bark();
+  }
+}
+```

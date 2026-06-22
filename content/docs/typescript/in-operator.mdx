@@ -1,0 +1,30 @@
+---
+title: In Operator
+description: Checks if a property exists on an object — used for type narrowing with interfaces/types.
+---
+
+```ts title="typescript"
+interface Circle {
+  radius: number;
+}
+interface Rectangle {
+  width: number;
+  height: number;
+}
+
+function area(shape: Circle | Rectangle) {
+  if ("radius" in shape) {
+    return Math.PI * shape.radius ** 2; // TS knows it's Circle
+  } else {
+    return shape.width * shape.height;
+  }
+}
+```
+
+<Callout>
+instanceof → for class
+</Callout>
+
+<Callout>
+in → for interface / plain object
+</Callout>
