@@ -1,0 +1,19 @@
+---
+title: Prictice 1
+---
+
+```go title="golang"
+package main
+
+import "fmt"
+
+func main() {
+	name := "mohsen"
+
+	lenName := len(name)
+
+	for i := 0; i < lenName; i++ {
+		fmt.Printf("%c \n", name[lenName-i-1])
+	}
+}
+```
