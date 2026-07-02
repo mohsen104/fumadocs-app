@@ -1,0 +1,475 @@
+---
+title: "Chapter 8: Boundaries"
+description: "A clean-code overview of working with third-party libraries, APIs, adapters, learning tests, and clean boundaries."
+---
+
+# Chapter 8: Boundaries
+
+## Main Idea
+
+> **How should we work with code that we do not control, such as third-party libraries and external APIs?**
+
+The goal is to isolate our own code from the changes, complexity, and problems of external libraries.
+
+---
+
+## Part 1: Using Third-Party Code
+
+### The Problem: Tension Between Provider and User
+
+There is often a natural tension between the library provider and the library user.
+
+- **Library Provider:** Wants to build a very general API that works in many different situations.
+- **Us, the Users:** Want a focused API designed exactly for our specific needs.
+
+---
+
+### Example: `Map` in Java
+
+```java
+// Map is very general — anyone can add or remove anything
+Map<String, Sensor> sensors = new HashMap<>();
+```
+
+```java
+// There is no strong control over what gets inserted
+sensors.put("sensor1", new Sensor());
+sensors.put("wrongType", "This is a string!"); // ❌ Runtime error
+```
+
+---
+
+### Bad Approach: Exposing `Map` Directly
+
+```java
+public class Sensors {
+    private Map<String, Sensor> sensors = new HashMap<>();
+
+    // Dangerous — anyone can modify the Map
+    public Map<String, Sensor> getSensors() {
+        return sensors;
+    }
+}
+```
+
+---
+
+### Good Approach: Wrapping the Third-Party Type
+
+```java
+public class Sensors {
+    private Map<String, Sensor> sensors = new HashMap<>();
+
+    // Expose only the operations we actually need
+    public Sensor getById(String id) {
+        return sensors.get(id);
+    }
+
+    public void add(String id, Sensor sensor) {
+        sensors.put(id, sensor);
+    }
+
+    // The Map is not exposed directly
+}
+```
+
+### Benefits
+
+- If the `Map` interface changes, we only update one place.
+- We fully control who can do what.
+- Type safety and usage rules are easier to enforce.
+- The rest of the code does not depend directly on `Map`.
+
+---
+
+## Part 2: Exploring and Learning Boundaries
+
+When using a new library, how should we learn it?
+
+### The Problem
+
+- Documentation may be incomplete, outdated, or confusing.
+- We may not know how the library actually behaves.
+- Using the library directly in production code can spread wrong assumptions across the codebase.
+
+---
+
+### The Solution: Learning Tests
+
+> Instead of using the library directly in production code first, write tests to learn how it behaves.
+
+Learning tests are small tests written to explore and verify the behavior of a third-party library.
+
+---
+
+### Example: Learning `log4j`
+
+```java
+// Learning Test — checking how log4j creates a logger
+@Test
+public void testLogCreate() {
+    Logger logger = Logger.getLogger("MyLogger");
+    logger.info("hello");
+}
+```
+
+```java
+// Learning Test — checking how to add an appender
+@Test
+public void testLogAddAppender() {
+    Logger logger = Logger.getLogger("MyLogger");
+    ConsoleAppender appender = new ConsoleAppender();
+
+    logger.addAppender(appender);
+    logger.info("hello");
+}
+```
+
+```java
+// Learning Test — checking how to add an appender with layout
+@Test
+public void testLogAddAppenderWithLayout() {
+    Logger logger = Logger.getLogger("MyLogger");
+
+    logger.removeAllAppenders();
+    logger.addAppender(new ConsoleAppender(
+        new PatternLayout("%p %t %m%n"),
+        ConsoleAppender.SYSTEM_OUT
+    ));
+
+    logger.info("hello");
+}
+```
+
+### Benefits of Learning Tests
+
+1. You learn how the library actually works.
+2. When the library is updated, the tests can tell you whether something broke.
+3. They become living documentation for the correct way to use the library.
+4. They reduce the risk of spreading misunderstandings into production code.
+
+---
+
+## Part 3: Learning Tests Are Better Than Free
+
+Learning tests are not just free — they are valuable.
+
+Why?
+
+- If the library is updated, the tests tell us whether we are still compatible with the new API.
+- If there is a breaking change, we discover it early.
+- We can upgrade dependencies with more confidence.
+
+```java
+// If log4j changes its behavior in a new version, this test will fail
+@Test
+public void testLogOutput() {
+    Logger logger = Logger.getLogger("test");
+
+    logger.info("test message");
+
+    // assert output
+}
+```
+
+> Learning tests protect us from unexpected behavior in code we do not control.
+
+---
+
+## Part 4: Using Code That Does Not Yet Exist
+
+Sometimes we need to work with code that does not exist yet.
+
+For example, another team may be building an API that we need, but it is not ready.
+
+---
+
+### Example: Transmitter API
+
+Imagine we are building a radio communication system, but the **Transmitter Module** is not implemented yet.
+
+---
+
+### Bad Approach: Waiting for the API
+
+```java
+// We cannot write our code because the API does not exist yet!
+```
+
+---
+
+### Good Approach: Define Your Own Interface
+
+```java
+// We define the interface that we want to use
+public interface Transmitter {
+    void transmit(Frequency frequency, DataStream stream);
+}
+```
+
+```java
+// Our code depends on our own interface
+public class CommunicationController {
+    private Transmitter transmitter;
+
+    public void communicate(Frequency freq, DataStream data) {
+        transmitter.transmit(freq, data);
+    }
+}
+```
+
+When the real transmitter becomes available, we write an adapter.
+
+```java
+// Adapter between our interface and the real API
+public class TransmitterAdapter implements Transmitter {
+    private RealTransmitter realTransmitter;
+
+    @Override
+    public void transmit(Frequency frequency, DataStream stream) {
+        // Convert our interface call into the real API call
+        realTransmitter.send(frequency.getValue(), stream.getData());
+    }
+}
+```
+
+### Benefits
+
+- We can write our code without waiting for the external API.
+- Our interface represents exactly what we need.
+- The real transmitter API is isolated from the rest of our code.
+- If the external API changes, only the adapter should change.
+
+---
+
+## Part 5: Clean Boundaries
+
+The general rule is:
+
+> Wrap third-party code inside a separate boundary layer.
+
+---
+
+### Why?
+
+## 1. Prevent Dependency Leakage
+
+### Bad Approach: Direct Dependency on a Third-Party API
+
+```java
+// Bad — our code depends directly on a specific external library
+public class OrderService {
+    private AcmeShippingAPI shippingAPI;
+
+    public void ship(Order order) {
+        shippingAPI.createShipment(order.getItems(), order.getAddress());
+    }
+}
+```
+
+### Good Approach: Use a Wrapper
+
+```java
+public interface ShippingService {
+    void ship(Order order);
+}
+```
+
+```java
+public class AcmeShippingAdapter implements ShippingService {
+    private AcmeShippingAPI api;
+
+    @Override
+    public void ship(Order order) {
+        api.createShipment(order.getItems(), order.getAddress());
+    }
+}
+```
+
+```java
+// Our application code depends only on our own interface
+public class OrderService {
+    private ShippingService shippingService;
+
+    public void ship(Order order) {
+        shippingService.ship(order);
+    }
+}
+```
+
+---
+
+## 2. Make Testing Easier
+
+```java
+// Mocking our own interface is easier than mocking a complex external library
+@Test
+public void testOrderShipping() {
+    ShippingService mockShipping = mock(ShippingService.class);
+    OrderService service = new OrderService(mockShipping);
+
+    // ...
+}
+```
+
+---
+
+## 3. Make Library Replacement Easier
+
+```java
+// If we want to switch to FedEx, we only create a new adapter
+public class FedExShippingAdapter implements ShippingService {
+    // Only this adapter needs to know about the FedEx API
+}
+```
+
+---
+
+## Part 6: Adapter Pattern in Practice
+
+### Complete Example: Google Maps API
+
+### Bad Approach: Direct Usage Across the Codebase
+
+```java
+// Bad — direct usage of Google Maps throughout the code
+public class StoreLocator {
+    public void showMap() {
+        GoogleMap map = new GoogleMap();
+
+        map.setCenter(latitude, longitude);
+        map.setZoom(12);
+        map.addMarker(storeLocation);
+    }
+}
+```
+
+### Problems
+
+- If we want to switch to Mapbox, many files must change.
+- Testing is harder because we may need a real Google API key.
+- `GoogleMap` may be used in many different places.
+- External API details leak into our business code.
+
+---
+
+### Good Approach: Adapter Pattern
+
+#### 1. Define Our Own Interface
+
+```java
+public interface MapService {
+    void displayMap(Location center, int zoom);
+    void addMarker(Location location, String label);
+}
+```
+
+#### 2. Create an Adapter for Google Maps
+
+```java
+public class GoogleMapAdapter implements MapService {
+    private GoogleMap googleMap;
+
+    @Override
+    public void displayMap(Location center, int zoom) {
+        googleMap.setCenter(center.getLatitude(), center.getLongitude());
+        googleMap.setZoom(zoom);
+    }
+
+    @Override
+    public void addMarker(Location location, String label) {
+        googleMap.addMarker(
+            location.getLatitude(),
+            location.getLongitude(),
+            label
+        );
+    }
+}
+```
+
+#### 3. Use the Interface in Application Code
+
+```java
+public class StoreLocator {
+    private MapService mapService;
+
+    public void showMap() {
+        mapService.displayMap(storeLocation, 12);
+        mapService.addMarker(storeLocation, "Our Store");
+    }
+}
+```
+
+Now `StoreLocator` does not know anything about Google Maps.
+
+It only knows about `MapService`.
+
+---
+
+### Switching to Mapbox
+
+If we want to use Mapbox instead, we only write a new adapter.
+
+```java
+public class MapboxAdapter implements MapService {
+    private MapboxMap mapboxMap;
+
+    @Override
+    public void displayMap(Location center, int zoom) {
+        mapboxMap.setCenter(
+            new LatLng(center.getLatitude(), center.getLongitude())
+        );
+
+        mapboxMap.setZoomLevel(zoom);
+    }
+
+    @Override
+    public void addMarker(Location location, String label) {
+        mapboxMap.addMarker(new MarkerOptions()
+            .position(new LatLng(
+                location.getLatitude(),
+                location.getLongitude()
+            ))
+            .title(label)
+        );
+    }
+}
+```
+
+```java
+// StoreLocator does not need to change
+public class StoreLocator {
+    private MapService mapService;
+
+    public void showMap() {
+        mapService.displayMap(storeLocation, 12);
+        mapService.addMarker(storeLocation, "Our Store");
+    }
+}
+```
+
+---
+
+## Summary
+
+| Principle | Description | Example |
+| --- | --- | --- |
+| **Wrap Third-Party Code** | Hide external libraries behind your own abstractions | `Sensors` instead of exposing `Map` directly |
+| **Use Learning Tests** | Learn and verify library behavior through tests | `log4j` tests |
+| **Define Interfaces First** | If an API does not exist yet, define what you need | `Transmitter` interface |
+| **Use Adapter Pattern** | Isolate external APIs behind adapters | `GoogleMapAdapter` |
+| **Minimize Dependencies** | Keep third-party dependencies limited to one layer | Application code depends on interfaces |
+
+---
+
+## Why This Matters
+
+Clean boundaries make the system easier to maintain.
+
+They help us:
+
+- Replace libraries more easily
+- Test code without real third-party dependencies
+- Protect our code from external API changes
+- Keep business logic independent from infrastructure details
+- Control the API that our application actually uses

@@ -1,0 +1,420 @@
+---
+title: "Chapter 7: Error Handling"
+description: "A clean-code overview of professional error handling, exceptions, null handling, and special case patterns."
+---
+
+# Chapter 7: Error Handling
+
+## Main Idea
+
+> **Errors matter — but they should not hide the main logic of the program.**
+
+The goal is to write clean code with professional error handling.
+
+---
+
+## Part 1: Use Exceptions, Not Error Codes
+
+### Bad Approach: Error Codes
+
+```java
+// Bad — the main logic gets lost in error checking
+public class DeviceController {
+    public void sendShutDown() {
+        DeviceHandle handle = getHandle(DEV1);
+        if (handle != DeviceHandle.INVALID) {
+            retrieveDeviceRecord(handle);
+            if (record.getStatus() != DEVICE_SUSPENDED) {
+                pauseDevice(handle);
+                clearDeviceWorkQueue(handle);
+                closeDevice(handle);
+            } else {
+                logger.log("Device suspended. Unable to shut down");
+            }
+        } else {
+            logger.log("Invalid handle for: " + DEV1.toString());
+        }
+    }
+}
+```
+
+### Good Approach: Exceptions
+
+```java
+// Good — the main logic is clear
+public class DeviceController {
+    public void sendShutDown() {
+        try {
+            tryToShutDown();
+        } catch (DeviceShutDownError e) {
+            logger.log(e);
+        }
+    }
+
+    private void tryToShutDown() throws DeviceShutDownError {
+        DeviceHandle handle = getHandle(DEV1);
+        DeviceRecord record = retrieveDeviceRecord(handle);
+        pauseDevice(handle);
+        clearDeviceWorkQueue(handle);
+        closeDevice(handle);
+    }
+}
+```
+
+> **Why is this better?**
+>
+> The main logic is separated from error handling, which makes the code easier to read.
+
+---
+
+## Part 2: Write Your Try-Catch-Finally First
+
+When writing a function that may throw an exception, start by writing the `try-catch` block first.
+
+```java
+// Good — start with try-catch
+public List<RecordedGrip> loadGrips() {
+    List<RecordedGrip> grips = new ArrayList<>();
+
+    try {
+        FileInputStream stream = new FileInputStream(fileName);
+        // Main logic
+        stream.close();
+    } catch (IOException e) {
+        throw new StorageException("Failed to load grips", e);
+    }
+
+    return grips;
+}
+```
+
+**Why?**
+
+Because it forces you to think first about **what can go wrong**.
+
+---
+
+## Part 3: Use Unchecked Exceptions
+
+Uncle Bob takes a controversial position here:
+
+> **Checked exceptions do not provide enough value to justify their cost.**
+
+### The Problem with Checked Exceptions
+
+```java
+// Suppose this method exists in a low-level layer
+public void readFile() throws IOException {
+    // ...
+}
+```
+
+```java
+// Every method that calls it must now declare IOException
+public void processFile() throws IOException {
+    readFile();
+}
+```
+
+```java
+public void handleRequest() throws IOException {
+    processFile();
+}
+```
+
+```java
+public void serve() throws IOException {
+    handleRequest();
+}
+```
+
+> A small change in a low-level method forces the whole call chain to change.
+>
+> This violates the **Open/Closed Principle**.
+
+**Uncle Bob's recommendation:**
+
+Use **unchecked exceptions**, such as `RuntimeException`.
+
+---
+
+## Part 4: Provide Context with Exceptions
+
+An exception should provide enough information to help with debugging.
+
+```java
+// Bad — vague error message
+throw new Exception("Error");
+```
+
+```java
+// Good — clear context
+throw new InsufficientFundsException(
+    "Cannot withdraw " + amount +
+    " from account " + accountId +
+    ". Current balance: " + balance
+);
+```
+
+**Note:**
+
+If you use a logging framework, the stack trace already provides useful context.
+
+However, the exception message should still be **meaningful**.
+
+---
+
+## Part 5: Define Exception Classes by Caller's Needs
+
+Design exception classes based on the **needs of the caller**, not based on the source of the error.
+
+### Bad Approach: Handling Every Third-Party Error Separately
+
+```java
+// Every third-party library error is handled separately
+ACMEPort port = new ACMEPort(12);
+
+try {
+    port.open();
+} catch (DeviceResponseException e) {
+    reportPortError(e);
+    logger.log("Device response exception", e);
+} catch (ATM1212UnlockedException e) {
+    reportPortError(e);
+    logger.log("Unlock exception", e);
+} catch (GMXError e) {
+    reportPortError(e);
+    logger.log("Device response exception");
+} finally {
+    // ...
+}
+```
+
+### Good Approach: Use a Simple Wrapper
+
+```java
+// Wrap all third-party errors into one local exception
+public class LocalPort {
+    private ACMEPort innerPort;
+
+    public LocalPort(int portNumber) {
+        innerPort = new ACMEPort(portNumber);
+    }
+
+    public void open() {
+        try {
+            innerPort.open();
+        } catch (DeviceResponseException e) {
+            throw new PortDeviceFailure(e);
+        } catch (ATM1212UnlockedException e) {
+            throw new PortDeviceFailure(e);
+        } catch (GMXError e) {
+            throw new PortDeviceFailure(e);
+        }
+    }
+}
+```
+
+```java
+// Usage
+LocalPort port = new LocalPort(12);
+
+try {
+    port.open();
+} catch (PortDeviceFailure e) {
+    reportError(e);
+    logger.log(e.getMessage(), e);
+} finally {
+    // ...
+}
+```
+
+> **Benefit:**
+>
+> The caller's code becomes simpler, and the third-party library is isolated from the rest of the application.
+
+---
+
+## Part 6: Define the Normal Flow
+
+Sometimes the best way to handle an exception is to remove the need for it.
+
+This can be done using the **Special Case Pattern**.
+
+### Bad Approach
+
+```java
+try {
+    MealExpenses expenses = expenseReportDAO.getMeals(employee.getID());
+    total += expenses.getTotal();
+} catch (MealExpensesNotFound e) {
+    total += getMealPerDiem(); // Default value
+}
+```
+
+### Good Approach: Special Case Pattern
+
+```java
+// If there are no meal expenses, return a default object
+public class PerDiemMealExpenses implements MealExpenses {
+    public int getTotal() {
+        return getMealPerDiem(); // Default value
+    }
+}
+```
+
+```java
+// Usage
+MealExpenses expenses = expenseReportDAO.getMeals(employee.getID());
+total += expenses.getTotal(); // No exception needed
+```
+
+> **Benefit:**
+>
+> The main logic becomes simpler.
+>
+> Exceptions are reserved only for truly exceptional situations.
+
+---
+
+## Part 7: Don't Return Null
+
+```java
+// Bad — returns null
+public Employee getEmployeeById(int id) {
+    // ...
+    return null; // Dangerous!
+}
+```
+
+```java
+// Usage
+Employee e = getEmployeeById(1);
+
+if (e != null) {
+    // ...
+}
+```
+
+**Problem:**
+
+Forgetting even one `if (x != null)` check can cause a `NullPointerException`.
+
+---
+
+### Solution 1: Throw an Exception
+
+```java
+public Employee getEmployeeById(int id) {
+    Employee e = findEmployee(id);
+
+    if (e == null) {
+        throw new EmployeeNotFoundException(id);
+    }
+
+    return e;
+}
+```
+
+---
+
+### Solution 2: Use a Special Case Object
+
+```java
+// Return an empty employee object
+public Employee getEmployeeById(int id) {
+    Employee e = findEmployee(id);
+    return (e != null) ? e : Employee.NULL;
+}
+```
+
+```java
+public class Employee {
+    public static final Employee NULL = new NullEmployee();
+}
+```
+
+```java
+class NullEmployee extends Employee {
+    // Default behavior
+}
+```
+
+---
+
+### Solution 3: Use Optional in Java 8+
+
+```java
+public Optional<Employee> getEmployeeById(int id) {
+    return Optional.ofNullable(findEmployee(id));
+}
+```
+
+```java
+// Usage
+getEmployeeById(1)
+    .ifPresent(e -> System.out.println(e.getName()));
+```
+
+---
+
+## Part 8: Don't Pass Null
+
+Never pass `null` as a function argument.
+
+```java
+// Bad
+public double xProjection(Point p1, Point p2) {
+    return (p2.x - p1.x) * 1.5;
+}
+```
+
+```java
+// If p1 or p2 is null → NullPointerException
+```
+
+---
+
+### Solution 1: Use Assertions
+
+```java
+public double xProjection(Point p1, Point p2) {
+    assert p1 != null : "p1 should not be null";
+    assert p2 != null : "p2 should not be null";
+
+    return (p2.x - p1.x) * 1.5;
+}
+```
+
+---
+
+### Solution 2: Throw an Exception
+
+```java
+public double xProjection(Point p1, Point p2) {
+    if (p1 == null || p2 == null) {
+        throw new InvalidArgumentException("Null point");
+    }
+
+    return (p2.x - p1.x) * 1.5;
+}
+```
+
+> **Best practice:**
+>
+> Design your API so that it does not accept `null` in the first place.
+
+---
+
+## Summary
+
+| Rule                         | Description                                          |
+| ---------------------------- | ---------------------------------------------------- |
+| Use exceptions               | Do not use error codes                               |
+| Write try-catch first        | Think about failure scenarios early                  |
+| Prefer unchecked exceptions  | Avoid dependency chains caused by checked exceptions |
+| Add context to exceptions    | Make debugging easier                                |
+| Wrap third-party libraries   | Isolate external dependencies                        |
+| Use the Special Case Pattern | Remove unnecessary exceptions                        |
+| Never return null            | Use `Optional`, exceptions, or special case objects  |
+| Never pass null              | Design APIs that do not accept null                  |
