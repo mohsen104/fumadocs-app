@@ -1,0 +1,144 @@
+---
+title: "Chapter 15: JUnit Internals"
+description: "Lessons from studying a mature testing framework — adapted for TypeScript engineers reading high-quality open source."
+---
+
+# Chapter 15: JUnit Internals
+
+## Overview
+
+Uncle Bob walks through JUnit’s internals to show clean code in a real system. You do not need to memorize Java JUnit — you need the habit: read excellent code, notice naming and structure, and steal patterns deliberately.
+
+This chapter adapts those lessons to TypeScript testing tools (Jest/Vitest-style runners and assertion libraries).
+
+## What You Should Learn
+
+- How to study an open-source module as a craftsman
+- What makes framework code readable despite complexity
+- How small methods and clear names scale in infrastructure code
+- How to transfer patterns into your own libraries
+
+## Key Concepts
+
+### Reading as a practice
+
+Professionals read code to learn style, not only to fix bugs. Pick a focused module (assertion matching, test runner lifecycle) and follow one path end to end.
+
+### Frameworks still need clean names
+
+Infrastructure code is no excuse for `doStuffInternal2`. Public APIs especially must be intention-revealing because many developers depend on them.
+
+### Incremental comprehension
+
+You understand large systems by forming a narrative: setup → collect tests → run → report. Map folders to that narrative.
+
+### Tests for the tool itself
+
+Mature frameworks are dogfooded. The cleanliness of their tests teaches as much as production code.
+
+### Design under constraints
+
+Framework authors balance extensibility and simplicity. Notice where extension points are explicit — and where they refuse to add hooks.
+
+## Important Lessons
+
+- Clean code scales to tools, not just business apps
+- Small, well-named functions appear even in parsers and reporters
+- Consistency of vocabulary matters more in shared libraries
+- Studying code is a career skill — schedule it
+
+## Practical Examples
+
+```ts title="typescript"
+// A tiny assertion helper inspired by framework clarity
+type MatcherResult = {
+  readonly pass: boolean;
+  readonly message: () => string;
+};
+
+function toBeDefined<T>(received: T | null | undefined): MatcherResult {
+  const pass = received !== null && received !== undefined;
+  return {
+    pass,
+    message: () =>
+      pass
+        ? "Expected value to be undefined or null"
+        : `Expected value to be defined, received ${String(received)}`,
+  };
+}
+
+// Clear lifecycle hooks — names tell the story
+type TestFn = () => Promise<void> | void;
+
+type TestCase = {
+  readonly name: string;
+  readonly fn: TestFn;
+};
+
+class Suite {
+  private readonly tests: TestCase[] = [];
+  private beforeEachFn: TestFn | undefined;
+
+  beforeEach(fn: TestFn): void {
+    this.beforeEachFn = fn;
+  }
+
+  test(name: string, fn: TestFn): void {
+    this.tests.push({ name, fn });
+  }
+
+  async run(): Promise<void> {
+    for (const testCase of this.tests) {
+      await this.beforeEachFn?.();
+      await testCase.fn();
+    }
+  }
+}
+```
+
+What to notice when reading Vitest/Jest sources or similar:
+
+- Separation of runner, reporter, and assertion concerns
+- Explicit types at public boundaries
+- Error messages designed for humans
+
+## Bad vs Good Approach
+
+**Bad:** Only read stack overflows; never look at how tools you use are built.
+
+**Good:** Once a quarter, deep-read a module you depend on and write notes on naming, structure, and extension points.
+
+## Real World Usage
+
+- Designing internal test utilities for your monorepo
+- Building CLI reporters and plugins
+- Reviewing whether your shared libraries feel as clear as the tools you admire
+
+## Common Mistakes
+
+- Copying framework patterns into app code where they are overkill
+- Assuming generated or minified code is a style guide
+- Reading without a question (“How does hook ordering work?”)
+
+## Interview Questions
+
+1. Why does Clean Code spend a chapter on JUnit internals?
+2. What would you look for when reviewing a shared testing utility?
+3. How do good failure messages relate to clean code?
+4. Name a design boundary inside a test runner.
+
+## Practical Exercises
+
+1. Read the implementation of one matcher or expect helper in your test stack. Summarize its flow in ten lines.
+2. Improve error messages in an internal assertion helper.
+3. Sketch the lifecycle of a test run in your project (setup files, hooks, teardown).
+
+## Developer Notes
+
+- Prefer reading tagged releases, not random main-branch noise.
+- Take notes in your engineering wiki — learning compounds.
+- When borrowing ideas, borrow intent and clarity — not incidental complexity.
+
+## Summary
+
+JUnit Internals is a lesson in apprenticeship: study real, successful code. Adapt that habit to TypeScript ecosystems. Read for structure and naming, keep framework lessons proportional in app code, and let high-quality tools raise your standards.

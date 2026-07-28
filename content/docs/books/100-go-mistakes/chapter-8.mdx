@@ -1,0 +1,137 @@
+---
+title: "Chapter 8: Concurrency: Foundations"
+description: "Concurrency vs parallelism, channels vs mutexes, races, workload types, and contexts (#55–#60)."
+---
+
+# Chapter 8: Concurrency: Foundations
+
+## Overview
+
+Before writing more goroutines, learn the foundations. Mistakes #55–#60 clarify concurrency vs parallelism, when concurrency helps, channels vs mutexes, data races vs race conditions, CPU vs I/O workloads, and `context.Context`.
+
+## What You Should Learn
+
+- Why concurrency is not automatically parallelism or speed
+- How to choose mutexes vs channels
+- What the race detector finds — and what it does not
+- How contexts carry cancelation and deadlines
+
+## Key Concepts
+
+### Concurrency vs parallelism (#55–#56)
+
+Concurrency structures independent tasks; parallelism executes them simultaneously. More goroutines can be slower due to coordination overhead. Measure.
+
+### Channels vs mutexes (#57)
+
+Mutexes protect shared memory (state). Channels coordinate ownership transfer and pipelines (signaling). Do not force channels where a mutex is clearer — or vice versa.
+
+### Races (#58)
+
+A **data race** is unsynchronized memory access — undefined behavior; `-race` finds many. A **race condition** is a logic timing bug that can exist even without data races. Understand happens-before via the memory model.
+
+### Workloads (#59)
+
+I/O-bound work benefits from many goroutines. CPU-bound work needs `GOMAXPROCS`-aware parallelism and may prefer worker pools sized to CPUs.
+
+### Contexts (#60)
+
+`context.Context` propagates cancelation, deadlines, and request-scoped values (use values sparingly). Accept `ctx` as the first parameter; honor `Done()`.
+
+## Important Lessons
+
+- Do not add concurrency for fashion
+- Prefer the simplest synchronization that expresses ownership
+- Always run tests with `-race` in CI
+- Pass contexts through blocking calls
+- Distinguish “no data race” from “correct concurrent logic”
+
+## Practical Examples
+
+```go title="golang"
+package cache
+
+import "sync"
+
+type Cache struct {
+	mu    sync.RWMutex
+	items map[string]string
+}
+
+func (c *Cache) Get(key string) (string, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	v, ok := c.items[key]
+	return v, ok
+}
+
+func (c *Cache) Set(key, value string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.items == nil {
+		c.items = make(map[string]string)
+	}
+	c.items[key] = value
+}
+```
+
+```go title="golang"
+package worker
+
+import (
+	"context"
+	"fmt"
+)
+
+func Fetch(ctx context.Context, id string) (string, error) {
+	select {
+	case <-ctx.Done():
+		return "", fmt.Errorf("fetch %s: %w", id, ctx.Err())
+	default:
+	}
+	// ... perform work while still checking ctx on longer operations
+	return id, nil
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Spawn unbounded goroutines per request; share maps without locks; ignore `ctx`.
+
+**Good:** Bound work with worker pools/semaphores; protect memory or transfer ownership via channels; plumb contexts end-to-end.
+
+## Real World Usage
+
+- Request-scoped cancelation in HTTP servers
+- In-memory caches and rate limiters
+- Fan-out I/O to dependencies
+
+## Common Mistakes
+
+- “Channels are the Go way” used to justify unreadable designs
+- Assuming `-race` green means concurrent logic is correct
+- Storing large optional bags in context values
+- Expecting concurrency to speed CPU-heavy single algorithms automatically
+
+## Interview Questions
+
+1. Difference between concurrency and parallelism?
+2. When would you pick a mutex over a channel?
+3. Data race vs race condition?
+4. What should you put in a context — and what should you not?
+
+## Practical Exercises
+
+1. Enable `-race` in CI and fix one reported race.
+2. Replace an ad-hoc goroutine spray with a worker pool sized to `runtime.GOMAXPROCS(0)`.
+3. Add context timeouts to an outbound HTTP client call chain.
+
+## Developer Notes
+
+- Start with clarity; introduce concurrency when profiling or latency budgets demand it.
+- Document ownership: who closes channels, who unlocks.
+- Prefer `errgroup` (next chapter) once foundations are solid.
+
+## Summary
+
+Foundations first: know why you are concurrent, how you synchronize, what races mean, how workload type shapes design, and how contexts cancel work. Without this, practice patterns become cargo cult.

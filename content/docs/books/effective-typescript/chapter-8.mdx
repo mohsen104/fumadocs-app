@@ -1,0 +1,114 @@
+---
+title: "Chapter 8: Type Declarations and @types"
+description: "Items 65–71 — dependency placement, declaration versions, exporting API types, TSDoc, this typing, mirroring, and augmentation."
+---
+
+# Chapter 8: Type Declarations and @types
+
+## Overview
+
+Types travel through packages as carefully as runtime code. Items 65–71 cover putting TypeScript/`@types` in `devDependencies`, understanding the three versions involved in DefinitelyTyped packages, exporting public API types, documenting with TSDoc, typing `this` in callbacks, mirroring types to cut dependency graphs, and improving types via module augmentation.
+
+## What You Should Learn
+
+- Where type packages belong in `package.json`
+- How library version, `@types` version, and TypeScript version interact
+- What to export from a library’s type surface
+- When to augment vs wrap third-party modules
+
+## Key Concepts
+
+### Items 65–66 — Dependencies and versions
+
+App code: `typescript` and most `@types/*` are devDependencies. Publishing libraries that need bundled types is different — ship `.d.ts` or `types` entry. DefinitelyTyped packages involve versions of the library, the types, and the TS compiler — mismatches cause ghost errors.
+
+### Items 67–69 — Public API surface
+
+Export types that appear in public signatures. Use TSDoc for intent, examples, and deprecations. If a callback uses a special `this`, declare a `this` parameter.
+
+### Items 70–71 — Mirror and augment
+
+Sometimes copy a minimal interface instead of importing a heavy type package. Module augmentation can fix incomplete types — prefer contributing upstream when practical.
+
+## Important Lessons
+
+- Treat declaration files as API
+- Version skew on `@types` is a real outage mode
+- Export the types your users must name
+- Augment carefully; wrap when you need ownership
+
+## Practical Examples
+
+```ts title="typescript"
+// Item 67 — export types used in public APIs
+export type CreateUserInput = {
+  email: string;
+};
+
+export type User = {
+  id: string;
+  email: string;
+};
+
+/** Creates a user and returns the persisted record. */
+export function createUser(input: CreateUserInput): User {
+  return { id: "1", email: input.email };
+}
+```
+
+```ts title="typescript"
+// Item 69 — typing this
+export function onClick(this: HTMLButtonElement, event: MouseEvent): void {
+  console.log(this.id, event.type);
+}
+```
+
+```ts title="typescript"
+// Item 71 — augmentation sketch
+declare module "some-lib" {
+  interface Options {
+    retries?: number;
+  }
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Depend on a huge library only for one type; leave public return types inferred and unexported; put `@types/node` in `dependencies` for an app without reason.
+
+**Good:** Mirror a tiny type or export your own DTO; export API types; keep TS tooling in `devDependencies` for applications.
+
+## Real World Usage
+
+- Publishing internal npm packages
+- Upgrading DefinitelyTyped definitions
+- Patching incomplete third-party types in an app
+
+## Common Mistakes
+
+- Forgetting to export generic parameter constraints users need
+- Augmenting modules in a way that breaks other packages
+- Docs that drift from signatures (TSDoc should match)
+
+## Interview Questions
+
+1. Why are `@types` packages usually devDependencies in apps?
+2. What three versions matter for DefinitelyTyped?
+3. Why export types that appear in public function signatures?
+4. When is mirroring better than importing?
+
+## Practical Exercises
+
+1. Audit a shared package: export every type appearing in its public API.
+2. Add TSDoc to five exported functions.
+3. Replace a heavy type-only import with a mirrored minimal interface.
+
+## Developer Notes
+
+- Prefer `import type` to avoid runtime cycles.
+- For libraries, test compiled `.d.ts` output in a consumer fixture package.
+- Avoid wildcard module declarations (`declare module "*"`) except as last resorts.
+
+## Summary
+
+Declarations are product surface. Place dependencies correctly, respect version skew, export and document the types users need, and prefer wrapping or minimal mirroring over invasive augmentation when you need control.

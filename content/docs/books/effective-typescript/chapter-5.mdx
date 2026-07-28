@@ -1,0 +1,112 @@
+---
+title: "Chapter 5: Unsoundness and the any Type"
+description: "Items 43–49 — containing any, unknown, safe assertions, monkey patches, soundness traps, and type coverage."
+---
+
+# Chapter 5: Unsoundness and the any Type
+
+## Overview
+
+TypeScript is intentionally unsound in places for pragmatism. Items 43–49 teach you to keep `any` narrowly scoped, prefer precise variants, hide assertions behind well-typed APIs, use `unknown`, avoid reckless monkey patching, recognize soundness traps, and track coverage so safety does not regress.
+
+## What You Should Learn
+
+- How to quarantine unsafety at boundaries
+- Why `unknown` forces narrowing
+- How wrapper functions convert unsafe work into safe APIs
+- What “soundness” means in everyday TS
+
+## Key Concepts
+
+### Items 43–45 — Scope and hide unsafety
+
+Never let `any` leak across modules. Prefer `any[]`, `Record<string, any>` only when truly needed — still better than bare `any` in some cases, but `unknown` is usually better. Put `as` casts inside one tested function that returns a precise type.
+
+### Items 46–47 — `unknown` and monkey patching
+
+`unknown` is the type-safe unknown. You must narrow before use. Prefer typed wrappers over extending built-ins/`window` ad hoc; if you must augment, use proper module augmentation (Chapter 8) carefully.
+
+### Items 48–49 — Traps and coverage
+
+Array covariance-ish behaviors, incorrect type predicates, and assertion functions can lie. Measure type coverage / forbid `any` via lint to prevent regressions.
+
+## Important Lessons
+
+- Unsafety is allowed only if encapsulated
+- `unknown` > `any` for untrusted data
+- One cast in a helper beats casts at every call site
+- Track `any` like you track test coverage
+
+## Practical Examples
+
+```ts title="typescript"
+// Item 46 — unknown at the boundary
+function parseJson(text: string): unknown {
+  return JSON.parse(text);
+}
+
+type User = { id: string; email: string };
+
+function isUser(value: unknown): value is User {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return typeof v.id === "string" && typeof v.email === "string";
+}
+
+function loadUser(text: string): User {
+  const data = parseJson(text);
+  if (!isUser(data)) throw new Error("Invalid user");
+  return data;
+}
+```
+
+```ts title="typescript"
+// Item 45 — hide assertion
+function elementById(id: string): HTMLElement {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Missing #${id}`);
+  return el;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Function returns `any`; callers cast differently everywhere.
+
+**Good:** Boundary returns `unknown` or a precise type; single guard implements the proof.
+
+## Real World Usage
+
+- JSON/API boundaries
+- Gradual typing of legacy modules
+- ESLint `@typescript-eslint/no-explicit-any` policies
+
+## Common Mistakes
+
+- `as any` to call a method quickly
+- Type predicates that do not actually validate
+- Expanding `Window` without types
+- Allowing generated `any` from GraphQL/OpenAPI without review
+
+## Interview Questions
+
+1. Difference between `any` and `unknown`?
+2. What does it mean for a type system to be unsound?
+3. How do you encapsulate a necessary assertion?
+4. How would you prevent `any` regressions in CI?
+
+## Practical Exercises
+
+1. Ban explicit `any` in one package and fix fallout with `unknown` + guards.
+2. Write a type guard with unit tests for a real API payload.
+3. Add a lint rule or type-coverage threshold to CI.
+
+## Developer Notes
+
+- Prefer Zod/io-ts/valibot when runtime proof is required — infer TS types from schemas.
+- Review `@ts-expect-error` with the same seriousness as `any`.
+- Incorrect `asserts` predicates are silent landmines.
+
+## Summary
+
+Unsoundness is manageable when contained. Keep `any` tiny, prefer `unknown`, hide casts behind honest APIs, avoid reckless patches, and measure coverage so type safety only moves forward.

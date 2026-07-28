@@ -1,0 +1,139 @@
+---
+title: "Chapter 10: Classes"
+description: "How to keep classes small, focused on a single responsibility, and organized for change."
+---
+
+# Chapter 10: Classes
+
+## Overview
+
+Classes (and modules) organize related state and behavior. Clean classes are small, cohesive, and have one reason to change. Large classes accumulate responsibilities until every change risks collateral damage.
+
+## What You Should Learn
+
+- Single Responsibility Principle (SRP) in practice
+- Cohesion as a signal of good class design
+- How to organize class contents for reading
+- When to split a class that has grown too large
+
+## Key Concepts
+
+### Small classes
+
+Class size is measured in responsibilities more than lines. A class with many methods that serve unrelated goals is large even if each method is short.
+
+### Single Responsibility Principle
+
+A class should have one reason to change. If business rules and persistence formatting and email notifications all live together, you have multiple reasons — split them.
+
+### Cohesion
+
+Fields should be used by many of the class’s methods. Low cohesion (each method uses a different subset of fields) suggests the class is a grab bag.
+
+### Encapsulation
+
+Hide internals that protect invariants. Public surface area is a commitment; keep it intentional.
+
+### Organizing a class
+
+In TypeScript/JavaScript modules, export the public API clearly. Keep helpers private. Prefer composition over inheritance unless you have a true subtype relationship.
+
+## Important Lessons
+
+- Prefer many small classes over few “god” classes
+- SRP reduces merge conflicts and fear of change
+- Naming a class well reveals whether SRP is violated (`UserManagerServiceHelper` is a warning)
+- Splitting classes often clarifies domain language
+
+## Practical Examples
+
+```ts title="typescript"
+// Too many reasons to change
+class UserController {
+  createUser(email: string) {
+    if (!email.includes("@")) throw new Error("Invalid");
+    database.insert({ email });
+    mailer.sendWelcome(email);
+    analytics.track("user_created");
+  }
+}
+
+// Clearer responsibilities
+class EmailAddress {
+  constructor(readonly value: string) {
+    if (!value.includes("@")) throw new Error("Invalid email");
+  }
+}
+
+class UserRepository {
+  insert(email: EmailAddress): void {
+    database.insert({ email: email.value });
+  }
+}
+
+class WelcomeMailer {
+  send(email: EmailAddress): void {
+    mailer.sendWelcome(email.value);
+  }
+}
+
+class UserRegistrationService {
+  constructor(
+    private readonly users: UserRepository,
+    private readonly welcomeMailer: WelcomeMailer,
+    private readonly analytics: { track(event: string): void },
+  ) {}
+
+  register(rawEmail: string): void {
+    const email = new EmailAddress(rawEmail);
+    this.users.insert(email);
+    this.welcomeMailer.send(email);
+    this.analytics.track("user_created");
+  }
+}
+
+declare const database: { insert(row: { email: string }): void };
+declare const mailer: { sendWelcome(email: string): void };
+```
+
+## Bad vs Good Approach
+
+**Bad:** One service class that validates, persists, notifies, bills, and renders PDFs.
+
+**Good:** Orchestrating service plus focused collaborators; each changes for one kind of reason.
+
+## Real World Usage
+
+- Feature modules with clear service boundaries
+- Domain entities holding invariants
+- Avoiding “utils/Misc.ts” dumping grounds by finding real homes
+
+## Common Mistakes
+
+- SRP as dogma that creates tiny useless classes
+- Inheritance hierarchies for reuse instead of composition
+- Public fields that break invariants
+- Classes named after technical roles only (`Manager`, `Processor`) with no domain meaning
+
+## Interview Questions
+
+1. What is cohesion, and how do you detect low cohesion?
+2. Give an example of a class with multiple reasons to change.
+3. How does SRP relate to microservices boundaries?
+4. When is a “large” class acceptable?
+
+## Practical Exercises
+
+1. Pick a god class and list its reasons to change; split along those lines.
+2. Measure cohesion informally: which fields are unused by which methods?
+3. Rename a vague `*Manager` into a domain-specific concept.
+
+## Developer Notes
+
+- In TS, modules can play the role of classes — apply the same SRP thinking to files.
+- Prefer `readonly` and controlled mutation for invariants.
+- Do not split prematurely before responsibilities are clear — wait for a second reason to change if needed, but do not ignore obvious piles.
+
+## Summary
+
+Clean classes are small, cohesive, and single-purpose. Organize them for reading, encapsulate invariants, and split when multiple change drivers appear. SRP is how teams keep change local.

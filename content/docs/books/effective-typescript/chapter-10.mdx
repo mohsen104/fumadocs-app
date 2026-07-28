@@ -1,0 +1,101 @@
+---
+title: "Chapter 10: Modernization and Migration"
+description: "Items 79–83 — modern JS, JSDoc/@ts-check, allowJs, dependency-order conversion, and finishing with noImplicitAny."
+---
+
+# Chapter 10: Modernization and Migration
+
+## Overview
+
+Migrating to TypeScript succeeds as a sequence of reversible steps, not a rewrite. Items 79–83 cover writing modern JavaScript first, experimenting with `@ts-check` and JSDoc, mixing JS and TS via `allowJs`, converting modules up the dependency graph, and treating migration as incomplete until `noImplicitAny` is enabled.
+
+## What You Should Learn
+
+- How to prepare a JS codebase for typing
+- Incremental strategies that keep the app shippable
+- Why conversion order matters
+- What “done” means for a migration
+
+## Key Concepts
+
+### Item 79 — Write modern JavaScript
+
+Adopt `const`/`let`, modules, arrow functions, classes as needed, promises/`async` — older patterns are harder to type and harder to maintain.
+
+### Items 80–81 — JSDoc and `allowJs`
+
+Use `// @ts-check` and JSDoc types to get feedback without renaming files. Enable `allowJs` to migrate file-by-file while `tsc` still includes JS.
+
+### Items 82–83 — Order and finish line
+
+Convert leaves first (modules with few dependents), then move up toward entrypoints — or follow a deliberate graph plan so you are not blocked on untyped imports. Migration is not complete while implicit `any` remains accepted; turn on `noImplicitAny` (and ideally full `strict`) as the definition of done.
+
+## Important Lessons
+
+- Modernize JS before or while adding types
+- Prefer incremental, always-green migrations
+- Untyped boundaries block typed modules — plan the graph
+- `noImplicitAny` is the real graduation criteria
+
+## Practical Examples
+
+```ts title="typescript"
+// Item 80 — JSDoc experiment (in a .js file)
+/**
+ * @param {string} id
+ * @returns {Promise<{ id: string; email: string }>}
+ */
+export async function getUser(id) {
+  return { id, email: "a@x.com" };
+}
+```
+
+```ts title="typescript"
+// Item 82 — typed leaf module depended on by still-JS code
+export type Money = { amountCents: number; currency: "USD" | "EUR" };
+
+export function formatMoney(money: Money): string {
+  return `${money.currency} ${(money.amountCents / 100).toFixed(2)}`;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Rename everything to `.ts` in one weekend; leave `noImplicitAny` off forever; convert the app entrypoint first while all imports are `any`.
+
+**Good:** Modernize → `@ts-check` hotspots → `allowJs` → convert dependency leaves upward → enable `noImplicitAny` → chase `strict`.
+
+## Real World Usage
+
+- Large React SPAs moving from JS
+- Node services adopting TS package by package
+- Monorepos enabling strictness per package
+
+## Common Mistakes
+
+- Declaring victory at “files are `.ts`” with pervasive `any`
+- Blocking on perfect types for obscure legacy modules instead of quarantining them
+- Mixing migration with large feature rewrites in the same PRs
+
+## Interview Questions
+
+1. Why convert modules from the leaves of the dependency graph?
+2. What does `@ts-check` buy you in JS files?
+3. Why is `allowJs` useful during migration?
+4. When is a TypeScript migration actually complete?
+
+## Practical Exercises
+
+1. Enable `@ts-check` on one critical JS module and fix the first ten issues.
+2. Draw a dependency graph for a package and pick the first three conversion candidates.
+3. Turn on `noImplicitAny` in a nearly migrated package and burn down errors.
+
+## Developer Notes
+
+- Keep PRs small: “convert module X + fix callers.”
+- Use `checkJs` thoughtfully — it can be noisy early.
+- Quarantine untyped legacy behind a typed façade when needed.
+
+## Summary
+
+Modernization and migration are disciplined incremental work: modern JS, optional JSDoc checking, mixed JS/TS, dependency-aware conversion, and a hard finish line at `noImplicitAny`. That is how TypeScript adoption sticks without stalling delivery.

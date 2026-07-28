@@ -1,0 +1,140 @@
+---
+title: "Chapter 8: Boundaries"
+description: "How to cleanly separate your code from third-party libraries, unfamiliar APIs, and learning experiments."
+---
+
+# Chapter 8: Boundaries
+
+## Overview
+
+Your system meets the world at boundaries: SDKs, APIs, file formats, legacy modules. Clean boundaries protect your code from third-party quirks and keep migration costs localized.
+
+## What You Should Learn
+
+- Why wrapping third-party APIs pays off
+- How to learn unfamiliar interfaces safely with tests
+- What “clean boundary” means in architecture
+- How to avoid leaking vendor types across your domain
+
+## Key Concepts
+
+### Using third-party code
+
+Libraries give leverage and also couple you to someone else’s design. Do not sprinkle raw vendor types and behaviors through every layer.
+
+### Boundary wrappers / adapters
+
+Create a thin adapter that speaks your domain language and hides the vendor. When the vendor changes, you change one place.
+
+### Learning tests / exploration
+
+When adopting a library, write small experiments that lock your understanding of its behavior. Those tests document assumptions and detect upgrades that break you.
+
+### Clean boundaries
+
+Boundary code may be messier; client code should stay clean. Pass your own types across the rest of the system.
+
+## Important Lessons
+
+- Depend on things you control at the edge
+- Map vendor DTOs to domain models immediately
+- Prefer interfaces your app owns for ports/adapters
+- Isolate volatile integrations (payments, email, storage)
+
+## Practical Examples
+
+```ts title="typescript"
+// Leaky boundary: Stripe types everywhere
+import Stripe from "stripe";
+
+async function chargeCustomerBad(stripe: Stripe, customerId: string) {
+  return stripe.paymentIntents.create({
+    amount: 1000,
+    currency: "usd",
+    customer: customerId,
+  });
+}
+
+// Cleaner boundary: your port + adapter
+type ChargeRequest = {
+  readonly customerId: string;
+  readonly amountCents: number;
+  readonly currency: "usd" | "eur";
+};
+
+type ChargeResult = {
+  readonly chargeId: string;
+  readonly status: "succeeded" | "pending" | "failed";
+};
+
+interface PaymentGateway {
+  charge(request: ChargeRequest): Promise<ChargeResult>;
+}
+
+class StripePaymentGateway implements PaymentGateway {
+  constructor(private readonly stripe: Stripe) {}
+
+  async charge(request: ChargeRequest): Promise<ChargeResult> {
+    const intent = await this.stripe.paymentIntents.create({
+      amount: request.amountCents,
+      currency: request.currency,
+      customer: request.customerId,
+    });
+
+    return {
+      chargeId: intent.id,
+      status: mapStripeStatus(intent.status),
+    };
+  }
+}
+
+function mapStripeStatus(
+  status: string,
+): ChargeResult["status"] {
+  if (status === "succeeded") return "succeeded";
+  if (status === "processing" || status === "requires_action") return "pending";
+  return "failed";
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Import vendor SDK into UI components and domain services alike.
+
+**Good:** Define a port (`PaymentGateway`), implement an adapter, inject it. Domain tests mock the port.
+
+## Real World Usage
+
+- Email providers, object storage, auth vendors
+- Legacy SOAP/XML services behind modern facades
+- Feature flags and analytics SDKs
+
+## Common Mistakes
+
+- Passing vendor objects deep into the domain
+- No adapter “because it’s only one call”
+- Skipping upgrade tests for critical libraries
+- Catching vendor errors without translation
+
+## Interview Questions
+
+1. What is an anti-corruption layer?
+2. How do learning tests help with third-party upgrades?
+3. When is wrapping a library overkill?
+4. How do ports and adapters relate to Clean Code boundaries?
+
+## Practical Exercises
+
+1. Wrap one third-party client behind an interface owned by your app.
+2. Write three learning tests for a library behavior you rely on.
+3. Find a vendor type imported in domain code and push it to an adapter.
+
+## Developer Notes
+
+- Adapters are allowed to be pragmatic; domains should stay pure.
+- Log correlation IDs at boundaries.
+- Version-pin critical SDKs and read changelogs when upgrading.
+
+## Summary
+
+Boundaries isolate volatility. Wrap third-party systems behind your own vocabulary, map data at the edge, and keep the rest of the codebase ignorant of vendor details so change stays affordable.

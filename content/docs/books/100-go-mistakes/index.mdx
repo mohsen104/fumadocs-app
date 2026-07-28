@@ -1,0 +1,122 @@
+---
+title: "Introduction"
+description: "How to use this 100 Go Mistakes handbook, the categories of pitfalls it covers, and how the chapters connect into daily Go craft."
+---
+
+# Introduction
+
+## Overview
+
+Go is easy to start and hard to master. This handbook turns *100 Go Mistakes and How to Avoid Them* by Teiva Harsanyi into a practical engineering guide: idiomatic patterns, production traps, and concrete bad-versus-good examples you can apply in reviews and refactors.
+
+You will not memorize one hundred rules. You will build judgment for the mistakes that cause bugs, needless complexity, weak readability, poor organization, awkward APIs, under-optimized code, and lost productivity.
+
+## What You Should Learn
+
+- Why “simple” Go still produces subtle production failures
+- How the book’s mistake categories map to real PR feedback
+- How to use chapters as a reference during design and review
+- How to practice one improvement at a time without boiling the ocean
+
+## Key Concepts
+
+### Simple does not mean easy
+
+Go’s small surface area hides sharp edges: slices and capacity, goroutine lifetimes, error wrapping, JSON tags, `defer` evaluation, and the memory model. Mastery is recognizing those edges before they ship.
+
+### Seven kinds of cost
+
+Most mistakes fall into one or more buckets:
+
+- **Bugs** — wrong behavior, races, leaks
+- **Needless complexity** — premature interfaces, nesting, abstractions
+- **Weaker readability** — shadowing, unclear control flow
+- **Suboptimal organization** — package layout, `init`, utility dumping grounds
+- **Lack of API convenience** — options, receivers, return types
+- **Under-optimized code** — allocations, caches, GC pressure
+- **Lack of productivity** — missing linters, weak tests, slow feedback
+
+### How to read this handbook
+
+Read chapter 1 once for mindset. Then work chapters 2–12 in order, or jump to the chapter matching your current pain (concurrency, errors, testing). Each chapter synthesizes related mistakes (#1–#100) with Go examples.
+
+## Important Lessons
+
+- Prefer discovery over speculation: interfaces and generics when needed, not when imagined
+- Make the happy path obvious; return early
+- Own resource lifetimes: files, bodies, rows, goroutines, contexts
+- Tests and the race detector are part of “done”
+- Measure before micro-optimizing; design before measuring when the design is clearly wrong
+
+## Practical Examples
+
+```go title="golang"
+package main
+
+import "fmt"
+
+// Shadowing compiles — and quietly breaks the outer err check.
+func loadConfig(path string) error {
+	var err error
+	if path != "" {
+		err := fmt.Errorf("unused inner err for %s", path)
+		_ = err
+	}
+	return err // always nil
+}
+
+// Clearer: one err in scope, early return, no surprise.
+func loadConfigClean(path string) error {
+	if path == "" {
+		return fmt.Errorf("path is required")
+	}
+	return nil
+}
+```
+
+Small clarity wins compound. This handbook is full of them.
+
+## Bad vs Good Approach
+
+**Bad:** Collect Go trivia and never change how you write packages, tests, or concurrency.
+
+**Good:** After each chapter, pick one smell in your codebase (shadowing, unclosed bodies, sleeping tests) and fix it behind tests.
+
+## Real World Usage
+
+Use this material when:
+
+- Reviewing Go PRs for idiomatic issues
+- Onboarding engineers who know other languages
+- Hardening services for production (HTTP, SQL, JSON, concurrency)
+- Preparing performance or reliability work
+
+## Common Mistakes
+
+- Treating Go like Java/TypeScript (getters everywhere, interface-first design)
+- Copying concurrency patterns without ownership of lifecycle
+- Ignoring tooling (`go vet`, staticcheck, `-race`)
+- Optimizing before correctness and clarity
+
+## Interview Questions
+
+1. Why is Go considered simple to learn but hard to master?
+2. Name three mistake categories beyond “bugs.”
+3. How would you introduce this handbook’s practices to a team already shipping?
+4. Which chapter would you read first for a flaky concurrent service?
+
+## Practical Exercises
+
+1. Enable a linter set (staticcheck or golangci-lint) on one module and fix the top five findings.
+2. Pick a recent production bug and map it to a mistake number from later chapters.
+3. Create a short team checklist: shadowing, errors, resources, goroutines, tests.
+
+## Developer Notes
+
+- Prefer teaching in review over weaponizing rule numbers.
+- Go versions evolve (loop variable semantics, `any`, generics). Validate examples against your toolchain.
+- When a heuristic conflicts with clarity in a local case, document why.
+
+## Summary
+
+This handbook is a working map of one hundred Go pitfalls, organized for daily engineering use. Start with mindset, then deepen through organization, types, control flow, strings, functions, errors, concurrency, the standard library, testing, and optimization — leaving each touched package more idiomatic than you found it.

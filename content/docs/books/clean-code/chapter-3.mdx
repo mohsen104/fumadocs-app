@@ -1,0 +1,146 @@
+---
+title: "Chapter 3: Functions"
+description: "How to write small functions that do one thing, stay at one abstraction level, and remain easy to read top to bottom."
+---
+
+# Chapter 3: Functions
+
+## Overview
+
+Functions are the verbs of your system. Clean functions are small, focused, and honest about their inputs and side effects. Large functions hide bugs, mix concerns, and resist testing.
+
+This chapter is the craft of shaping behavior into readable steps.
+
+## What You Should Learn
+
+- Why small functions outperform clever large ones
+- What “do one thing” really means
+- How the Stepdown Rule structures readable modules
+- How to handle arguments, flag parameters, and side effects
+
+## Key Concepts
+
+### Small!
+
+Functions should be short enough that their intent is obvious without scrolling through nested conditionals. If you need comments to label sections inside a function, those sections want to be functions.
+
+### Do one thing
+
+A function does one thing when all of its statements are at the same level of abstraction and contribute to a single purpose. “One thing” is not “one line” — it is one coherent responsibility.
+
+### One level of abstraction
+
+Do not mix high-level business orchestration with low-level string parsing in the same function. Descend one layer at a time.
+
+### The Stepdown Rule
+
+A module should read like a newspaper: top-level functions give the story; each subsequent function reveals the next level of detail.
+
+### Function arguments
+
+Zero arguments is ideal, one or two is common, three needs scrutiny, more usually needs a parameter object. Avoid boolean flag arguments that split one function into two hidden functions.
+
+### Command-query separation
+
+Functions that change state should not also return business data in confusing ways. Queries return info; commands change state. Mixing them creates surprising temporal coupling.
+
+### Prefer exceptions to error codes
+
+In TypeScript, prefer Result types or thrown domain errors over magic numbers and status codes scattered through call sites — choose one strategy and keep it consistent.
+
+## Important Lessons
+
+- Extract until the function name fully describes the body
+- Switch statements often want polymorphism or lookup tables
+- Side effects should be obvious from the name
+- DRY matters, but duplicated clarity can beat the wrong abstraction
+- Output arguments and hidden mutable globals destroy readability
+
+## Practical Examples
+
+```ts title="typescript"
+type Employee = {
+  readonly id: string;
+  readonly name: string;
+  readonly includeForPay: boolean;
+};
+
+type PayStub = {
+  readonly employeeId: string;
+  readonly amountCents: number;
+};
+
+// Mixed abstraction + flag argument
+function handleEmployees(employees: Employee[], pay: boolean) {
+  for (const e of employees) {
+    if (pay) {
+      if (e.includeForPay) {
+        // calculate, format, send email, write db...
+      }
+    } else {
+      console.log(e.name);
+    }
+  }
+}
+
+function listEmployeeNames(employees: readonly Employee[]): string[] {
+  return employees.map((employee) => employee.name);
+}
+
+function buildPayStubs(employees: readonly Employee[]): PayStub[] {
+  return employees
+    .filter((employee) => employee.includeForPay)
+    .map((employee) => ({
+      employeeId: employee.id,
+      amountCents: calculatePayCents(employee),
+    }));
+}
+
+function calculatePayCents(_employee: Employee): number {
+  return 0;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** One 200-line function that validates input, talks to the network, formats HTML, and logs metrics.
+
+**Good:** A short orchestration function that calls well-named steps: `validateOrder`, `chargePayment`, `recordAudit`, `sendReceipt`.
+
+## Real World Usage
+
+Apply this when:
+
+- Controllers/route handlers grow “just one more branch”
+- Use-cases in clean architecture become dumping grounds
+- Test setup is painful because functions do too much
+
+## Common Mistakes
+
+- Extracting tiny functions that leak private sequencing without improving clarity
+- Using `flag: boolean` instead of two explicit functions
+- Hidden side effects (`getUser` that also updates `lastSeen`)
+- Deep nesting instead of early returns and extraction
+
+## Interview Questions
+
+1. How do you decide a function is doing more than one thing?
+2. What is the Stepdown Rule?
+3. Why are boolean parameters often a design smell?
+4. How do you balance DRY with readability?
+
+## Practical Exercises
+
+1. Take a long function and extract until each piece has a name that matches its body.
+2. Replace a flag parameter with two named functions.
+3. Rewrite a nested conditional block using guard clauses and helpers.
+
+## Developer Notes
+
+- Prefer early returns over deep `if/else` pyramids.
+- In TypeScript, parameter objects scale better than long positional lists.
+- Naming extracted functions is the design activity — if you cannot name it, the extraction boundary is wrong.
+
+## Summary
+
+Clean functions are small, single-purpose, and layered by abstraction. They read top-down, take few arguments, make side effects obvious, and make tests natural. When a function grows, extract until the story is clear again.

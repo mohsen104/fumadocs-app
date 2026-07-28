@@ -1,0 +1,123 @@
+---
+title: "Chapter 12: Optimizations"
+description: "CPU caches, allocations, GC, diagnostics, and runtime topology — optimize with evidence (#91–#100)."
+---
+
+# Chapter 12: Optimizations
+
+## Overview
+
+Optimization without measurement is guesswork. Mistakes #91–#100 cover CPU caches, false sharing, instruction-level parallelism, data alignment, stack vs heap, reducing allocations, inlining, diagnostics tooling, GC behavior, and running Go under Docker/Kubernetes.
+
+## What You Should Learn
+
+- How cache lines and false sharing affect concurrent structures
+- When values escape to the heap
+- How to cut allocations with API shape and `sync.Pool`
+- Which profiles to capture (`pprof`, escape analysis, traces)
+- How container CPU limits interact with `GOMAXPROCS`
+
+## Key Concepts
+
+### Hardware-aware thinking (#91–#94)
+
+Keep hot data contiguous. Avoid false sharing by separating frequently mutated fields across cores (padding/placement). Alignment and field order in structs can reduce padding waste. ILP matters for tight loops — but clarity still comes first until profiles demand otherwise.
+
+### Stack, heap, allocations (#95–#97)
+
+Escape analysis decides stack vs heap. Reduce allocations via smarter APIs (pass buffers, reuse slices), compiler-friendly patterns, and `sync.Pool` for short-lived objects. Inlining helps; keep hot functions small enough to inline when it matters.
+
+### Tooling and GC (#98–#99)
+
+Use `pprof` (CPU, heap, block, mutex), `go tool trace`, and benchmarks with allocs. Understand GC paces allocations; reducing alloc rate often beats micro-tuning GC knobs.
+
+### Containers (#100)
+
+CPU quotas can mismatch Go’s scheduler expectations. Set `GOMAXPROCS` to match allocatable CPUs (libraries like `automaxprocs` help). Memory limits and throttling change latency profiles — test under realistic cgroup constraints.
+
+## Important Lessons
+
+- Measure first; optimize the top of the profile
+- Allocation rate often dominates service CPU
+- Data layout is a concurrency and cache concern
+- Production topology (K8s limits) is part of performance design
+
+## Practical Examples
+
+```go title="golang"
+package render
+
+import (
+	"bytes"
+	"sync"
+)
+
+var bufPool = sync.Pool{
+	New: func() any { return new(bytes.Buffer) },
+}
+
+func Render(pieces []string) string {
+	buf := bufPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer bufPool.Put(buf)
+
+	for _, p := range pieces {
+		buf.WriteString(p)
+	}
+	// copy out — pooled buffer will be reused
+	return buf.String()
+}
+```
+
+```go title="golang"
+package hot
+
+// Field order can reduce padding (illustrative).
+type Metrics struct {
+	Count uint64
+	Flag  bool
+	_     [7]byte // sometimes used to avoid false sharing in special cases
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Sprinkle `sync.Pool` everywhere; tune GC before fixing `[]byte` copies in a loop; ignore CPU limits in Kubernetes.
+
+**Good:** Profile → fix hot allocations/layout → re-measure; set GOMAXPROCS to match quota; keep optimizations localized and documented.
+
+## Real World Usage
+
+- High-QPS API services
+- Serialization-heavy workers
+- Games/telemetry agents where cache behavior matters
+
+## Common Mistakes
+
+- Optimizing cold paths
+- Sharing cache lines between per-goroutine counters without care
+- Trusting microbenchmarks that do not resemble production
+- Forgetting container CPU throttling as a latency root cause
+
+## Interview Questions
+
+1. What is false sharing?
+2. How do you see why a value escapes to the heap?
+3. When is `sync.Pool` appropriate?
+4. How do CPU limits in Kubernetes affect Go runtime behavior?
+
+## Practical Exercises
+
+1. Run `go test -bench . -benchmem` on a hot package and cut one allocs/op.
+2. Capture a CPU profile of a staging service and fix the top frame that you control.
+3. Verify `GOMAXPROCS` under your deployment’s CPU limit.
+
+## Developer Notes
+
+- Prefer API changes that reuse caller buffers over hidden pools.
+- Keep a short performance design note next to tricky layout optimizations.
+- Clarity regressions for tiny gains are rarely worth it outside proven hotspots.
+
+## Summary
+
+Go optimization is evidence-driven: understand caches, escapes, allocations, GC, and the container environment. Use diagnostics to find real costs, apply the smallest change that moves the needle, and re-measure — that is how mistake #91–#100 stay under control.

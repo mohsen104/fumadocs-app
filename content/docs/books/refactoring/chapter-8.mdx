@@ -1,0 +1,116 @@
+---
+title: "Chapter 8: Moving Features"
+description: "Move functions and fields, extract/inline statements into modules, and remove dead code as responsibilities shift."
+---
+
+# Chapter 8: Moving Features
+
+## Overview
+
+Design improves when behavior sits next to the data it needs. Chapter 8 covers Move Function, Move Field, Move Statements into Function/Caller, Slide Statements, Split Loop, Replace Loop with Pipeline, Remove Dead Code, and related moves that relocate features without changing outcomes.
+
+## What You Should Learn
+
+- How to spot feature envy and fix it by moving functions
+- How to slide and split code to clarify order
+- When pipelines beat imperative loops
+- Why deleting dead code is a refactoring
+
+## Key Concepts
+
+### Move Function / Move Field
+
+If a function uses another record’s data more than its own, move it. Fields follow the functions that own their meaning.
+
+### Move statements; slide statements
+
+Gather related statements; slide lines to make extract/move easier. Order should reveal dependencies.
+
+### Split Loop / Replace Loop with Pipeline
+
+One loop doing many things → split for clarity, then often replace with `map`/`filter`/`reduce` (or for-of helpers) when it improves intent.
+
+### Remove Dead Code
+
+Unused functions and flags increase reading cost and hide risks. Delete them under version control — you can always recover.
+
+## Important Lessons
+
+- Put knowledge where it changes for one reason
+- Sliding is a real preparatory refactoring
+- Pipelines communicate transformations
+- Dead code is active interest on your attention
+
+## Practical Examples
+
+```ts title="typescript"
+type Customer = { id: string; balance: number };
+type Account = { customer: Customer };
+
+// Feature envy — move overdraft logic toward Customer/Account
+function isOverdrawn(account: Account): boolean {
+  return account.customer.balance < 0;
+}
+
+function customerIsOverdrawn(customer: Customer): boolean {
+  return customer.balance < 0;
+}
+
+// Replace Loop with Pipeline
+const openIds = accounts
+  .filter((a) => a.customer.balance >= 0)
+  .map((a) => a.customer.id);
+
+declare const accounts: Account[];
+```
+
+```ts title="typescript"
+// Split Loop
+const numbers = [1, 2, 3, 4];
+let sum = 0;
+for (const n of numbers) sum += n;
+
+let product = 1;
+for (const n of numbers) product *= n;
+```
+
+## Bad vs Good Approach
+
+**Bad:** Leave envying helpers in UI/utils forever because “it works.”
+
+**Good:** Move functions next to data; delete unused branches after confirming coverage.
+
+## Real World Usage
+
+- Rebalancing domain vs application layers
+- Cleaning feature-flag corpses after rollout
+- Clarifying ETL transforms with pipelines
+
+## Common Mistakes
+
+- Moving functions without updating mental ownership (wrong package)
+- Clever reduces that obscure simple loops
+- Commenting out dead code instead of deleting it
+
+## Interview Questions
+
+1. What smell does Move Function often fix?
+2. Why split a loop before changing its body?
+3. When is a pipeline clearer than a for-loop?
+4. Why is Remove Dead Code considered refactoring?
+
+## Practical Exercises
+
+1. Find a feature-envious function and move it; fix imports/tests.
+2. Split a multi-purpose loop; compare readability.
+3. Delete a dead helper after proving no references (search + tests).
+
+## Developer Notes
+
+- TypeScript `isolatedModules` and re-exports make moves noisier — prefer clear public barrels.
+- `tsx` path aliases should not hide circular moves — watch dependency direction.
+- Prefer `flatMap` pipelines when nesting maps/filters.
+
+## Summary
+
+Moving features restores cohesion. Relocate functions and fields, slide statements to prepare extracts, split loops or use pipelines for clarity, and delete dead code so the design you see is the design that runs.

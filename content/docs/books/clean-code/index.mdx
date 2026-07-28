@@ -1,0 +1,122 @@
+---
+title: "Introduction"
+description: "How to use this Clean Code handbook, why craftsmanship matters, and how the chapters connect into a practical engineering practice."
+---
+
+# Introduction
+
+## Overview
+
+This handbook turns *Clean Code* by Robert C. Martin into a practical engineering guide. You will not memorize quotes — you will learn habits that keep codebases readable, changeable, and safe under pressure.
+
+Clean code is not aesthetics. It is the difference between a system you can ship features into for years and a system that collapses under its own weight.
+
+## What You Should Learn
+
+- Why code quality compounds — for better or worse
+- How professional responsibility applies to everyday pull requests
+- How to read the remaining chapters as a connected craft, not isolated tips
+- How to apply the Boy Scout Rule without boiling the ocean
+
+## Key Concepts
+
+### The total cost of a mess
+
+Messy code feels faster for a week. Then every change costs more: slower reviews, more regressions, fear of touching critical paths. Teams eventually pay with rewrites — and rewrites are rarely the bargain they appear to be.
+
+### We read more than we write
+
+Most of your time is spent understanding existing code. Writing is the minority activity. Optimize for the next reader — which is often future you.
+
+### The Boy Scout Rule
+
+Leave the campground cleaner than you found it. In code terms: every time you touch a module, make a small improvement — rename a misleading variable, extract a confusing branch, add a missing test. Tiny cleanups beat heroic redesigns.
+
+### Craftsmanship as a system
+
+Names, functions, comments, formatting, objects, errors, tests, classes, architecture, and concurrency are not separate hobbies. They reinforce each other. Weak names force bad comments. Fat functions hide bad design. Missing tests make refactoring unsafe.
+
+## Important Lessons
+
+- Clean code is a professional obligation, not a luxury reserved for “later”
+- Speed without quality is deferred slowdown
+- Small, continuous cleanup beats infrequent big rewrites
+- Prefer clarity over cleverness
+- Tests are what make cleanliness sustainable
+
+## Practical Examples
+
+```ts title="typescript"
+// Before: opaque and risky to change
+function process(d: any) {
+  if (d.t === 1) return d.a * 0.9;
+  if (d.t === 2) return d.a;
+  return d.a * 1.1;
+}
+
+type OrderType = "wholesale" | "retail" | "priority";
+
+type Order = {
+  readonly type: OrderType;
+  readonly amount: number;
+};
+
+function applyPricing(order: Order): number {
+  switch (order.type) {
+    case "wholesale":
+      return order.amount * 0.9;
+    case "retail":
+      return order.amount;
+    case "priority":
+      return order.amount * 1.1;
+  }
+}
+```
+
+The second version is not “more code for style.” It is code you can discuss, test, and extend without reverse-engineering intent.
+
+## Bad vs Good Approach
+
+**Bad:** Ship features now, clean later. “Later” never arrives, and cleanup becomes a multi-month initiative.
+
+**Good:** Keep the main path clean enough to change. Apply Boy Scout cleanups in the same PR that touches an area. Separate large refactors when needed — but never stop doing small ones.
+
+## Real World Usage
+
+In production teams, clean code shows up as:
+
+- Pull requests that reviewers can understand in minutes
+- Features that land without cascading breakage
+- Onboarding that does not require tribal knowledge
+- Refactors that are routine instead of existential
+
+## Common Mistakes
+
+- Treating clean code as formatting-only (prettier is not craftsmanship)
+- Over-abstracting in the name of “clean”
+- Refusing to ship until the design is perfect
+- Ignoring tests while polishing names and structure
+- Copying rules blindly without understanding the problem they solve
+
+## Interview Questions
+
+1. What does the Boy Scout Rule mean in day-to-day development?
+2. Why do teams underestimate the cost of bad code?
+3. How do you balance delivery pressure with code quality?
+4. Which clean-code practices pay off fastest in a brownfield codebase?
+
+## Practical Exercises
+
+1. Pick one messy function in your project. Improve names and structure without changing behavior. Add or update a test first if possible.
+2. In your next PR, include one Boy Scout cleanup unrelated to the feature but adjacent to the change.
+3. Write a short checklist your team can use in code review (names, size, tests, error handling).
+
+## Developer Notes
+
+- Do not weaponize clean code in reviews. Teach and suggest; do not shame.
+- Measure impact by changeability and defect rate, not by how “pure” the design looks.
+- When a rule conflicts with clarity, choose clarity and document why.
+
+## Summary
+
+This handbook is a working map of Clean Code’s ideas for modern TypeScript teams. Read chapters in order once, then return to specific chapters when a PR or refactor exposes a weakness. Craftsmanship is a daily practice — start small, stay consistent, leave every file better than you found it.

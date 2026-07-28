@@ -1,0 +1,130 @@
+---
+title: "Chapter 13: Concurrency"
+description: "How to keep concurrent code clean by isolating shared state, minimizing synchronization, and testing thoughtfully."
+---
+
+# Chapter 13: Concurrency
+
+## Overview
+
+Concurrency is a design force of its own. It can improve throughput and responsiveness — and it can introduce race conditions, deadlocks, and heisenbugs. Clean concurrent code isolates complexity and keeps most of the system single-threaded in reasoning.
+
+## What You Should Learn
+
+- Why concurrency is a separate concern from business logic
+- Defenses: isolation, immutability, minimization of shared data
+- How to avoid common concurrent bugs
+- How to test concurrent behavior realistically
+
+## Key Concepts
+
+### Concurrency defense principles
+
+- Keep concurrent code separate from other code
+- Limit the scope of shared data
+- Use copies / immutable data where possible
+- Prefer well-tested libraries/primitives over hand-rolled locking
+- Keep synchronized sections small
+
+### Execution models in modern TypeScript
+
+Node is event-loop concurrent; true parallelism may use worker threads or multiple processes. Browser UI concurrency includes async I/O and web workers. The Clean Code lessons still apply: isolate shared mutable state.
+
+### Know your library
+
+`Promise`, queues, locks, atomics, and DB transactions each have rules. Misusing them creates subtle bugs.
+
+### Shutdown and cleanup
+
+Clean concurrent systems define how work drains, cancels, and releases resources.
+
+## Important Lessons
+
+- Concurrent bugs are timing-dependent — design to make them impossible
+- Shared mutable state is the root hazard
+- Do not sprinkle `async` everywhere without a concurrency strategy
+- Separate “what the domain does” from “how work is scheduled”
+
+## Practical Examples
+
+```ts title="typescript"
+// Shared mutable state — race-prone if called concurrently
+let hits = 0;
+function recordHitBad() {
+  hits += 1;
+}
+
+// Better: isolate mutation behind a single-threaded queue / actor-like API
+type Counter = {
+  increment(): Promise<number>;
+  value(): Promise<number>;
+};
+
+function createCounter(): Counter {
+  let value = 0;
+  let chain: Promise<unknown> = Promise.resolve();
+
+  const enqueue = <T>(task: () => T): Promise<T> => {
+    const run = chain.then(task, task);
+    chain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  };
+
+  return {
+    increment: () => enqueue(() => ++value),
+    value: () => enqueue(() => value),
+  };
+}
+
+// Prefer immutable messages between workers
+type AnalyzeJob = {
+  readonly filePath: string;
+  readonly requestedAt: string;
+};
+```
+
+## Bad vs Good Approach
+
+**Bad:** Business services mutate module-level caches from many async callers with no coordination.
+
+**Good:** Explicit ownership of state — one module serializes updates, or use a store with documented concurrency semantics, or push state into the database with transactions.
+
+## Real World Usage
+
+- Job queues and workers
+- Rate limiters and in-memory caches
+- Websocket fan-out
+- Parallelizing CPU-heavy work off the event loop
+
+## Common Mistakes
+
+- Assuming `await` makes code parallel-safe around shared memory
+- Holding locks across I/O
+- Ignoring cancellation (`AbortSignal`)
+- Flaky tests that “sleep and hope”
+
+## Interview Questions
+
+1. Why should concurrent code be separated from other code?
+2. How does immutability help concurrency?
+3. What makes a race condition hard to reproduce?
+4. How would you test a concurrency-sensitive cache?
+
+## Practical Exercises
+
+1. Find a module-level mutable cache and document or fix its concurrency assumptions.
+2. Introduce `AbortSignal` support in a long-running async operation.
+3. Write a stress test that runs interleaved async updates and asserts invariants.
+
+## Developer Notes
+
+- Prefer databases/queues as coordination points in distributed systems.
+- In Node, understand that async interleaving still creates logical races on shared memory.
+- Log correlation IDs across concurrent tasks.
+
+## Summary
+
+Concurrency multiplies both power and risk. Keep it isolated, minimize shared mutable state, lean on proven primitives, and test the invariants you care about. Most code should remain easy to reason about as if it were single-threaded.

@@ -1,0 +1,145 @@
+---
+title: "Chapter 4: Control Structures"
+description: "Range-loop pitfalls, break/switch confusion, and defer-in-loop mistakes (#30–#35) that create subtle bugs."
+---
+
+# Chapter 4: Control Structures
+
+## Overview
+
+Loops and switches look familiar, but Go’s `range` semantics, `break` targets, and `defer` timing create distinctive bugs. Mistakes #30–#35 cover element copies, argument evaluation, pointer iteration hazards, map iteration assumptions, break/label behavior, and defer inside loops.
+
+## What You Should Learn
+
+- What `range` copies and when pointers to iteration variables bite
+- How channel/array evaluation works in `range`
+- Why map iteration order is randomized
+- How `break` interacts with `switch` inside loops
+- Why `defer` in loops delays cleanup until function return
+
+## Key Concepts
+
+### Range copies elements (#30)
+
+For `for i, v := range slice`, `v` is a copy. Mutating `v` does not mutate the slice. For large structs, ranging over indices or pointers may be clearer/cheaper.
+
+### Evaluation and pointers (#31–#32)
+
+`range` on channels/arrays evaluates the range expression appropriately — understand when you are ranging over a copy of an array. Taking `&v` in a loop historically aliased one variable (pre-1.22); even with per-iteration variables, prefer explicit indexing when storing pointers into containers.
+
+### Map iteration (#33)
+
+Order is unspecified. Inserting during iteration has special rules — do not rely on visiting new keys. Copy keys first if you need a stable plan.
+
+### `break` and `defer` (#34–#35)
+
+`break` breaks the innermost `for`/`switch`/`select`. Use labels to break an outer loop from inside `switch`. `defer` schedules until surrounding function returns — in a loop that means resource pile-up; use explicit `Close` or wrap a function per iteration.
+
+## Important Lessons
+
+- Range yields copies; mutate via index if needed
+- Never assume map order
+- Label breaks when `switch` sits inside `for`
+- Do not `defer` per-iteration cleanup in long loops
+
+## Practical Examples
+
+```go title="golang"
+package main
+
+import "fmt"
+
+type User struct {
+	Name string
+}
+
+func main() {
+	users := []User{{"Ada"}, {"Bob"}}
+
+	// #30: mutates copy only
+	for _, u := range users {
+		u.Name = "X"
+	}
+	fmt.Println(users[0].Name) // Ada
+
+	for i := range users {
+		users[i].Name = "X"
+	}
+}
+```
+
+```go title="golang"
+package main
+
+import "os"
+
+func readAll(paths []string) error {
+	for _, path := range paths {
+		if err := readOne(path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func readOne(path string) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close() // OK: defer bound to readOne, not an outer loop
+	_, err = f.Read(make([]byte, 1))
+	return err
+}
+
+func breakOutOfLoop() {
+Loop:
+	for i := 0; i < 10; i++ {
+		switch i {
+		case 5:
+			break Loop // #34: not just the switch
+		}
+	}
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** `defer file.Close()` inside a `for` that opens hundreds of files in one function.
+
+**Good:** Close in the same iteration explicitly, or factor the loop body into a function so `defer` runs each time.
+
+## Real World Usage
+
+- Processing batches of files or HTTP responses
+- Graph algorithms over maps
+- Event loops with `select`/`switch`
+
+## Common Mistakes
+
+- Appending `&v` from `range` into a slice of pointers without understanding iteration variable lifetime
+- Expecting stable map order in tests
+- `break` that only leaves a `switch` while the loop continues
+
+## Interview Questions
+
+1. Does `for _, v := range s` give you a reference to `s`’s element?
+2. How do you break an outer loop from inside a switch?
+3. Why is defer-in-loop dangerous for file descriptors?
+4. What is guaranteed about map iteration order?
+
+## Practical Exercises
+
+1. Write a failing test that shows range-value mutation does not update the slice; then fix with indexing.
+2. Refactor a loop that defers closes into a helper function.
+3. Use a labeled break in a small search loop with a switch.
+
+## Developer Notes
+
+- On Go ≥ 1.22, per-iteration loop variables changed — still write clear code for readers on mixed toolchains.
+- Prefer `slices` helpers when they clarify intent.
+- For channels, ranging exits when the channel is closed — coordinate closers carefully.
+
+## Summary
+
+Control-structure mistakes are classic “looks fine, fails oddly” bugs. Respect range copies, map randomness, break targets, and defer scope, and your loops will behave predictably under review and in production.

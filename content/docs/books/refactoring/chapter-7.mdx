@@ -1,0 +1,130 @@
+---
+title: "Chapter 7: Encapsulation"
+description: "Encapsulate records and collections, replace primitives with objects, extract/inline classes, hide delegates, and substitute algorithms."
+---
+
+# Chapter 7: Encapsulation
+
+## Overview
+
+Encapsulation protects decisions about data representation. This chapter covers Encapsulate Record, Encapsulate Collection, Replace Primitive with Object, Replace Temp with Query, Extract Class, Inline Class, Hide Delegate, Remove Middle Man, and Substitute Algorithm — keeping clients talking to stable interfaces while internals evolve.
+
+## What You Should Learn
+
+- How to wrap records/collections so invariants hold
+- When a primitive becomes a domain object
+- How to extract or inline classes as responsibilities shift
+- How delegation and middle men appear and disappear
+
+## Key Concepts
+
+### Encapsulate Record / Collection
+
+Replace naked objects/arrays used everywhere with modules or classes that control access. For collections, do not expose mutable internals — return copies or readonly views, and offer intention-revealing mutators.
+
+### Replace Primitive with Object
+
+Phone numbers, money, ranges, and coordinates deserve types that validate and behave — not raw strings/numbers scattered with ad hoc rules.
+
+### Extract / Inline Class
+
+When a class has multiple reasons to change, extract. When a class does almost nothing, inline.
+
+### Hide Delegate / Remove Middle Man
+
+Hide Delegate reduces coupling to a graph of objects. If you are only forwarding everything, Remove Middle Man and talk to the neighbor directly.
+
+### Substitute Algorithm
+
+When you find a clearer algorithm, replace the body while keeping the interface and tests.
+
+## Important Lessons
+
+- Representation should be changeable behind a boundary
+- Do not leak mutable collections from domain objects
+- Small value objects clarify domain rules
+- Delegation is a tool — delete it when it becomes theater
+
+## Practical Examples
+
+```ts title="typescript"
+// Encapsulate collection
+class Team {
+  private readonly members = new Set<string>();
+
+  addMember(name: string): void {
+    this.members.add(name);
+  }
+
+  getMembers(): readonly string[] {
+    return [...this.members];
+  }
+}
+
+// Replace Primitive with Object
+class Money {
+  constructor(readonly cents: number) {
+    if (!Number.isInteger(cents)) throw new Error("cents must be int");
+  }
+
+  add(other: Money): Money {
+    return new Money(this.cents + other.cents);
+  }
+}
+```
+
+```ts title="typescript"
+// Hide Delegate
+class Department {
+  constructor(readonly managerName: string) {}
+}
+
+class Person {
+  constructor(private readonly department: Department) {}
+
+  getManager(): string {
+    return this.department.managerName;
+  }
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Return `this.items` (mutable array) from a getter; clients push arbitrary data.
+
+**Good:** Expose `readonly` copies or controlled `addItem` methods that enforce invariants.
+
+## Real World Usage
+
+- Domain models in billing and inventory
+- Preventing React state corruption from shared mutable arrays
+- Migrating dictionary objects into validated types
+
+## Common Mistakes
+
+- Getters/setters for every field with no invariant (ceremony without encapsulation)
+- Extract Class that creates a pointless parallel hierarchy
+- Value objects that are still freely mutable
+
+## Interview Questions
+
+1. Why encapsulate collections?
+2. When should a primitive become an object?
+3. Hide Delegate vs Remove Middle Man?
+4. What makes Substitute Algorithm safe?
+
+## Practical Exercises
+
+1. Encapsulate a widely mutated array behind add/remove methods.
+2. Introduce a `Money` (or `Email`) value object in one module.
+3. Remove a middle-man class that only forwards calls.
+
+## Developer Notes
+
+- In TypeScript, prefer `readonly` and `ReadonlyArray` plus narrow mutator methods.
+- Pair with Effective TypeScript valid-state modeling.
+- Keep value objects immutable for simpler reasoning.
+
+## Summary
+
+Encapsulation lets representation evolve safely. Wrap records and collections, promote primitives to objects when rules appear, extract or inline classes as cohesion changes, and manage delegation deliberately — always behind tests.

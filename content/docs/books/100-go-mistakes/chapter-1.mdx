@@ -1,0 +1,125 @@
+---
+title: "Chapter 1: Go: Simple to Learn but Hard to Master"
+description: "Why Go’s simplicity hides mastery challenges, and how the book’s mistake taxonomy guides better engineering judgment."
+---
+
+# Chapter 1: Go: Simple to Learn but Hard to Master
+
+## Overview
+
+Go’s syntax and standard library let you be productive quickly. Mastery comes later: understanding zero values, concurrency, interfaces, and performance characteristics deeply enough to avoid expensive mistakes.
+
+This chapter sets the frame for the rest of the handbook — what kinds of mistakes exist and why they matter.
+
+## What You Should Learn
+
+- The difference between learning Go and mastering Go
+- The book’s taxonomy of mistake impacts
+- How to prioritize which pitfalls to study first for your role
+- Why idiomatic Go is a team skill, not just personal style
+
+## Key Concepts
+
+### Go outline (mental model)
+
+Keep a compact model of the language: packages and visibility, structs and methods, interfaces satisfied implicitly, goroutines and channels, errors as values, and a batteries-included standard library. Mastery is knowing the interactions — for example how slices share arrays, or how `defer` evaluates arguments.
+
+### Simple does not mean easy
+
+Fewer keywords does not mean fewer failure modes. Engineers from other ecosystems often import habits that fight Go (heavy inheritance thinking, unchecked exceptions mental models, interface-first design).
+
+### The 100 mistakes lens
+
+Mistakes are grouped by effect:
+
+- Bugs and races
+- Unnecessary complexity
+- Readability damage
+- Awkward project/API shape
+- Performance and productivity gaps
+
+Use that lens in reviews: “Is this wrong, hard to read, hard to change, or merely slow?”
+
+## Important Lessons
+
+- Speed of learning is not speed of expertise
+- Idioms exist to reduce predictable bugs
+- Tooling (vet, race detector, linters) is part of mastery
+- Read excellent Go code deliberately — stdlib and mature open source
+
+## Practical Examples
+
+```go title="golang"
+package billing
+
+// Non-idiomatic: exception-style control via panic for expected cases.
+func MustParseAmount(s string) int {
+	n, err := parseAmount(s)
+	if err != nil {
+		panic(err)
+	}
+	return n
+}
+
+// Idiomatic for library boundaries: return errors; panic only for programmer bugs.
+func ParseAmount(s string) (int, error) {
+	return parseAmount(s)
+}
+
+func parseAmount(s string) (int, error) {
+	if s == "" {
+		return 0, errEmptyAmount
+	}
+	return 0, nil
+}
+
+var errEmptyAmount = errString("empty amount")
+
+type errString string
+
+func (e errString) Error() string { return string(e) }
+```
+
+The “simple” panic path looks shorter; the idiomatic path scales to callers who need recovery policy.
+
+## Bad vs Good Approach
+
+**Bad:** “I shipped a service in a weekend, so I know Go.”
+
+**Good:** Continuously study failure modes — slices, concurrency, errors — and let production incidents feed your checklist.
+
+## Real World Usage
+
+- Interview and leveling discussions about Go seniority
+- Setting team engineering principles for a Go monorepo
+- Choosing what to teach juniors first (errors, modules, tests) versus later (GC tuning)
+
+## Common Mistakes
+
+- Equating compile success with correctness
+- Avoiding the race detector because “CI is green”
+- Copying patterns from tutorials without understanding trade-offs
+- Treating the stdlib as optional trivia
+
+## Interview Questions
+
+1. Give an example of something simple in Go that is still easy to get wrong.
+2. How do you decide whether a code smell is a bug risk or a style preference?
+3. Which Go tools do you consider mandatory for production services?
+4. How would you mentor a strong TypeScript engineer learning Go?
+
+## Practical Exercises
+
+1. Read one stdlib package you use weekly (`net/http`, `encoding/json`, `context`) and note three design choices.
+2. List the last three Go bugs your team hit; classify each into the book’s cost categories.
+3. Write a one-page “Go mastery” roadmap for your team covering chapters 2–12.
+
+## Developer Notes
+
+- Keep a personal “gotchas” doc; promote recurring items into team lint rules.
+- Revisit this chapter after finishing the book — the taxonomy becomes more concrete.
+- Prefer depth on concurrency and errors early; they dominate production incidents.
+
+## Summary
+
+Chapter 1 reframes Go: easy entry, hard mastery. Use the mistake taxonomy to prioritize learning, reviews, and tooling so simplicity stays an advantage instead of a source of silent failures.

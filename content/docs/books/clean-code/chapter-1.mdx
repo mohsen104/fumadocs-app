@@ -1,0 +1,123 @@
+---
+title: "Chapter 1: Clean Code"
+description: "What clean code means, why bad code is expensive, and why professional developers own code quality."
+---
+
+# Chapter 1: Clean Code
+
+## Overview
+
+This chapter answers the foundational question: what is clean code, and why should you care enough to fight for it under deadline pressure?
+
+Clean code is code that is easy to read, easy to change, and hard to break accidentally. Bad code is the opposite — and its cost compounds until teams can barely move.
+
+## What You Should Learn
+
+- Why messy code destroys team velocity over time
+- Why developers — not managers — own code quality
+- How experts describe clean code differently but agree on clarity and changeability
+- How the Boy Scout Rule turns philosophy into daily practice
+
+## Key Concepts
+
+### There will be code
+
+Requirements change. Domains grow. Tools evolve. Code remains the primary medium for expressing business behavior. Hoping that “no code” or magic frameworks will save you from craftsmanship is a fantasy.
+
+### The total cost of owning a mess
+
+Early mess looks like speed. Later, every feature requires archaeology. Productivity collapses. Teams propose a grand redesign. The redesign competes with the old system, inherits old bugs, and often recreates the mess under new names.
+
+### Attitude and responsibility
+
+Managers ask for estimates and deadlines. Professionals decide how the work is done. Shipping known garbage because “they made me” is not professionalism — it is abdication.
+
+### Schools of thought
+
+Experts emphasize different traits: simplicity, elegance, readability by others, testability, minimal surprise. The shared core: clean code reveals intent and tolerates change.
+
+## Important Lessons
+
+- Bad code does not save time; it borrows time at high interest
+- Rewrites are expensive and often avoidable if cleanup is continuous
+- You are an author — readers of your code are your audience
+- Leave modules cleaner than you found them
+- Cleanliness is part of “done,” not a follow-up ticket
+
+## Practical Examples
+
+```ts title="typescript"
+type InvoiceLine = {
+  readonly description: string;
+  readonly quantity: number;
+  readonly unitPrice: number;
+};
+
+// Hard to trust: side effects, unclear rules, silent failures
+function calc(lines: any[], vip?: boolean) {
+  let t = 0;
+  for (const l of lines) {
+    t += l.q * l.p;
+  }
+  if (vip) t = t * 0.95;
+  return t;
+}
+
+function calculateInvoiceTotal(
+  lines: readonly InvoiceLine[],
+  options: { readonly vipDiscount: boolean },
+): number {
+  const subtotal = lines.reduce(
+    (sum, line) => sum + line.quantity * line.unitPrice,
+    0,
+  );
+
+  return options.vipDiscount ? subtotal * 0.95 : subtotal;
+}
+```
+
+The clean version is reviewable, testable, and honest about inputs.
+
+## Bad vs Good Approach
+
+**Bad:** “We will clean it after the release.” The release becomes the next release, and the mess becomes the platform.
+
+**Good:** Define a quality floor. Refuse to merge changes that make hot paths harder to understand. Improve as you go.
+
+## Real World Usage
+
+Use this chapter’s mindset when:
+
+- Negotiating scope versus quality on a deadline
+- Justifying cleanup work to stakeholders with risk language (defects, onboarding, velocity)
+- Setting team norms for what “done” means
+
+## Common Mistakes
+
+- Blaming “the business” for every quality failure
+- Equating clean code with over-engineering
+- Measuring productivity only by tickets closed
+- Treating readability as subjective and therefore optional
+
+## Interview Questions
+
+1. How would you explain the cost of bad code to a non-technical stakeholder?
+2. What is the Boy Scout Rule, and how do you apply it safely?
+3. How do you respond when asked to ship knowingly poor code?
+4. Name three traits of clean code that matter more than personal style.
+
+## Practical Exercises
+
+1. Find a module your team fears. List concrete costs it creates (bugs, slow changes, tribal knowledge).
+2. Make one Boy Scout improvement in that module with tests covering the behavior you touch.
+3. Draft a one-paragraph team definition of “clean enough to merge.”
+
+## Developer Notes
+
+- Clean code is a team sport. Shared conventions beat solitary purity.
+- Prefer boring clarity over impressive cleverness.
+- When time is short, protect the seams you will touch again soonest.
+
+## Summary
+
+Clean code is professional responsibility expressed in software form. You read more than you write, mess compounds into paralysis, and small continuous cleanup beats heroic rewrites. Own the quality of what you ship.

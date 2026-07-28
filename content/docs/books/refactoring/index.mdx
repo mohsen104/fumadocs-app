@@ -1,0 +1,117 @@
+---
+title: "Introduction"
+description: "How to use this Refactoring handbook — improving design safely with small, behavior-preserving steps and a practical catalog."
+---
+
+# Introduction
+
+## Overview
+
+This handbook turns *Refactoring: Improving the Design of Existing Code* (2nd edition) by Martin Fowler into a practical engineering guide. Refactoring is not a rewrite and not a feature — it is a disciplined way to change structure while preserving behavior.
+
+You will learn the mindset (two hats, smells, tests) and a working catalog of moves expressed in modern TypeScript so you can apply them in pull requests tomorrow.
+
+## What You Should Learn
+
+- What refactoring is — and what it is not
+- Why tiny, verified steps beat big-bang redesigns
+- How smells point you to the right catalog entry
+- How to read the remaining chapters as a connected practice
+
+## Key Concepts
+
+### Behavior-preserving change
+
+A refactoring changes the internal structure of software to make it easier to understand and cheaper to modify without changing its observable behavior. If behavior changes, you are not only refactoring.
+
+### The catalog mindset
+
+Chapters 6–12 are a toolbox: extract, encapsulate, move, organize data, simplify conditionals, reshape APIs, and tame inheritance. You do not memorize every mechanic — you recognize a smell and pick a move.
+
+### Tests as a safety harness
+
+Without fast, trustworthy tests, refactoring becomes gambling. Chapter 4 is foundational for everything else.
+
+## Important Lessons
+
+- Refactor continuously in small steps
+- Separate the “feature hat” from the “refactoring hat”
+- Smells are prompts, not moral judgments
+- Prefer automated IDE refactorings when they are safe
+- Performance work comes after clarity — then measure
+
+## Practical Examples
+
+```ts title="typescript"
+// Smell: long function doing pricing + formatting
+function statement(order: Order): string {
+  let total = 0;
+  let result = `Order ${order.id}\n`;
+  for (const item of order.items) {
+    const line = item.qty * item.unitPrice;
+    total += line;
+    result += `  ${item.name}: ${line}\n`;
+  }
+  result += `Total: ${total}\n`;
+  return result;
+}
+
+type Order = {
+  id: string;
+  items: { name: string; qty: number; unitPrice: number }[];
+};
+
+// Direction of travel: split calculation from presentation (Chapter 1 spirit)
+function orderTotal(order: Order): number {
+  return order.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
+}
+
+function formatStatement(order: Order, total: number): string {
+  const lines = order.items.map(
+    (item) => `  ${item.name}: ${item.qty * item.unitPrice}`,
+  );
+  return [`Order ${order.id}`, ...lines, `Total: ${total}`, ""].join("\n");
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Stop the world for a three-month rewrite while features freeze.
+
+**Good:** Ship features; leave each touched area slightly cleaner; reserve larger refactorings for supported, tested increments.
+
+## Real World Usage
+
+- Keeping a growing Next.js/React codebase changeable
+- Preparing a module for a new feature without layering more mess
+- Code review language: “this smell → that refactoring”
+
+## Common Mistakes
+
+- Mixing behavior changes into a “refactor” PR
+- Refactoring without tests on critical paths
+- Drive-by renames that thrash diffs without improving design
+- Premature performance micro-edits labeled as refactoring
+
+## Interview Questions
+
+1. Define refactoring in one sentence.
+2. Why do tests enable refactoring?
+3. What is the “two hats” rule?
+4. How do code smells relate to the catalog?
+
+## Practical Exercises
+
+1. Pick one long function in your repo. Add characterization tests, then extract two named helpers without changing outputs.
+2. In your next feature PR, include one Boy Scout refactor adjacent to the change.
+3. Build a team smell → refactoring cheat sheet (ten rows).
+
+## Developer Notes
+
+- Keep refactor commits separate from feature commits when the diff is large.
+- IDE rename/extract are accelerators — still verify with tests.
+- Pair this handbook with Clean Code for naming/size instincts and Effective TypeScript for type-safe reshaping.
+
+## Summary
+
+Refactoring is how professionals keep software soft. Use this handbook for principles, smells, testing discipline, and a TypeScript-flavored catalog so every change can leave the design healthier than before.

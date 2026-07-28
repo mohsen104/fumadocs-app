@@ -1,0 +1,140 @@
+---
+title: "Chapter 10: The Standard Library"
+description: "Avoid time, JSON, SQL, resource-closure, and HTTP client/server mistakes in the stdlib (#75–#81)."
+---
+
+# Chapter 10: The Standard Library
+
+## Overview
+
+The standard library is excellent — and easy to misuse. Mistakes #75–#81 cover time durations, `time.After` leaks, JSON pitfalls, SQL hazards, closing transient resources, forgotten `return` after HTTP writes, and unsafe default HTTP clients/servers.
+
+## What You Should Learn
+
+- How to pass durations correctly
+- JSON tag and embedding surprises
+- SQL placeholder and connection patterns
+- Always closing bodies, rows, and files
+- Hardening `http.Client` and `http.Server`
+
+## Key Concepts
+
+### Time (#75–#76)
+
+`time.Sleep(5)` sleeps 5 nanoseconds — always use `time.Second` units. `time.After` in loops can leak until the timer fires; prefer `time.NewTimer` and `Stop`, or `time.Tick` carefully (or a ticker you stop).
+
+### JSON (#77)
+
+Exported fields only. Tags matter (`json:"name"`). Embedding can flatten unexpectedly. `Decode` vs raw `Unmarshal`; beware of `number` as `float64` by default — use `json.Decoder.UseNumber` or `json.RawMessage` when needed.
+
+### SQL (#78)
+
+Use parameterized queries — never string-concatenate user input. `Query` vs `Exec`. Check errors from `Rows.Err()` after iteration. Prefer `sqlx`/`pgx` carefully but the principles remain.
+
+### Resources and HTTP (#79–#81)
+
+Close `resp.Body`, `sql.Rows`, `os.File`. After writing an error response, `return`. Never use the default client without timeouts; configure server `ReadHeaderTimeout` and friends to avoid slowloris-style issues.
+
+## Important Lessons
+
+- Durations are `time.Duration`, not raw ints without units
+- Close what you open; drain HTTP bodies when reusing connections
+- Parameterize SQL always
+- Defaults are not production-ready for HTTP
+
+## Practical Examples
+
+```go title="golang"
+package outbound
+
+import (
+	"io"
+	"net"
+	"net/http"
+	"time"
+)
+
+func NewClient() *http.Client {
+	return &http.Client{
+		Timeout: 10 * time.Second,
+		Transport: &http.Transport{
+			Proxy: http.ProxyFromEnvironment,
+			DialContext: (&net.Dialer{
+				Timeout:   5 * time.Second,
+				KeepAlive: 30 * time.Second,
+			}).DialContext,
+			ForceAttemptHTTP2:     true,
+			MaxIdleConns:          100,
+			IdleConnTimeout:       90 * time.Second,
+			TLSHandshakeTimeout:   5 * time.Second,
+			ExpectContinueTimeout: 1 * time.Second,
+		},
+	}
+}
+
+func Fetch(client *http.Client, url string) ([]byte, error) {
+	resp, err := client.Get(url)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	return io.ReadAll(resp.Body)
+}
+```
+
+```go title="golang"
+package api
+
+import "net/http"
+
+func handler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return // #80: do not fall through
+	}
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte("ok"))
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** `http.Get` with package defaults; ignore `Body.Close`; `db.Query("... "+userInput)`; `time.Sleep(100)`.
+
+**Good:** Custom client/server timeouts; `defer Close`; placeholders `$1`/`?`; `100 * time.Millisecond`.
+
+## Real World Usage
+
+- Microservice HTTP egress/ingress
+- JSON APIs and config files
+- Relational data access
+
+## Common Mistakes
+
+- Forgetting `rows.Close()` / `rows.Err()`
+- Not draining HTTP bodies on error status paths
+- JSON silent drops of unexported fields
+- `time.After` in a long-running select loop
+
+## Interview Questions
+
+1. Why is the default `http.Client` risky?
+2. How do you prevent SQL injection in database/sql?
+3. What happens if you forget `return` after `http.Error`?
+4. Why can `time.After` leak in a loop?
+
+## Practical Exercises
+
+1. Replace all bare `http.Get` with a shared client that has timeouts.
+2. Audit handlers for missing `return` after error responses.
+3. Add `defer resp.Body.Close()` and body drain helpers for egress calls.
+
+## Developer Notes
+
+- Set `ReadHeaderTimeout` on `http.Server` at minimum.
+- For JSON decoding from untrusted input, bound size with `http.MaxBytesReader`.
+- Prefer `context` timeouts in addition to client timeouts.
+
+## Summary
+
+Stdlib mistakes are production classics. Treat time units carefully, encode/decode JSON intentionally, parameterize SQL, close resources, and harden HTTP clients and servers before traffic finds the defaults.

@@ -1,0 +1,146 @@
+---
+title: "Chapter 7: Error Management"
+description: "Idiomatic error handling — panics, wrapping, sentinel/type checks, double-handling, and defer errors (#48–#54)."
+---
+
+# Chapter 7: Error Management
+
+## Overview
+
+Errors are values in Go. Treating them like afterthoughts — or like exceptions — creates silent failures and un-debuggable production incidents. Mistakes #48–#54 cover panic misuse, wrapping, comparing types/values, double-handling, ignoring errors, and deferred Close errors.
+
+## What You Should Learn
+
+- When panic is acceptable vs when to return `error`
+- How to wrap errors with context using `%w`
+- How to compare errors with `errors.Is` / `errors.As`
+- How to handle or delegate an error exactly once
+- How to surface errors from deferred calls
+
+## Key Concepts
+
+### Panic (#48)
+
+Panic for programmer mistakes (invariants violated), not expected failure modes (missing files, bad user input). Libraries should rarely panic; programs may panic at boundaries after logging.
+
+### Wrapping (#49)
+
+Wrap to add context without destroying the chain: `fmt.Errorf("load config: %w", err)`. Unwrap with `errors.Is`/`errors.As`. Avoid wrapping when you fully handle and translate for users.
+
+### Comparing errors (#50–#51)
+
+Do not use `==` on wrapped errors. Use `errors.Is(err, ErrNotFound)` for sentinels and `errors.As(err, &target)` for types.
+
+### Handle once (#52–#53)
+
+Either handle (log/metric/user message) or return — not both without intent. Ignoring via `_ =` needs justification.
+
+### Defer errors (#54)
+
+`defer f.Close()` can fail. Capture with a named return or a small helper that assigns close errors when the main error is nil.
+
+## Important Lessons
+
+- Errors are part of the API
+- Context in wraps beats stackless bare returns
+- `Is`/`As` are the comparison tools
+- Never swallow unexpected errors silently
+- Check close/flush errors on critical writers
+
+## Practical Examples
+
+```go title="golang"
+package store
+
+import (
+	"errors"
+	"fmt"
+	"os"
+)
+
+var ErrNotFound = errors.New("not found")
+
+type NotFoundError struct {
+	Key string
+}
+
+func (e *NotFoundError) Error() string {
+	return fmt.Sprintf("key %q not found", e.Key)
+}
+
+func Load(path string) ([]byte, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("load %s: %w", path, ErrNotFound)
+		}
+		return nil, fmt.Errorf("load %s: %w", path, err)
+	}
+	return data, nil
+}
+
+func readFile(path string) (err error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if cerr := f.Close(); err == nil && cerr != nil {
+			err = cerr
+		}
+	}()
+	_, err = f.Read(make([]byte, 1))
+	return err
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:**
+
+```go title="golang"
+if err != nil {
+	log.Println(err)
+	return err // double handle without adding value
+}
+if err == ErrNotFound { // breaks when wrapped
+}
+```
+
+**Good:** Wrap once at the boundary; log at the top-level handler; compare with `errors.Is`.
+
+## Real World Usage
+
+- gRPC/HTTP error translation layers
+- Domain sentinel errors across packages
+- Database drivers and filesystem code
+
+## Common Mistakes
+
+- `panic(err)` in request handlers for bad input
+- String-matching error messages
+- Logging and returning the same error at every layer (noise)
+- Ignoring `Close`/`Rollback` errors
+
+## Interview Questions
+
+1. When is panic appropriate in Go?
+2. What does `%w` enable?
+3. Difference between `errors.Is` and `errors.As`?
+4. How do you handle a deferred `Close` error?
+
+## Practical Exercises
+
+1. Replace `err == ErrX` checks with `errors.Is` in a module.
+2. Add wrapping context at package boundaries and a top-level log once.
+3. Implement safe deferred close with a named return in a file helper.
+
+## Developer Notes
+
+- Prefer sentinel vars or typed errors for stable contracts.
+- `fmt.Errorf("%v", err)` loses the chain — use `%w` when wrapping.
+- In HTTP servers, map domain errors to statuses in one place.
+
+## Summary
+
+Idiomatic error management keeps failures visible, comparable, and contextual. Reserve panic for bugs, wrap with `%w`, compare with `Is`/`As`, handle once, and never ignore close errors on important resources.

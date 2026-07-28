@@ -1,0 +1,109 @@
+---
+title: "Chapter 6: Generics and Type-Level Programming"
+description: "Items 50–58 — generics as type functions, conditionals, template literals, type tests, display, recursion, and codegen."
+---
+
+# Chapter 6: Generics and Type-Level Programming
+
+## Overview
+
+Generics parameterize types the way functions parameterize values. Items 50–58 cover thinking of generics as type functions, avoiding unnecessary parameters, preferring conditional types to overload piles, controlling distributivity, modeling string relationships with template literals, testing types, caring about display, preferring tail-recursive forms, and knowing when codegen beats clever types.
+
+## What You Should Learn
+
+- How to introduce generics only when they relate inputs to outputs
+- Conditional types and distributivity over unions
+- Template literal types for typed routes/DSLs
+- When type-level code is too clever
+
+## Key Concepts
+
+### Items 50–52 — Generics and conditionals
+
+A generic is a mapping between types. Drop type parameters that do not appear in the result relationship. Prefer conditional types (and `infer`) over growing overload lists when modeling relationships.
+
+### Items 53–54 — Distributivity and template literals
+
+Naked type parameters in conditionals distribute over unions — wrap in tuples to prevent when needed. Template literal types model prefixes, routes, and event names.
+
+### Items 55–58 — Tests, display, recursion, codegen
+
+Test types with `expectType` style helpers or dedicated libraries. Prefer readable displayed types for errors. Tail-recursive conditional types scale better. If types become unmaintainable, generate them.
+
+## Important Lessons
+
+- Generics must pull their weight
+- Conditional types replace many overloads
+- Readable error messages are part of API design
+- Codegen is a valid engineering choice
+
+## Practical Examples
+
+```ts title="typescript"
+// Item 50 — generic relates input to output
+function pluck<T, K extends keyof T>(obj: T, key: K): T[K] {
+  return obj[key];
+}
+
+// Item 52 — conditional over overloads
+type AwaitedValue<T> = T extends Promise<infer U> ? U : T;
+
+// Item 53 — prevent distribution
+type ToArrayNonDist<T> = [T] extends [unknown] ? T[] : never;
+
+// Item 54 — template literals
+type EventName = "click" | "focus";
+type HandlerName = `on${Capitalize<EventName>}`; // onClick | onFocus
+```
+
+```ts title="typescript"
+type ApiRoute = `/api/${string}`;
+
+function fetchApi(route: ApiRoute): Promise<Response> {
+  return fetch(route);
+}
+
+fetchApi("/api/users");
+```
+
+## Bad vs Good Approach
+
+**Bad:** `<T>` on every function “for flexibility” when `T` is unused or only appears once without constraint value.
+
+**Good:** Add generics when they connect parameter and return (or multiple parameters) in a way non-generic types cannot.
+
+## Real World Usage
+
+- Library APIs (`pluck`, form helpers, query builders)
+- Typed routing and analytics event names
+- Inferring component prop relationships in UI libraries
+
+## Common Mistakes
+
+- Unnecessary `T extends any`
+- Overload sets that diverge from implementation
+- Deep recursive types that slow `tsc`
+- Unreadable nested conditionals nobody can debug
+
+## Interview Questions
+
+1. What does it mean that conditional types are distributive?
+2. When should you avoid adding a type parameter?
+3. Give a use case for template literal types.
+4. When is codegen better than type-level programming?
+
+## Practical Exercises
+
+1. Replace a three-overload function with a conditional type + single implementation.
+2. Model a set of `onEvent` handler keys with template literals.
+3. Add a type-level test file that fails compilation on incorrect assignments.
+
+## Developer Notes
+
+- Prefer `tsc` project references and incremental builds when type-level code grows.
+- Keep advanced types in `.ts` files dedicated to types if they clutter runtime modules.
+- Document non-distributive tricks for future readers.
+
+## Summary
+
+Generics and type-level tools are for expressing relationships — not for showing off. Use them to connect inputs and outputs, model stringly DSLs safely, keep displays readable, and switch to codegen when complexity stops paying rent.

@@ -1,0 +1,122 @@
+---
+title: "Chapter 2: TypeScript’s Type System"
+description: "Items 6–17 — sets of values, type vs value space, annotations vs assertions, type/interface, readonly, and index signatures."
+---
+
+# Chapter 2: TypeScript’s Type System
+
+## Overview
+
+This chapter is literacy for the type checker. Items 6–17 teach you to explore types in the editor, think in sets of values, separate type-space from value-space, prefer annotations over assertions, avoid wrapper objects, understand excess property checks, type function expressions, choose `type` vs `interface`, use `readonly`, map between types, and avoid sloppy index signatures.
+
+## What You Should Learn
+
+- How to interrogate types with hover/go-to-definition
+- Types as sets (unions as unions of sets, `never` as empty)
+- Annotation vs assertion discipline
+- When `type` and `interface` differ
+- Better alternatives to stringly index signatures
+
+## Key Concepts
+
+### Items 6–8 — Explore, sets, spaces
+
+Use the language service. A type is the set of values allowed. Symbols can exist in type space (`type`/`interface`) or value space (`const`/`class`/`enum`) — some in both (`class`).
+
+### Items 9–12 — Assertions, wrappers, excess props, function types
+
+Prefer `: Type` annotations that check assignment. Assertions (`as Type`) force the checker. Avoid `String`/`Number` wrappers. Excess property checks catch typos on object literals. Type the whole function expression when assigning to a variable for better contextual typing.
+
+### Items 13–15 — `type` vs `interface`, `readonly`, DRY types
+
+Interfaces are extendable/mergeable; type aliases are more flexible (unions, mapped types). Use `readonly` / `Readonly<>` to catch mutation bugs. Mapped types and utility types remove repetition.
+
+### Items 16–17 — Index signatures
+
+Prefer records of known keys, maps, or union keys over `[k: string]: T`. Avoid numeric index signatures that pretend arrays are records.
+
+## Important Lessons
+
+- Hover is a debugging tool for types
+- Wide types accept more values — often by accident
+- Assertions skip proofs; use sparingly
+- `readonly` is a compile-time contract worth using
+- Index signatures hide missing-key bugs
+
+## Practical Examples
+
+```ts title="typescript"
+type Status = "idle" | "loading" | "error"; // set of three string values
+
+// Item 9 — annotation checks; assertion forces
+const data: unknown = JSON.parse('{"x":1}');
+const annotated: { x: number } = data as { x: number }; // still an assertion — better to narrow
+
+function assertPoint(v: unknown): asserts v is { x: number; y: number } {
+  if (
+    typeof v !== "object" ||
+    v === null ||
+    !("x" in v) ||
+    !("y" in v)
+  ) {
+    throw new Error("not a point");
+  }
+}
+```
+
+```ts title="typescript"
+interface User {
+  id: string;
+  email: string;
+}
+
+type UserId = User["id"]; // Item 15 — type operations
+
+type ReadonlyUser = Readonly<User>;
+
+// Item 16 — prefer precise keys
+type Role = "admin" | "editor" | "viewer";
+type Permissions = Record<Role, boolean>;
+```
+
+## Bad vs Good Approach
+
+**Bad:** `as User` everywhere; `[key: string]: any` bags; mutating arrays that should be readonly.
+
+**Good:** Narrow/`satisfies`; `Record<KnownKey, V>`; `readonly` props and `ReadonlyArray`.
+
+## Real World Usage
+
+- Domain models and API response types
+- Shared UI prop types (`type` vs `interface` conventions)
+- Preventing accidental mutation in Redux-like state
+
+## Common Mistakes
+
+- Confusing `typeof` value operator with type queries
+- Using `Object` / wrapper types
+- Expecting excess property checks on variables (not fresh literals)
+- Numeric index signatures “for convenience”
+
+## Interview Questions
+
+1. What is the empty set in TypeScript’s type system?
+2. Difference between type assertion and type annotation?
+3. When do you prefer `interface` over `type`?
+4. Why are open string index signatures risky?
+
+## Practical Exercises
+
+1. Replace an index signature with a `Record` of a string union of keys.
+2. Add `readonly` to a shared state type and fix resulting compile errors correctly.
+3. Refactor five assertions into annotations or type guards.
+
+## Developer Notes
+
+- `satisfies` (TS 4.9+) preserves inference while checking constraints — pair with Chapter 3.
+- Declaration merging is powerful and dangerous in app code — reserve for true augmentation.
+- Teach juniors to read hover types before guessing.
+
+## Summary
+
+Chapter 2 builds type-system fluency: think in value sets, keep type/value spaces straight, prove types instead of asserting them, and prefer precise structures over index-signature catchalls.

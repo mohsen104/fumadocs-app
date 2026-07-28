@@ -1,0 +1,140 @@
+---
+title: "Chapter 10: Simplifying Conditional Logic"
+description: "Decompose and consolidate conditionals, use guard clauses, replace conditionals with polymorphism, and introduce special cases."
+---
+
+# Chapter 10: Simplifying Conditional Logic
+
+## Overview
+
+Conditionals hide business rules. This chapter covers Decompose Conditional, Consolidate Conditional Expression, Replace Nested Conditional with Guard Clauses, Replace Conditional with Polymorphism, Introduce Special Case (Null Object), and Introduce Assertion — making rules obvious and extensible.
+
+## What You Should Learn
+
+- How to make then/else branches intention-revealing
+- Why guard clauses flatten nesting
+- When polymorphism or lookup tables beat switches
+- How special cases remove null checks
+
+## Key Concepts
+
+### Decompose / consolidate
+
+Extract the condition and each branch into named functions. Consolidate repeated conditions that imply the same outcome (`||` of same intent).
+
+### Guard clauses
+
+Replace deeply nested conditionals with early returns for edge cases, leaving the happy path unindented.
+
+### Replace conditional with polymorphism
+
+Repeated type switches → classes, strategy maps, or discriminated union handlers.
+
+### Special case and assertions
+
+Introduce a Special Case object for “no customer” / “null shipping.” Use assertions (or invariants) for programmer errors that should never happen.
+
+## Important Lessons
+
+- Name the condition — do not leave boolean soup
+- Happy path should read top-to-bottom
+- New variants should not require editing every switch
+- Null Object / special case reduces client branching
+
+## Practical Examples
+
+```ts title="typescript"
+type Employee = {
+  seniority: number;
+  monthsDisabled: number;
+  isPartTime: boolean;
+};
+
+function disabilityAmount(employee: Employee): number {
+  if (isNotEligibleForDisability(employee)) return 0;
+  return employee.seniority * 100;
+}
+
+function isNotEligibleForDisability(employee: Employee): boolean {
+  return (
+    employee.seniority < 2 ||
+    employee.monthsDisabled > 12 ||
+    employee.isPartTime
+  );
+}
+
+// Guard clauses
+function payAmount(employee: Employee): number {
+  if (employee.monthsDisabled > 12) return 0;
+  if (employee.isPartTime) return 50;
+  return 100 + employee.seniority;
+}
+```
+
+```ts title="typescript"
+type Bird =
+  | { type: "european" }
+  | { type: "african"; numberOfCoconuts: number }
+  | { type: "norwegian"; isNailed: boolean; voltage: number };
+
+function plumage(bird: Bird): string {
+  switch (bird.type) {
+    case "european":
+      return "average";
+    case "african":
+      return bird.numberOfCoconuts > 2 ? "tired" : "average";
+    case "norwegian":
+      return bird.isNailed ? "beautiful" : bird.voltage > 100 ? "scorched" : "beautiful";
+  }
+}
+
+// Direction: strategy map / polymorphism per type
+const plumageOf = {
+  european: () => "average",
+  african: (b: Extract<Bird, { type: "african" }>) =>
+    b.numberOfCoconuts > 2 ? "tired" : "average",
+  norwegian: (b: Extract<Bird, { type: "norwegian" }>) =>
+    b.isNailed ? "beautiful" : b.voltage > 100 ? "scorched" : "beautiful",
+} as const;
+```
+
+## Bad vs Good Approach
+
+**Bad:** Nested `if/else` pyramids with duplicated predicates.
+
+**Good:** Named predicates, guards, and type-specific handlers.
+
+## Real World Usage
+
+- Pricing rules and promotions
+- Authorization checks
+- UI rendering variants by entity type
+
+## Common Mistakes
+
+- Polymorphism theater for a one-off conditional
+- Guard clauses that obscure a truly shared post-processing block
+- Special cases that lie about behavior
+
+## Interview Questions
+
+1. What is a guard clause?
+2. When do you replace a switch with polymorphism?
+3. What is a Null Object / special case?
+4. Consolidate Conditional Expression — when?
+
+## Practical Exercises
+
+1. Flatten a nested conditional with guards; keep tests green.
+2. Consolidate duplicated eligibility checks into one named predicate.
+3. Replace a three-arm type switch with a handler map.
+
+## Developer Notes
+
+- TypeScript exhaustiveness (`never`) pairs perfectly with these moves.
+- Prefer lookup tables for simple value mapping; polymorphism for varying behavior sets.
+- Assertions: use for impossible states; validate untrusted input explicitly instead.
+
+## Summary
+
+Simplify conditionals until business rules read clearly: decompose and consolidate, guard early, replace repeated type logic with polymorphism or maps, and model special cases explicitly so clients stop branching on absence.

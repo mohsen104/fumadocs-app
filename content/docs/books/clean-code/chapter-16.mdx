@@ -1,0 +1,164 @@
+---
+title: "Chapter 16: Refactoring SerialDate"
+description: "How to refactor a messy legacy module safely — lessons from the SerialDate case study, adapted to TypeScript domain code."
+---
+
+# Chapter 16: Refactoring SerialDate
+
+## Overview
+
+This chapter is a case study in cleaning a real, imperfect module. The original walks through `SerialDate` in Java. Your takeaway is the method: characterize behavior with tests, then refactor toward clarity without changing meaning.
+
+We apply the same process to a tangled TypeScript date/domain helper.
+
+## What You Should Learn
+
+- How to approach hostile legacy code
+- Why characterization tests come before redesign
+- How to refactor in vertical slices
+- How to recognize when “ugly but tested” is the right intermediate state
+
+## Key Concepts
+
+### Characterization tests
+
+Before changing legacy code, lock current behavior — including odd edge cases. The goal is not to endorse the behavior; it is to detect accidental changes.
+
+### Refactor for understanding
+
+Early refactors often exist to make the code readable enough to see the real design. Renames and extractions methods are tools for thought.
+
+### Preserve behavior, improve structure
+
+Do not mix feature changes with structural cleanup in the same pass when risk is high.
+
+### Domain clarity over historical accident
+
+Legacy names often encode implementation history (`SerialDate`). Prefer domain language once behavior is safe (`CalendarDate`, `BusinessDay`).
+
+### Know when to stop a pass
+
+Leave the module better and shippable. Perfection is iterative.
+
+## Important Lessons
+
+- Tests turn archaeology into engineering
+- Small steps beat clever rewrites
+- Comments and dead code often fall away after renames
+- Some APIs stay awkward until a later major version — wrap them first
+
+## Practical Examples
+
+```ts title="typescript"
+// Legacy-style tangled helper (behavior we must preserve)
+function dateStuff(a: string, b?: number): string {
+  const p = a.split("-").map(Number);
+  let y = p[0];
+  let m = p[1];
+  let d = p[2];
+  if (b) d += b;
+  while (d > 30) {
+    d -= 30;
+    m += 1;
+  }
+  while (m > 12) {
+    m -= 12;
+    y += 1;
+  }
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+// Step 1: characterization tests around known quirks
+import { describe, expect, it } from "vitest";
+
+describe("dateStuff characterization", () => {
+  it("adds days using 30-day months (legacy rule)", () => {
+    expect(dateStuff("2024-01-30", 1)).toBe("2024-02-01");
+  });
+});
+
+// Step 2: rename + extract without changing rules
+type LegacyDateParts = {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+};
+
+function parseLegacyDate(raw: string): LegacyDateParts {
+  const [year, month, day] = raw.split("-").map(Number);
+  return { year, month, day };
+}
+
+function addDaysThirtyDayMonths(
+  parts: LegacyDateParts,
+  daysToAdd: number,
+): LegacyDateParts {
+  let { year, month, day } = parts;
+  day += daysToAdd;
+
+  while (day > 30) {
+    day -= 30;
+    month += 1;
+  }
+  while (month > 12) {
+    month -= 12;
+    year += 1;
+  }
+
+  return { year, month, day };
+}
+
+function formatLegacyDate(parts: LegacyDateParts): string {
+  return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+}
+
+function addLegacyCalendarDays(raw: string, daysToAdd = 0): string {
+  const parts = parseLegacyDate(raw);
+  const next = addDaysThirtyDayMonths(parts, daysToAdd);
+  return formatLegacyDate(next);
+}
+```
+
+Later passes might replace the 30-day rule with real calendar math — only after product confirms the legacy behavior is wrong and migration is planned.
+
+## Bad vs Good Approach
+
+**Bad:** Rewrite the date module with Luxon in one PR, ship, and discover billing depended on the weird month length.
+
+**Good:** Characterize → clarify → decide intentional behavior change with product → migrate callers behind an adapter.
+
+## Real World Usage
+
+- Cleaning inherited utility modules
+- Replacing “misc date helpers” used in finance/HR systems
+- Preparing a strangler fig around a legacy package
+
+## Common Mistakes
+
+- Refactoring without characterization coverage
+- “Fixing” quirks silently
+- Mixing rename-only PRs with behavioral fixes
+- Big-bang deletion of unused paths without proof
+
+## Interview Questions
+
+1. What is a characterization test?
+2. How do you refactor safely without full specifications?
+3. When is wrapping better than editing legacy code in place?
+4. How do you communicate legacy quirks to product owners?
+
+## Practical Exercises
+
+1. Pick a scary utility. Write five characterization tests for edge cases.
+2. Perform a rename/extract pass with no behavior change; open a PR only for structure.
+3. Propose a domain-accurate type to replace a stringly-typed date API.
+
+## Developer Notes
+
+- Snapshot tests can help but prefer explicit examples for domain rules.
+- Keep a `LEGACY.md` note for intentional weirdness until removed.
+- Prefer adapters so new code never calls the worst API directly.
+
+## Summary
+
+The SerialDate lesson is a method: lock behavior, clarify structure, then improve design. In TypeScript systems, use characterization tests and successive refinement to turn hostile modules into understandable domain code without gambling production behavior.

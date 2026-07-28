@@ -1,0 +1,183 @@
+---
+title: "Chapter 2: Code and Project Organization"
+description: "Avoid shadowing, nesting, init abuse, interface pollution, package chaos, and other organization mistakes (#1–#16)."
+---
+
+# Chapter 2: Code and Project Organization
+
+## Overview
+
+How you structure packages, interfaces, and initialization determines whether a Go codebase stays navigable. This chapter covers mistakes #1–#16: shadowing, nesting, `init`, getters, interfaces, generics timing, embedding, functional options, project layout, utilities, naming collisions, docs, and linters.
+
+## What You Should Learn
+
+- How to keep the happy path left-aligned and shallow
+- When interfaces and generics help — and when they pollute
+- How to organize packages without `utils` dumping grounds
+- Why linters and documentation are organization tools
+
+## Key Concepts
+
+### Shadowing and nesting (#1–#2)
+
+Redeclaring `err` or other names in inner blocks compiles but can update the wrong variable. Deep nesting hurts mental models — prefer early returns and guard clauses.
+
+### `init`, getters, embedding (#3–#4, #10)
+
+Prefer explicit initialization functions over heavy `init` (harder to test and handle errors). Do not invent getters/setters by default. Embed types only when promoting behavior is intentional — not as syntax sugar that leaks internals.
+
+### Interfaces and `any` (#5–#8)
+
+Abstractions should be discovered. Prefer interfaces on the consumer side. Accept interfaces, return concrete types in most cases. Use `any` only when you truly mean “any type.”
+
+### Generics and options (#9, #11)
+
+Introduce type parameters for real repeated algorithms, not speculative flexibility. For optional APIs, functional options scale better than giant config structs or boolean parameter lists.
+
+### Packages and tooling (#12–#16)
+
+Avoid circular mess and vague `util`/`common` packages. Prevent package name collisions. Document exported APIs. Run linters in CI.
+
+## Important Lessons
+
+- Discover abstractions; do not invent them early
+- Explicit init and wiring beat hidden `init` side effects
+- Package names are part of the API (`http.Server`, not `http.HTTPServer`)
+- Functional options keep constructors readable as features grow
+- Linters encode team memory
+
+## Practical Examples
+
+```go title="golang"
+package server
+
+import "fmt"
+
+type Option func(*config) error
+
+type config struct {
+	port int
+}
+
+func WithPort(port int) Option {
+	return func(c *config) error {
+		if port <= 0 {
+			return fmt.Errorf("invalid port %d", port)
+		}
+		c.port = port
+		return nil
+	}
+}
+
+type Server struct {
+	port int
+}
+
+func New(opts ...Option) (*Server, error) {
+	cfg := config{port: 8080}
+	for _, opt := range opts {
+		if err := opt(&cfg); err != nil {
+			return nil, err
+		}
+	}
+	return &Server{port: cfg.port}, nil
+}
+```
+
+```go title="golang"
+package checkout
+
+// Producer-side interface pollution: forces one abstraction on all clients.
+type Store interface {
+	Save(order Order) error
+	Find(id string) (Order, error)
+	List() ([]Order, error)
+	Archive(id string) error
+}
+
+type Order struct{ ID string }
+
+// Better default: return a concrete type; let clients define small interfaces.
+type OrderRepository struct{}
+
+func (r OrderRepository) Save(order Order) error { return nil }
+
+// Client-side interface — only what this use case needs.
+type orderSaver interface {
+	Save(order Order) error
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:**
+
+```go title="golang"
+func Handle(req Request) error {
+	if req.OK {
+		if err := validate(req); err == nil {
+			return process(req)
+		} else {
+			return err
+		}
+	} else {
+		return fmt.Errorf("bad request")
+	}
+}
+```
+
+**Good:**
+
+```go title="golang"
+func Handle(req Request) error {
+	if !req.OK {
+		return fmt.Errorf("bad request")
+	}
+	if err := validate(req); err != nil {
+		return err
+	}
+	return process(req)
+}
+
+type Request struct{ OK bool }
+
+func validate(Request) error { return nil }
+func process(Request) error  { return nil }
+```
+
+## Real World Usage
+
+- Designing service packages in a monorepo
+- Public module APIs with growing configuration
+- Code review guidelines for interface placement
+
+## Common Mistakes
+
+- `package utils` with unrelated helpers
+- Returning `io.Reader` (or other interfaces) when a concrete buffer/type would do
+- Shadowing `err` in nested `if` scopes
+- Using `init` to dial databases
+
+## Interview Questions
+
+1. Why are consumer-side interfaces preferred in Go?
+2. When is `init` acceptable?
+3. What problems do utility packages create?
+4. How do functional options improve API evolution?
+
+## Practical Exercises
+
+1. Flatten one deeply nested function with early returns.
+2. Move an interface from a producer package to its consumer.
+3. Replace a boolean-heavy constructor with two or three functional options.
+4. Add golangci-lint (or staticcheck) to CI and clear findings in one package.
+
+## Developer Notes
+
+- `errcheck`, `govet`, and `staticcheck` catch many chapter-2 issues automatically.
+- Acceptable shadowing of `err` is a style debate — consistency and review clarity win.
+- Package `internal/` is a boundary tool; use it deliberately.
+
+## Summary
+
+Organization mistakes create complexity long before performance matters. Keep control flow flat, initialize explicitly, discover interfaces, shape packages carefully, and let linters enforce what the team already believes.

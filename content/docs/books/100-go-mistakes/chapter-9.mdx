@@ -1,0 +1,162 @@
+---
+title: "Chapter 9: Concurrency: Practice"
+description: "Practical goroutine pitfalls — contexts, lifecycles, select, channels, WaitGroup, and sync types (#61–#74)."
+---
+
+# Chapter 9: Concurrency: Practice
+
+## Overview
+
+Foundations become production skill in the details: which context to propagate, when goroutines stop, select nondeterminism, notification/nil channels, buffer sizes, formatting side effects, append races, mutex scope, WaitGroup, Cond, errgroup, and copying sync types. Mistakes #61–#74.
+
+## What You Should Learn
+
+- How to avoid leaking goroutines
+- How nil channels and notification channels shape `select`
+- How to size channel buffers intentionally
+- How to use WaitGroup/errgroup correctly
+- Why you must never copy `sync` types after first use
+
+## Key Concepts
+
+### Context propagation (#61)
+
+Do not pass a request context to work that must outlive the request (unless intentional). Use `context.WithoutCancel` (Go 1.21+) or a detached context with its own timeout for async follow-up — carefully.
+
+### Goroutine lifecycle (#62–#63)
+
+Every goroutine needs an exit condition (cancel, close, timeout). Be careful with loop variables in goroutines. Leaked goroutines leak memory and descriptors.
+
+### Select and channels (#64–#67)
+
+`select` chooses pseudo-randomly among ready cases — not fairness guarantees you invent. Use `chan struct{}` for signals. A nil channel is never ready — useful to disable a select case. Buffer size is a design decision: 0 is synchronous; large buffers hide backpressure.
+
+### Subtle races (#68–#70)
+
+String formatting of shared structures under lock can still race if getters run unlocked. `append` on shared slices needs synchronization. Lock when mutating maps/slices; remember copies of headers still share arrays.
+
+### WaitGroup, Cond, errgroup, sync copy (#71–#74)
+
+`Add` before goroutines start; `Done` via `defer`. Prefer `errgroup` for canceling sibling tasks on first error. Do not copy `Mutex`/`WaitGroup` values — store pointers or avoid embedding by value in copied structs.
+
+## Important Lessons
+
+- No fire-and-forget goroutines without ownership
+- Design channel closure and nil-disable patterns deliberately
+- Backpressure beats unbounded buffers
+- `errgroup` simplifies multi-error concurrency
+- Never copy sync primitives
+
+## Practical Examples
+
+```go title="golang"
+package crawl
+
+import (
+	"context"
+	"sync"
+)
+
+func FanOut(ctx context.Context, urls []string, fn func(context.Context, string) error) error {
+	var wg sync.WaitGroup
+	errCh := make(chan error, 1)
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	for _, url := range urls {
+		wg.Add(1)
+		go func(url string) {
+			defer wg.Done()
+			if err := fn(ctx, url); err != nil {
+				select {
+				case errCh <- err:
+					cancel()
+				default:
+				}
+			}
+		}(url)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		select {
+		case err := <-errCh:
+			return err
+		default:
+			return nil
+		}
+	case <-ctx.Done():
+		wg.Wait()
+		return ctx.Err()
+	}
+}
+```
+
+```go title="golang"
+package main
+
+import (
+	"context"
+
+	"golang.org/x/sync/errgroup"
+)
+
+func LoadAll(ctx context.Context, ids []string, load func(context.Context, string) error) error {
+	g, ctx := errgroup.WithContext(ctx)
+	for _, id := range ids {
+		g.Go(func() error {
+			return load(ctx, id)
+		})
+	}
+	return g.Wait()
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** `go process(req)` without cancel; `wg.Add` inside the goroutine; `buf := make(chan T, 100000)` to “fix” slowness; passing `sync.Mutex` by value.
+
+**Good:** Bound with context; `Add` in parent; use buffers as a deliberate queue with limits; keep mutexes by pointer.
+
+## Real World Usage
+
+- Parallel enrichment in API handlers
+- Worker pools for jobs
+- Select loops in websocket/event systems
+
+## Common Mistakes
+
+- Closing channels from multiple senders
+- Waiting on WaitGroup without `Add` ordering
+- Using `time.Sleep` to “sync” goroutines
+- Logging shared maps while unlocked during `fmt` expansion
+
+## Interview Questions
+
+1. How do you prevent goroutine leaks?
+2. What does a nil channel do in a select?
+3. Why is copying a `sync.Mutex` dangerous?
+4. When is `errgroup` preferable to a raw WaitGroup?
+
+## Practical Exercises
+
+1. Take a leaked background goroutine and give it cancelation + tests.
+2. Rewrite a WaitGroup fan-out with `errgroup.WithContext`.
+3. Use a nil channel to disable a select case after the first event.
+
+## Developer Notes
+
+- Prefer `x/sync/errgroup` for request-scoped parallelism.
+- Notification with `close(ch)` broadcasts to all receivers.
+- Document who closes channels in package comments.
+
+## Summary
+
+Practical concurrency is lifecycle engineering: propagate the right context, stop every goroutine, select with intent, synchronize shared memory, and lean on WaitGroup/errgroup without copying sync types.

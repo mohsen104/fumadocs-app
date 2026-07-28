@@ -1,0 +1,151 @@
+---
+title: "Chapter 6: Functions and Methods"
+description: "Receiver choices, named results, nil receivers, file APIs, and defer evaluation pitfalls (#42–#47)."
+---
+
+# Chapter 6: Functions and Methods
+
+## Overview
+
+Function design in Go is about clarity at the call site and honest lifetimes. Mistakes #42–#47 cover value vs pointer receivers, named results, nil interface receivers, filenames as APIs, and how `defer` evaluates arguments and receivers.
+
+## What You Should Learn
+
+- How to choose value vs pointer receivers consistently
+- When named results help — and when they hide bugs
+- Why a nil concrete pointer inside an interface is not a nil interface
+- Why I/O APIs should accept `io.Reader`/`Writer`, not filenames
+- How `defer` captures arguments at registration time
+
+## Key Concepts
+
+### Receivers (#42)
+
+Use pointer receivers when mutating, when the struct is large, or for consistency with other methods on the type. Use value receivers for small immutable types. Mix carefully — clients expect a coherent set.
+
+### Named results (#43–#44)
+
+Named results can document returns and enable naked returns in short functions. In longer functions they become mutable temporaries and create subtle bugs on early returns. Prefer explicit returns when non-trivial.
+
+### Nil receivers and interfaces (#45)
+
+A nil `*T` stored in an interface value is a non-nil interface. Returning `var p *T; return p` as an `error` or interface can break `if err != nil` checks. Return an untyped `nil` instead.
+
+### Filename parameters (#46)
+
+Functions that take a path and open it inside are hard to test. Accept `io.Reader`/`fs.File` (or `fs.FS`) so callers control I/O.
+
+### Defer evaluation (#47)
+
+`defer f(x)` evaluates `x` immediately. `defer obj.Method()` evaluates the receiver according to rules that surprise people with value receivers and mutating pointers — read carefully and prefer closures when you need fresh values: `defer func() { ... }()`.
+
+## Important Lessons
+
+- Keep receiver strategy consistent per type
+- Named returns are documentation, not a license for sprawling naked returns
+- Never return a nil pointer as a non-nil interface
+- Design functions around interfaces for I/O seams
+- Know what `defer` freezes at registration time
+
+## Practical Examples
+
+```go title="golang"
+package shapes
+
+type Counter struct {
+	n int
+}
+
+func (c *Counter) Inc() { c.n++ } // pointer: mutates
+
+type Point struct{ X, Y int }
+
+func (p Point) LengthSq() int { return p.X*p.X + p.Y*p.Y } // value: small, immutable
+```
+
+```go title="golang"
+package hub
+
+import "io"
+
+// #45: dangerous
+type MyError struct{ Msg string }
+
+func (e *MyError) Error() string { return e.Msg }
+
+func mightFail(bad bool) error {
+	var err *MyError
+	if bad {
+		err = &MyError{Msg: "boom"}
+	}
+	return err // if !bad, returns non-nil interface boxing nil pointer
+}
+
+func mightFailClean(bad bool) error {
+	if bad {
+		return &MyError{Msg: "boom"}
+	}
+	return nil
+}
+
+// #46: injectable I/O
+func ParseConfig(r io.Reader) error {
+	_, err := io.ReadAll(r)
+	return err
+}
+```
+
+```go title="golang"
+package main
+
+import "fmt"
+
+func main() {
+	i := 0
+	defer fmt.Println(i) // prints 0 — argument evaluated now
+	defer func() { fmt.Println(i) }() // prints 1 — closure runs later
+	i++
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** `LoadConfig(path string)` opening disk directly everywhere; naked returns across a 80-line function; returning nil pointers as errors.
+
+**Good:** `LoadConfig(r io.Reader)`; explicit `return value, err`; `return nil` for success interfaces.
+
+## Real World Usage
+
+- Domain model method sets
+- Config/parsers in services
+- Cleanup with `defer` in HTTP handlers and CLI tools
+
+## Common Mistakes
+
+- Mixing value and pointer receivers without reason
+- Relying on naked returns after refactors move code around
+- Checking `err != nil` failing due to boxed nil pointers
+- Expecting deferred argument expressions to see later mutations
+
+## Interview Questions
+
+1. When do you choose a pointer receiver?
+2. What is a boxed nil interface value?
+3. Why prefer `io.Reader` over a filename parameter?
+4. When are deferred arguments evaluated?
+
+## Practical Exercises
+
+1. Fix a function that returns a nil `*MyError` as `error` and write a test proving `err != nil` was true incorrectly.
+2. Refactor a filename-based parser to accept `io.Reader` with unit tests using `strings.NewReader`.
+3. Demonstrate defer argument evaluation with a failing vs passing mental model test.
+
+## Developer Notes
+
+- `go vet` can catch some interface-nil issues; still review carefully.
+- For options mutation in constructors, pointers are natural.
+- Closures in `defer` should stay tiny to avoid capturing large scopes unintentionally.
+
+## Summary
+
+Clean functions and methods make mutation, lifetimes, and failure explicit. Choose receivers deliberately, treat named results with care, return true nils, inject I/O dependencies, and understand `defer` evaluation so cleanup code does what you think it does.

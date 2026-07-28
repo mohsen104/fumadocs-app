@@ -1,0 +1,142 @@
+---
+title: "Chapter 12: Dealing with Inheritance"
+description: "Pull up/push down methods and fields, extract superclass/subclass/interface, replace hierarchy with delegation, and tidy inheritance."
+---
+
+# Chapter 12: Dealing with Inheritance
+
+## Overview
+
+Inheritance is a sharp tool. This chapter covers Pull Up Method/Field, Push Down Method/Field, Extract Superclass, Extract Subclass, Extract Interface / Collapse Hierarchy, Flatten/Replace Subclass with Delegate, Replace Superclass with Delegate, and related moves — including preferring composition when inheritance models “is-a” poorly.
+
+## What You Should Learn
+
+- How to redistribute behavior in a hierarchy safely
+- When to extract superclass vs interface
+- Why Replace Inheritance with Delegation often clarifies design
+- How to collapse speculative hierarchies
+
+## Key Concepts
+
+### Pull up / push down
+
+Shared behavior → pull up. Specialized behavior → push down. Keep each level meaningful.
+
+### Extract superclass / subclass / interface
+
+Create shared abstractions when duplication appears across siblings. Extract subclass when a variant needs extra data/behavior. Prefer interfaces (TypeScript) for capability contracts without implementation coupling.
+
+### Collapse hierarchy
+
+If subclass and superclass are not different enough, merge them.
+
+### Replace with delegation
+
+When inheritance is used for code reuse rather than true subtyping, replace with a delegate collaborator (composition).
+
+## Important Lessons
+
+- Inheritance should model substitutable types
+- Duplication across siblings is a prompt to pull up carefully
+- Deep hierarchies slow understanding — flatten when possible
+- Composition often beats inheritance for reuse
+
+## Practical Examples
+
+```ts title="typescript"
+// Replace Subclass with Delegate (simplified)
+type BookingType = "regular" | "premium";
+
+class Booking {
+  constructor(
+    readonly showDate: string,
+    private readonly type: BookingType,
+  ) {}
+
+  hasTalkback(): boolean {
+    return this.type === "premium";
+  }
+}
+
+// Extract Interface for capability
+interface Billable {
+  totalCents(): number;
+}
+
+class Subscription implements Billable {
+  constructor(private readonly monthlyCents: number) {}
+  totalCents(): number {
+    return this.monthlyCents;
+  }
+}
+```
+
+```ts title="typescript"
+// Pull Up Method sketch
+abstract class Party {
+  abstract monthlyCost(): number;
+
+  annualCost(): number {
+    return this.monthlyCost() * 12;
+  }
+}
+
+class Employee extends Party {
+  constructor(private readonly cost: number) {
+    super();
+  }
+  monthlyCost(): number {
+    return this.cost;
+  }
+}
+
+class Department extends Party {
+  constructor(private readonly teamsCost: number) {
+    super();
+  }
+  monthlyCost(): number {
+    return this.teamsCost;
+  }
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Inherit from a class just to grab a utility method; override half the superclass (refused bequest).
+
+**Good:** Share via utilities/composition; inherit only for genuine substitutable subtypes.
+
+## Real World Usage
+
+- Domain modeling with clear subtype variants
+- UI component hierarchies that should often be composition
+- Cleaning framework “base classes” that became junk drawers
+
+## Common Mistakes
+
+- Premature superclass extraction
+- Inheritance for sharing constants/config
+- Interface bloat with unrelated methods
+
+## Interview Questions
+
+1. Pull Up vs Push Down — when each?
+2. Why replace inheritance with delegation?
+3. What is refused bequest?
+4. When do you collapse a hierarchy?
+
+## Practical Exercises
+
+1. Find a refused bequest; refactor toward delegation or split types.
+2. Pull up a duplicated method across two siblings with tests.
+3. Collapse a one-method subclass into a flag/strategy if hierarchy adds no value.
+
+## Developer Notes
+
+- TypeScript structural typing reduces some OO hierarchy needs — use unions and interfaces liberally.
+- Prefer `abstract` classes only when shared implementation is real.
+- Keep mixin/trait patterns documented — they can recreate hierarchy complexity.
+
+## Summary
+
+Deal with inheritance deliberately: move members to the right level, extract or collapse hierarchies for clarity, and replace is-a misuse with delegation. The goal is substitutable types — not reuse at any cost.

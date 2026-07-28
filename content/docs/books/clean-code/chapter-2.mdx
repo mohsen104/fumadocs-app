@@ -1,0 +1,138 @@
+---
+title: "Chapter 2: Meaningful Names"
+description: "How to choose names that reveal intent, avoid misdirection, and make code searchable and pronounceable."
+---
+
+# Chapter 2: Meaningful Names
+
+## Overview
+
+Names are the most frequent abstraction in your codebase. A good name removes the need for a comment. A bad name forces every reader to decode meaning before they can reason about behavior.
+
+This chapter is about making intent obvious at the point of use.
+
+## What You Should Learn
+
+- How to write intention-revealing names
+- How to avoid disinformation and noise words
+- When to use searchable, pronounceable identifiers
+- How class, function, and variable naming conventions differ
+
+## Key Concepts
+
+### Intention-revealing names
+
+If you need a comment to explain a name, the name failed. Prefer `elapsedTimeInDays` over `d`. Prefer `isValidUserSession` over `flag`.
+
+### Avoid disinformation
+
+Do not call something a `list` if it is not a list. Do not use `accountList` for a map. Do not encode misleading types or quantities into names.
+
+### Meaningful distinctions
+
+`ProductData` vs `ProductInfo` vs `Product` is noise unless the difference is real and explained by the name. Number-series names (`a1`, `a2`) are almost never meaningful.
+
+### Pronounceable and searchable
+
+If you cannot say the name in a standup, rename it. If you cannot grep it safely (`e`, `t`, `i2`), rename it — short loop indices are fine in tiny scopes; single-letter names are not fine for members and parameters with business meaning.
+
+### Class and method naming
+
+Classes and types are nouns or noun phrases: `UserRepository`, `InvoiceCalculator`. Methods are verbs or verb phrases: `save`, `calculateTotal`, `isExpired`. Avoid encoding types into names when the type system already tells you (`nameString`).
+
+## Important Lessons
+
+- Clarity beats brevity when brevity hides meaning
+- Consistency in a vocabulary beats clever synonyms
+- Rename ruthlessly when understanding improves
+- Scope size dictates name length: wider scope, more precise name
+- Avoid mental mapping (readers should not translate your private abbreviations)
+
+## Practical Examples
+
+```ts title="typescript"
+// Bad: forces mental decoding
+function getThem(x: number[]) {
+  const r: number[] = [];
+  for (const i of x) {
+    if (i % 2 === 0) r.push(i);
+  }
+  return r;
+}
+
+// Good: names carry the domain
+function getEvenNumbers(values: readonly number[]): number[] {
+  return values.filter((value) => value % 2 === 0);
+}
+
+type PaymentStatus = "pending" | "captured" | "failed";
+
+type Payment = {
+  readonly id: string;
+  readonly amountCents: number;
+  readonly status: PaymentStatus;
+};
+
+function isPaymentCapturable(payment: Payment): boolean {
+  return payment.status === "pending" && payment.amountCents > 0;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:**
+
+```ts title="typescript"
+const d = Date.now() - u.l;
+if (d > 86_400_000) s = "x";
+```
+
+**Good:**
+
+```ts title="typescript"
+const millisSinceLastLogin = Date.now() - user.lastLoginAt;
+const ONE_DAY_MS = 86_400_000;
+
+if (millisSinceLastLogin > ONE_DAY_MS) {
+  sessionState = "expired";
+}
+```
+
+## Real World Usage
+
+Strong naming pays off in:
+
+- API design (`createCheckoutSession` vs `doStuff`)
+- Domain models shared across frontend and backend
+- Observability (metric and log field names)
+- Onboarding — new engineers learn the domain from the code
+
+## Common Mistakes
+
+- Encoding implementation details into names (`XmlParserArrayHelper2`)
+- Using jokes, memes, or insider slang in production identifiers
+- Leaving temporary names (`foo`, `temp`, `data2`) forever
+- Inconsistent terms for the same concept (`user` / `customer` / `account` interchangeably)
+
+## Interview Questions
+
+1. How do you decide between a short name and a long descriptive name?
+2. Give an example of a dishonest name and how you would fix it.
+3. Why are searchable names important in large codebases?
+4. How should boolean names be phrased?
+
+## Practical Exercises
+
+1. Take a confusing function and rename parameters/locals until the body needs fewer comments.
+2. Build a short domain glossary for one feature and align code names to it.
+3. Search your repo for `data`, `info`, `manager`, `helper` and rename the worst offenders.
+
+## Developer Notes
+
+- Renames are cheap with an IDE and valuable in review — prefer them early.
+- Prefer domain language from the business over programmer slang.
+- Do not abbreviate unless the abbreviation is ubiquitous in your domain (`id`, `url`, `http`).
+
+## Summary
+
+Names teach readers what the system believes about the world. Reveal intent, avoid lies and noise, keep a shared vocabulary, and rename as understanding improves. Great names make clean functions and clean designs possible.

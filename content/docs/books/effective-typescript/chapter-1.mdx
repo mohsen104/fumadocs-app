@@ -1,0 +1,127 @@
+---
+title: "Chapter 1: Getting to Know TypeScript"
+description: "Items 1–5 — TypeScript vs JavaScript, compiler options, codegen independence, structural typing, and limiting any."
+---
+
+# Chapter 1: Getting to Know TypeScript
+
+## Overview
+
+Before advanced generics, you need the right mental model. Items 1–5 establish how TypeScript relates to JavaScript, which compiler options matter, that types do not affect emit, how structural typing works, and why `any` undermines the whole project.
+
+## What You Should Learn
+
+- TypeScript as a typed layer over JavaScript, not a separate runtime
+- Why `strict` / `noImplicitAny` / `strictNullChecks` change the language you write
+- That type errors and emit are independent concerns
+- How structural typing differs from nominal OO typing
+- The real costs of `any`
+
+## Key Concepts
+
+### Item 1 — Relationship to JavaScript
+
+TS is JS plus a type system (and a few erasable/legacy features). Valid JS is largely valid TS. You are still designing for the JS runtime.
+
+### Item 2 — Know your options
+
+`tsconfig` is part of your public engineering standard. `noImplicitAny` and `strictNullChecks` (under `strict`) catch entire classes of bugs. Know what is on.
+
+### Item 3 — Codegen independent of types
+
+Types are erased. You cannot branch on types at runtime. Programs with type errors can still emit JS. Overloads are compile-time only. Types do not make runtime faster/slower by themselves.
+
+### Item 4 — Structural typing
+
+Compatibility is about shape. If it has the required properties, it fits — even if it came from another declared type. Excess property checks apply in specific assignment contexts (fresh objects).
+
+### Item 5 — Limit `any`
+
+`any` disables checking, autocomplete, and refactor safety. It spreads. Prefer precise types, generics, or `unknown`.
+
+## Important Lessons
+
+- Treat `tsconfig` as a team contract
+- Never rely on types for runtime validation alone
+- Model with shapes, not inheritance trees, by default
+- Every `any` needs a justification and a containment plan
+
+## Practical Examples
+
+```ts title="typescript"
+type Point = { x: number; y: number };
+
+function distance(p: Point): number {
+  return Math.hypot(p.x, p.y);
+}
+
+// Structural: Named type not required
+distance({ x: 3, y: 4 });
+
+const labeled = { x: 3, y: 4, label: "A" };
+distance(labeled); // OK structurally
+```
+
+```ts title="typescript"
+// Item 5 — any destroys local safety
+function parseBad(json: string): any {
+  return JSON.parse(json);
+}
+
+function parseGood(json: string): unknown {
+  return JSON.parse(json);
+}
+
+function asUser(value: unknown): { id: string } {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof (value as { id: unknown }).id === "string"
+  ) {
+    return { id: (value as { id: string }).id };
+  }
+  throw new Error("Invalid user");
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** `"strict": false` everywhere; `as any` to ship.
+
+**Good:** `strict: true`; parse to `unknown`; narrow before use.
+
+## Real World Usage
+
+- Establishing baseline `tsconfig` for monorepos
+- Explaining to JS engineers why “extra fields” sometimes error
+- Code review pushback on drive-by `any`
+
+## Common Mistakes
+
+- Believing TypeScript runs in the browser/Node without emit/strip
+- Assuming class hierarchy is required for type safety
+- Using `any` “just for this one API response”
+
+## Interview Questions
+
+1. Can TypeScript types change runtime behavior? Explain.
+2. What does structural typing mean for function parameters?
+3. Why is `noImplicitAny` important?
+4. Name three ways `any` hurts a codebase.
+
+## Practical Exercises
+
+1. Diff your app `tsconfig` against `strict: true` and list gaps.
+2. Replace five `any` annotations with accurate types or `unknown` + narrowing.
+3. Demonstrate a type error that still emits JS with `tsc` (no `noEmitOnError`).
+
+## Developer Notes
+
+- Prefer ECMAScript features over TS-only runtime sugar (see Chapter 9).
+- Document why non-strict packages exist — then schedule fixing them.
+- Structural typing + excess property checking is a common interview trap; learn both.
+
+## Summary
+
+Chapter 1 sets the foundation: TypeScript checks shapes on top of JavaScript, options define your safety floor, emit ignores types, and `any` is a last resort. Get this right before optimizing generics.

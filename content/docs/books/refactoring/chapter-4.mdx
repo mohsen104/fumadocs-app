@@ -1,0 +1,120 @@
+---
+title: "Chapter 4: Building Tests"
+description: "Build the self-testing safety net that makes refactoring safe — fixtures, boundaries, and fast feedback."
+---
+
+# Chapter 4: Building Tests
+
+## Overview
+
+Refactoring without tests is risky. This chapter teaches self-testing code: write tests that lock behavior, grow fixtures carefully, probe boundaries, and keep the suite fast enough that you actually run it during structural change.
+
+## What You Should Learn
+
+- Why self-testing code is a prerequisite for confident refactoring
+- How to grow tests around existing behavior (characterization)
+- How to design fixtures and boundary cases
+- How unit tests differ from heavyweight end-to-end checks in this context
+
+## Key Concepts
+
+### Self-testing code
+
+The system tells you when it breaks. Red/green feedback in seconds is the goal for unit-level refactoring tests.
+
+### First tests and fixtures
+
+Start with a simple case you understand. Extract fixtures so setup does not obscure intent. Modify fixtures deliberately when exploring variants.
+
+### Probe boundaries
+
+Zero, one, many; empty strings; max values; error paths. Boundaries reveal whether your refactor preserved edge behavior.
+
+### Much more than unit tests
+
+You still need broader tests — but for day-to-day refactoring, fast unit tests around pure logic pay the most.
+
+## Important Lessons
+
+- Write tests that fail when behavior changes unintentionally
+- Prefer many small tests with clear names
+- Keep refactoring suites fast or they will be skipped
+- Characterization tests bless current behavior — including quirks — until you intentionally change them
+
+## Practical Examples
+
+```ts title="typescript"
+import { describe, expect, it } from "vitest";
+
+type Item = { qty: number; unitPrice: number };
+
+function lineTotal(item: Item): number {
+  return item.qty * item.unitPrice;
+}
+
+describe("lineTotal", () => {
+  it("multiplies quantity by unit price", () => {
+    expect(lineTotal({ qty: 3, unitPrice: 10 })).toBe(30);
+  });
+
+  it("handles zero quantity", () => {
+    expect(lineTotal({ qty: 0, unitPrice: 10 })).toBe(0);
+  });
+});
+```
+
+```ts title="typescript"
+// Characterization style for legacy formatting
+function formatMoney(cents: number): string {
+  return `$${(cents / 100).toFixed(2)}`;
+}
+
+describe("formatMoney characterization", () => {
+  it("matches legacy rounding display", () => {
+    expect(formatMoney(199)).toBe("$1.99");
+    expect(formatMoney(0)).toBe("$0.00");
+  });
+});
+```
+
+## Bad vs Good Approach
+
+**Bad:** Refactor for a day, then manually click through the UI once.
+
+**Good:** Pin outputs with tests first; refactor in micro-steps; keep green.
+
+## Real World Usage
+
+- Locking report/billing outputs before restructuring
+- Enabling IDE extract/rename at scale
+- CI as a gate for structural PRs
+
+## Common Mistakes
+
+- Testing implementation details that break on every extract
+- Enormous fixtures nobody understands
+- Slow integration suites used as the only safety net
+- Asserting too little (“it doesn’t throw”)
+
+## Interview Questions
+
+1. What is a characterization test?
+2. Why must refactoring tests be fast?
+3. How do boundary tests help refactoring?
+4. When are end-to-end tests insufficient alone?
+
+## Practical Exercises
+
+1. Add characterization tests around a legacy pure function; then extract helpers.
+2. Delete a weak test that asserts nothing useful; replace with a boundary example.
+3. Measure unit suite time; cut it under a team threshold for the hot package.
+
+## Developer Notes
+
+- Prefer pure functions at the core — they are trivial to pin.
+- Snapshot tests can help but keep a few explicit examples for critical business numbers.
+- Pair with Chapter 2: if you cannot test it, you cannot freely refactor it.
+
+## Summary
+
+Tests turn refactoring from courage into engineering. Build fast, intention-revealing suites, characterize what exists, probe edges, and keep the harness trustworthy so structural change stays routine.

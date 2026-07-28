@@ -1,0 +1,110 @@
+---
+title: "Chapter 3: Bad Smells in Code"
+description: "Recognize code smells — from mysterious names and duplication to shotgun surgery, envy, and speculative comments."
+---
+
+# Chapter 3: Bad Smells in Code
+
+## Overview
+
+Smells are hints that a refactoring may help. They are not absolute rules. This chapter catalogs common smells — mysterious names, duplication, long functions, long parameter lists, global/mutable data, divergent change, shotgun surgery, feature envy, data clumps, primitive obsession, repeated switches, loops that should be pipelines, lazy elements, temporary fields, message chains, middle man, insider trading, large classes, data classes, refused bequest, and comments that mask confusion.
+
+## What You Should Learn
+
+- How to name what feels “off” in a review
+- Which smells map to which catalog moves
+- How to prioritize smells that block upcoming change
+- How to avoid smell-hunting without purpose
+
+## Key Concepts
+
+### Size and clarity smells
+
+Mysterious names, long functions, long parameter lists, comments explaining bad code — fix with rename, extract function, introduce parameter object.
+
+### Change-related smells
+
+Divergent change (one module changes for many reasons) vs shotgun surgery (one change touches many modules). Aim for change locality.
+
+### Data and coupling smells
+
+Global/mutable data, data clumps, primitive obsession, feature envy, message chains, middle man — encapsulate, move functions, hide delegates, introduce objects.
+
+### Conditional and structure smells
+
+Repeated switches → polymorphism. Speculative lazy elements → inline. Temporary fields → extract class. Refused bequest → rethink inheritance.
+
+## Important Lessons
+
+- Smells guide attention; context decides action
+- Optimize for the next change you must make
+- Duplication of knowledge matters more than duplicate characters
+- Comments are sometimes a smell pointing to missing extracts/names
+
+## Practical Examples
+
+```ts title="typescript"
+// Feature envy + data clump
+function price(order: {
+  customer: { coupon?: string };
+  items: { cost: number }[];
+  shipping: { city: string; country: string };
+}) {
+  const base = order.items.reduce((s, i) => s + i.cost, 0);
+  const ship =
+    order.shipping.country === "US" && order.shipping.city === "NY"
+      ? 5
+      : 10;
+  return order.customer.coupon ? base * 0.9 + ship : base + ship;
+}
+
+type Address = { city: string; country: string };
+type Money = { amount: number };
+
+function shippingCost(address: Address): Money {
+  const amount =
+    address.country === "US" && address.city === "NY" ? 5 : 10;
+  return { amount };
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Nitpick every smell in a PR unrelated to the change.
+
+**Good:** Call out smells on the hot path you are extending; suggest a concrete refactoring name.
+
+## Real World Usage
+
+- Review checklists
+- Legacy triage (“where will the next feature hurt?”)
+- Pairing sessions teaching shared vocabulary
+
+## Common Mistakes
+
+- Treating smells as personal criticism
+- Removing duplication that is coincidental, not knowledge duplication
+- Introducing frameworks to “fix” a smell
+
+## Interview Questions
+
+1. Divergent change vs shotgun surgery?
+2. What is feature envy?
+3. When are comments a smell?
+4. How do you prioritize which smell to fix first?
+
+## Practical Exercises
+
+1. Label five smells in a module you own; map each to a Chapter 6–12 refactoring.
+2. Eliminate one data clump by introducing a small type.
+3. Replace a repeated switch with a map of strategies.
+
+## Developer Notes
+
+- Keep a living smell glossary with your domain examples.
+- Autolinters catch some smells (complexity); design smells need humans.
+- After fixing a smell, leave a short note in the PR for learning.
+
+## Summary
+
+Smells give teams a shared language for design stress. Learn to recognize them, connect them to catalog moves, and fix the ones that threaten the next change — not every theoretical impurity.

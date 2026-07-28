@@ -1,0 +1,116 @@
+---
+title: "Chapter 5: Strings"
+description: "Runes vs bytes, trim pitfalls, concatenation performance, and substring memory leaks (#36–#41)."
+---
+
+# Chapter 5: Strings
+
+## Overview
+
+In Go, strings are immutable byte sequences, usually UTF-8. Treating them like arrays of characters — or like mutable buffers — causes counting bugs, broken trims, slow concatenation, and memory leaks. Mistakes #36–#41 cover runes, iteration, trim, building strings, conversions, and substrings.
+
+## What You Should Learn
+
+- The difference between bytes, runes, and grapheme clusters
+- How to iterate strings correctly
+- When `Trim` cutsets surprise you
+- How to build strings efficiently and avoid retaining large backing data
+
+## Key Concepts
+
+### Runes and iteration (#36–#37)
+
+A `rune` is a code point (`int32`). Indexing `s[i]` is a byte, not a character. `for i, r := range s` iterates code points; `for i := 0; i < len(s); i++` iterates bytes. Mixing them breaks Unicode handling.
+
+### Trim functions (#38)
+
+`Trim`, `TrimLeft`, and `TrimRight` take a **cutset** of runes to remove, not a substring prefix/suffix. For substring semantics, use `TrimPrefix` / `TrimSuffix` / `strings.Cut`.
+
+### Concatenation and conversions (#39–#40)
+
+Repeated `s += chunk` in a loop allocates heavily — use `strings.Builder`. Avoid `string(bytes)` / `[]byte(str)` churn on hot paths; pass the type you need.
+
+### Substrings and leaks (#41)
+
+Substrings share the underlying byte array. `small := huge[:20]` can keep `huge` alive. Copy when retaining a small piece long-term: `strings.Clone` (Go 1.18+) or `string(append([]byte(nil), huge[:20]...))`.
+
+## Important Lessons
+
+- Range strings for code points; index for bytes
+- Prefer `TrimPrefix`/`TrimSuffix` for literal edges
+- Build with `strings.Builder` in loops
+- Clone substrings you store in long-lived structures
+
+## Practical Examples
+
+```go title="golang"
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	s := "Go😊"
+	fmt.Println(len(s))                // bytes, not characters
+	fmt.Println(len([]rune(s)))      // code points
+
+	// #38: cutset vs prefix
+	fmt.Println(strings.Trim("123abc123", "123"))   // "abc"
+	fmt.Println(strings.TrimPrefix("123abc123", "123")) // "abc123"
+
+	var b strings.Builder
+	b.Grow(64)
+	for i := 0; i < 10; i++ {
+		b.WriteString("x")
+	}
+	_ = b.String()
+}
+
+func retainPrefix(huge string) string {
+	return strings.Clone(huge[:20]) // #41: do not keep huge alive
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Count “characters” with `len(s)`; trim a filename suffix with `TrimRight(name, ".txt")` (removes any of `.`, `t`, `x`).
+
+**Good:** Use runes/utf8 helpers thoughtfully; `TrimSuffix(name, ".txt")`.
+
+## Real World Usage
+
+- Input sanitization and filename handling
+- Log/message builders on hot paths
+- Caching tokens sliced from large payloads
+
+## Common Mistakes
+
+- Assuming each index is one visible character (grapheme clusters are harder still)
+- Using `+` concatenation in tight loops
+- Converting `[]byte` ↔ `string` repeatedly when APIs accept both forms
+- Storing substrings of giant reads in global caches
+
+## Interview Questions
+
+1. What does `len(string)` return?
+2. Why is `TrimRight(s, ".txt")` dangerous for stripping an extension?
+3. How does `strings.Builder` help?
+4. How can a substring cause a memory leak?
+
+## Practical Exercises
+
+1. Write tests comparing `Trim` vs `TrimSuffix` on extension stripping.
+2. Rewrite a loop of `s +=` to `strings.Builder` and benchmark.
+3. Demonstrate with a test harness that retaining `huge[:n]` keeps a large backing array alive (via allocation metrics or design review).
+
+## Developer Notes
+
+- For user-facing “character” counts, you may need normalization beyond runes.
+- Prefer `bytes` package when you primarily work with buffers.
+- `range` over string decodes UTF-8; invalid sequences become `utf8.RuneError`.
+
+## Summary
+
+Strings in Go are UTF-8 bytes with immutable semantics. Iterate and trim with the right abstraction, build efficiently, minimize conversions, and copy substrings you keep — or Unicode and memory will tax you later.

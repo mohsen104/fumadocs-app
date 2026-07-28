@@ -1,0 +1,144 @@
+---
+title: "Chapter 1: Refactoring: A First Example"
+description: "Walk through a first refactoring — decompose, split phases, and introduce polymorphism while preserving behavior."
+---
+
+# Chapter 1: Refactoring: A First Example
+
+## Overview
+
+Fowler opens with a worked example: a messy statement/pricing function becomes clear through tiny steps. You see the rhythm — test, extract, rename, split phases, then reorganize by type — without changing what the customer observes.
+
+## What You Should Learn
+
+- How to start from working messy code safely
+- Why nested extractions functions unlock understanding
+- How to separate calculation from formatting
+- When polymorphism replaces conditional type logic
+
+## Key Concepts
+
+### Start with a safety net
+
+Before changing structure, ensure you can detect behavior changes — golden tests or characterization tests on known inputs/outputs.
+
+### Decompose first
+
+Extract function repeatedly until names tell the story. Nested helpers are temporary scaffolding toward a cleaner module structure.
+
+### Split phases
+
+Separate “compute the data” from “format the data.” Each phase becomes independently understandable and testable.
+
+### Reorganize by type
+
+When conditionals switch on type repeatedly, replace with polymorphic calculators (or strategy objects / discriminated unions in TypeScript).
+
+## Important Lessons
+
+- Tiny steps with green tests beat clever leaps
+- Intermediate mess (lots of small functions) is progress
+- Naming is part of the refactoring, not a polish phase
+- Polymorphism is a destination you earn after clarifying the logic
+
+## Practical Examples
+
+```ts title="typescript"
+type PlayType = "tragedy" | "comedy";
+
+type Performance = { playID: string; audience: number };
+type Play = { name: string; type: PlayType };
+
+type Invoice = {
+  customer: string;
+  performances: Performance[];
+};
+
+function amountFor(perf: Performance, play: Play): number {
+  switch (play.type) {
+    case "tragedy": {
+      let result = 40_000;
+      if (perf.audience > 30) result += 1000 * (perf.audience - 30);
+      return result;
+    }
+    case "comedy": {
+      let result = 30_000 + 300 * perf.audience;
+      if (perf.audience > 20) result += 10_000 + 500 * (perf.audience - 20);
+      return result;
+    }
+  }
+}
+
+// After split phase: pure calculation result
+type StatementData = {
+  customer: string;
+  lines: { name: string; amount: number }[];
+  total: number;
+};
+
+function createStatementData(
+  invoice: Invoice,
+  plays: Record<string, Play>,
+): StatementData {
+  const lines = invoice.performances.map((perf) => {
+    const play = plays[perf.playID];
+    const amount = amountFor(perf, play);
+    return { name: play.name, amount };
+  });
+  return {
+    customer: invoice.customer,
+    lines,
+    total: lines.reduce((sum, line) => sum + line.amount, 0),
+  };
+}
+
+function renderPlainText(data: StatementData): string {
+  let result = `Statement for ${data.customer}\n`;
+  for (const line of data.lines) {
+    result += `  ${line.name}: ${line.amount}\n`;
+  }
+  result += `Total: ${data.total}\n`;
+  return result;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Rewrite the statement function in one edit based on a new design in your head.
+
+**Good:** Extract → name → test → split phases → introduce polymorphism one type at a time.
+
+## Real World Usage
+
+- Untangling god functions in billing, reporting, and PDF/HTML renderers
+- Preparing a module for a second output format (HTML vs text)
+- Teaching juniors the feel of safe structural change
+
+## Common Mistakes
+
+- Skipping tests because “it’s just moving code”
+- Extracting without renaming (helpers called `temp1`)
+- Jumping to classes/polymorphism before the data flow is clear
+
+## Interview Questions
+
+1. Why does Fowler extract functions before introducing polymorphism?
+2. What does “split phase” achieve?
+3. How do characterization tests support a first refactoring?
+4. When is nested function extraction acceptable?
+
+## Practical Exercises
+
+1. Take a 80+ line function; extract until the top-level reads like a newspaper headline list.
+2. Split a report into `buildData` + `render` with identical golden outputs.
+3. Replace a type `switch` with a strategy map or class hierarchy behind tests.
+
+## Developer Notes
+
+- Keep the program shipping after every few steps.
+- Prefer pure calculation functions — they test beautifully.
+- In TypeScript, discriminated unions often replace classic OO polymorphism cleanly.
+
+## Summary
+
+Chapter 1 teaches the rhythm of refactoring by example: protect behavior, decompose for clarity, split phases, then reshape by type. Master the rhythm before memorizing the catalog.

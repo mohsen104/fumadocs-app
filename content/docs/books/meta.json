@@ -1,0 +1,10 @@
+{
+  "title": "Books",
+  "pages": [
+    "clean-code",
+    "100-go-mistakes",
+    "effective-typescript",
+    "refactoring"
+  ],
+  "defaultOpen": true
+}

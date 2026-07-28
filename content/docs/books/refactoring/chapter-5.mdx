@@ -1,0 +1,102 @@
+---
+title: "Chapter 5: Introducing the Catalog"
+description: "How to read and use the refactoring catalog — format, selection, and how to practice the moves."
+---
+
+# Chapter 5: Introducing the Catalog
+
+## Overview
+
+Chapters 6–12 are a catalog of refactorings. This short chapter explains the format: name, sketch/motivation, mechanics, and examples — and how Fowler chose which moves to include. Your job is to learn how to navigate the catalog, not to memorize every step list.
+
+## What You Should Learn
+
+- The standard structure of a catalog entry
+- How to choose a refactoring from a smell or goal
+- Why mechanics matter as much as the end state
+- How to practice moves in a safe sandbox
+
+## Key Concepts
+
+### Format of a refactoring
+
+- **Name** — shared vocabulary (“Extract Function”)
+- **Sketch** — before/after shape
+- **Motivation** — when and why
+- **Mechanics** — step-by-step safe procedure
+- **Example** — concrete walkthrough
+
+### The choice of refactorings
+
+The catalog emphasizes moves you will use constantly. Rare or language-specific tricks get less space. Modern editions use JavaScript-friendly examples; we use TypeScript here for the same ideas.
+
+### How to use the catalog
+
+1. Smell or need appears  
+2. Find candidate refactorings  
+3. Follow mechanics in tiny steps with tests green  
+4. Commit when the structure is clearer  
+
+## Important Lessons
+
+- Names create team language for design change
+- Mechanics prevent “big bang” edits
+- Prefer catalogued moves over inventing risky rewrites
+- Skim widely; deep-practice the moves you need this month
+
+## Practical Examples
+
+```ts title="typescript"
+// Catalog thinking: name the move before editing
+// Goal: shorten `checkout` by Extract Function, then Rename Variable
+
+function checkout(cart: { price: number }[]): number {
+  const taxable = subtotal(cart);
+  return taxable * 1.1;
+}
+
+function subtotal(cart: { price: number }[]): number {
+  return cart.reduce((sum, item) => sum + item.price, 0);
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** “Clean this up” with unstructured edits and no name for what you did.
+
+**Good:** “Extract Function `subtotal`, then Inline Variable for the temporary tax factor.”
+
+## Real World Usage
+
+- PR descriptions that name refactorings
+- Mob/ensemble sessions picking one move
+- Onboarding: learn ten core catalog entries first
+
+## Common Mistakes
+
+- Skipping mechanics and jumping to the final structure
+- Applying a fashionable refactoring that does not address the smell
+- Treating the catalog as scripture when a simpler edit suffices
+
+## Interview Questions
+
+1. What sections does a typical catalog entry include?
+2. Why are mechanics important?
+3. How do smells connect to the catalog?
+4. Name five refactorings every teammate should know.
+
+## Practical Exercises
+
+1. Write a one-page index: Smell → Refactoring for your codebase.
+2. Perform Extract Function following explicit micro-steps (select, name, replace, test).
+3. In review, ask authors to name the refactorings they used.
+
+## Developer Notes
+
+- JetBrains/VS Code refactor menus often match catalog names — learn both.
+- Keep language idioms in mind (TypeScript modules vs classes).
+- Revisit Chapter 5 whenever the catalog feels overwhelming — it is a map, not a mountain.
+
+## Summary
+
+The catalog is a shared playbook. Learn its format, pick moves from smells and goals, follow mechanics under tests, and build fluency through deliberate practice on real code.

@@ -1,0 +1,103 @@
+---
+title: "Chapter 2: Principles in Refactoring"
+description: "Definitions, two hats, when to refactor, risks, YAGNI, process fit, performance, and automation."
+---
+
+# Chapter 2: Principles in Refactoring
+
+## Overview
+
+This chapter defines the practice. Refactoring is a controlled technique for improving design. You learn why it pays off, when to do it, what goes wrong, how it relates to architecture and YAGNI, how it fits delivery, and how performance and tooling interact.
+
+## What You Should Learn
+
+- Precise definitions (noun and verb)
+- The two hats: feature vs refactoring
+- Triggers: rule of three, prep for change, hard-to-understand code
+- Risks: ownership, branches, databases, published APIs
+- Why premature architecture fights refactoring — and vice versa
+
+## Key Concepts
+
+### Defining refactoring
+
+- **Noun:** A change to internal structure that preserves behavior and improves design
+- **Verb:** To restructure software by applying refactorings without changing observable behavior
+
+### Two hats
+
+Never wear both at once. While adding a feature, do not casually redesign. While refactoring, do not add behavior. Switching hats frequently is fine — mixing them in one mental mode is not.
+
+### Why and when
+
+Refactor to make changes easier, improve understanding, and find bugs. Do it when you need to understand code, before adding a feature (campground), when smells accumulate (rule of three), and during reviews.
+
+### Problems and constraints
+
+Incomplete tests, cultural resistance, long-lived branches, and published interfaces constrain what you can change. Be honest about costs.
+
+### Architecture, YAGNI, performance
+
+Flexible design emerges from continuous refactoring more often than from speculative frameworks. Optimize for performance after you have clarity and measurements. Automated refactorings in IDEs accelerate safe mechanics.
+
+## Important Lessons
+
+- Observable behavior stays constant during a refactoring step
+- Separate commits/PRs when diffs would confuse reviewers
+- YAGNI + refactoring beats speculative generality
+- Fix performance with profiles, not superstition
+
+## Practical Examples
+
+```ts title="typescript"
+// Feature hat: add behavior only
+function applyDiscount(total: number, percent: number): number {
+  return Math.round(total * (1 - percent / 100));
+}
+
+// Refactoring hat: rename + extract without changing results
+function applyPercentDiscount(totalCents: number, percent: number): number {
+  return Math.round(totalCents * (1 - percent / 100));
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** “While I’m here” — rewrite module structure and change edge-case behavior in the same commit.
+
+**Good:** Green tests → structural commits → then feature commits (or vice versa), never blended blindly.
+
+## Real World Usage
+
+- Branching strategies that keep main releasable
+- API versioning when external consumers constrain internal moves
+- Coaching teams that fear touching legacy modules
+
+## Common Mistakes
+
+- Calling any cleanup “refactoring” when behavior shifted
+- Waiting for a dedicated “refactor sprint” instead of continuous improvement
+- Refactoring across an unowned published contract without a compatibility plan
+
+## Interview Questions
+
+1. What are the two hats?
+2. Give three good times to refactor.
+3. How does YAGNI relate to refactoring?
+4. Why can published APIs block refactoring?
+
+## Practical Exercises
+
+1. Split a mixed PR into refactor commits and feature commits.
+2. Write a team definition of “observable behavior” for your service (HTTP, events, UI).
+3. List interfaces you cannot break without a versioning strategy.
+
+## Developer Notes
+
+- Feature flags can separate release from design work — still keep hats clear in commits.
+- Database migrations are not “free refactorings”; plan data compatibility.
+- Prefer trunk-based development to reduce refactoring merge pain.
+
+## Summary
+
+Principles keep refactoring honest: preserve behavior, switch hats deliberately, refactor to enable change, respect constraints, and let continuous small design improvements replace speculative architecture and premature optimization.

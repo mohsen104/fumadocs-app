@@ -1,0 +1,173 @@
+---
+title: "Chapter 14: Successive Refinement"
+description: "How clean solutions emerge through iterative rewriting, using successive refinement instead of one-shot clever code."
+---
+
+# Chapter 14: Successive Refinement
+
+## Overview
+
+First drafts are rarely clean. Professional code is refined: make it work, then make it right, then make it better — with tests protecting each step. This chapter teaches iterative rewriting as a normal engineering process, inspired by the book’s Args case study and applied to TypeScript.
+
+## What You Should Learn
+
+- Why incremental refinement beats heroic first drafts
+- How to use tests as a scaffold for redesign
+- When to stop polishing
+- How “working messy” becomes “working clean” without big-bang rewrites
+
+## Key Concepts
+
+### Successive refinement
+
+Start with a solution that covers behavior. Then repeatedly:
+
+1. Notice a smell (long function, unclear names, tangled parsing)
+2. Add or adjust tests for current behavior
+3. Refactor toward clearer structure
+4. Repeat
+
+### The Args lesson (modernized)
+
+Building a robust argument/config parser looks simple until edge cases accumulate. A clean design usually appears after several passes: separate parsing from validation, validation from typed results, and typed results from usage.
+
+### Do not get stuck on the first shape
+
+Attachment to the first architecture is a trap. If the structure fights new requirements, redesign locally while keeping tests green.
+
+### Cleanliness is emergent from discipline
+
+The final structure should look obvious — that obviousness is earned through refinement, not talent alone.
+
+## Important Lessons
+
+- Get to green, then refactor — repeatedly
+- Keep changes small enough to reverse
+- Let failing use cases drive the next design cut
+- Expect early code to be exploratory; do not ship the exploration unchanged
+
+## Practical Examples
+
+```ts title="typescript"
+// Draft 1: works, but tangled
+function parseArgsBad(argv: string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (!token.startsWith("--")) continue;
+    const key = token.slice(2);
+    const next = argv[i + 1];
+    if (!next || next.startsWith("--")) out[key] = true;
+    else {
+      out[key] = next;
+      i++;
+    }
+  }
+  return out;
+}
+
+// Refined: typed schema + pure parse + validate
+type FlagSpec =
+  | { readonly kind: "boolean" }
+  | { readonly kind: "string" }
+  | { readonly kind: "number" };
+
+type Schema = Record<string, FlagSpec>;
+
+type ParseError = { readonly flag: string; readonly message: string };
+
+type ParseResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly errors: readonly ParseError[] };
+
+function parseArgs(
+  argv: readonly string[],
+  schema: Schema,
+): ParseResult<Record<string, string | number | boolean>> {
+  const raw = collectRawFlags(argv);
+  const value: Record<string, string | number | boolean> = {};
+  const errors: ParseError[] = [];
+
+  for (const [flag, spec] of Object.entries(schema)) {
+    const token = raw.get(flag);
+    if (token === undefined) {
+      if (spec.kind === "boolean") {
+        value[flag] = false;
+        continue;
+      }
+      errors.push({ flag, message: "Missing required flag" });
+      continue;
+    }
+
+    if (spec.kind === "boolean") {
+      value[flag] = true;
+    } else if (spec.kind === "number") {
+      const n = Number(token);
+      if (Number.isNaN(n)) errors.push({ flag, message: "Expected number" });
+      else value[flag] = n;
+    } else {
+      value[flag] = token;
+    }
+  }
+
+  return errors.length ? { ok: false, errors } : { ok: true, value };
+}
+
+function collectRawFlags(argv: readonly string[]): Map<string, string | true> {
+  const raw = new Map<string, string | true>();
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (!token.startsWith("--")) continue;
+    const key = token.slice(2);
+    const next = argv[i + 1];
+    if (!next || next.startsWith("--")) raw.set(key, true);
+    else {
+      raw.set(key, next);
+      i++;
+    }
+  }
+  return raw;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Spend a week designing the perfect parser before writing a failing test.
+
+**Good:** Cover real CLI cases with tests, ship a simple parser, refine structure as cases grow.
+
+## Real World Usage
+
+- Evolving feature flags / config loaders
+- Reworking a messy checkout flow behind characterization tests
+- Cleaning a prototype that accidentally became production
+
+## Common Mistakes
+
+- Refactoring without tests
+- Big-bang rewrites that freeze feature delivery
+- Stopping at “works on my machine”
+- Polishing endlessly past diminishing returns
+
+## Interview Questions
+
+1. What does successive refinement mean in practice?
+2. How do characterization tests support refinement of legacy code?
+3. When should you rewrite instead of refine?
+4. How do you keep PRs reviewable during iterative cleanup?
+
+## Practical Exercises
+
+1. Take a messy utility you wrote quickly. Add tests, then perform three refinement passes (names → extract → types).
+2. Time-box a cleanup: 45 minutes of Boy Scout improvements with tests green throughout.
+3. Document before/after complexity for one module (responsibilities, dependencies).
+
+## Developer Notes
+
+- Prefer vertical slices of cleanup that leave the system shippable.
+- Pair refinement with product increments so cleanup is not a separate “quality project.”
+- If refinement stalls, the missing piece is usually a test or a clearer domain name.
+
+## Summary
+
+Clean code is usually rewritten code. Successive refinement uses tests as a harness to move from a working draft to an intention-revealing design in small, reversible steps — without waiting for a mythical perfect first attempt.

@@ -1,0 +1,142 @@
+---
+title: "Chapter 11: Testing"
+description: "Make tests reliable and useful — categorization, race, table-driven tests, time, helpers, and benchmarks (#82–#90)."
+---
+
+# Chapter 11: Testing
+
+## Overview
+
+Tests that are flaky, slow, or misleading block delivery. Mistakes #82–#90 cover categorizing tests, enabling `-race`, parallel/shuffle modes, table-driven design, avoiding sleeps, time injection, `httptest`/`iotest`, accurate benchmarks, and underused testing features.
+
+## What You Should Learn
+
+- How to separate unit, integration, and short tests
+- Why `-race` belongs in CI
+- How to write table-driven tests cleanly
+- How to avoid time-based flakiness
+- How to benchmark without lying to yourself
+
+## Key Concepts
+
+### Categories and flags (#82–#84)
+
+Use build tags, env vars, and `-short` to skip expensive tests by default. Enable `-race` on unit tests. Use `-parallel` and `-shuffle` to catch order dependence.
+
+### Table-driven tests (#85)
+
+Tables clarify cases and reduce copy-paste. Keep row names descriptive (`t.Run(name, ...)`).
+
+### Sleep and time (#86–#87)
+
+Sleeping to wait for goroutines is flaky. Prefer channels, conditions, or deterministic fakes. Inject clocks (`now func() time.Time`) instead of calling `time.Now` everywhere.
+
+### Helpers and benchmarks (#88–#90)
+
+Use `httptest` and `iotest` for HTTP and reader fault injection. Benchmarks need `b.ResetTimer`, careful allocation reporting (`b.ReportAllocs`), and avoidance of dead-code elimination pitfalls. Explore `t.Cleanup`, `t.Helper`, fuzzing, and examples.
+
+## Important Lessons
+
+- Fast default suites; optional long suites
+- Race CI is non-negotiable for concurrent code
+- Tables document behavior as data
+- Controllable time beats sleep
+- Benchmarks are experiments — control variables
+
+## Practical Examples
+
+```go title="golang"
+package discount_test
+
+import "testing"
+
+func TestApply(t *testing.T) {
+	tests := []struct {
+		name    string
+		price   int
+		percent int
+		want    int
+	}{
+		{name: "ten percent", price: 1000, percent: 10, want: 900},
+		{name: "zero", price: 1000, percent: 0, want: 1000},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := apply(tt.price, tt.percent)
+			if got != tt.want {
+				t.Fatalf("got %d want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+func apply(price, percent int) int {
+	return price * (100 - percent) / 100
+}
+```
+
+```go title="golang"
+package api_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestHealth(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/health", nil)
+	rec := httptest.NewRecorder()
+	handler(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("code %d", rec.Code)
+	}
+}
+
+func handler(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusOK)
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** `time.Sleep(2 * time.Second)` in unit tests; benchmarks without `ResetTimer`; never running `-race`.
+
+**Good:** Sync via results channels; proper benchmark hygiene; race-enabled CI job.
+
+## Real World Usage
+
+- Microservice handler tests with `httptest`
+- Flaky-test reduction programs
+- Performance regression gates with careful benchmarks
+
+## Common Mistakes
+
+- Integration tests mixed into every `go test` without `-short`
+- Parallel tests sharing global mutable fixtures
+- Benchmarking code the compiler optimizes away
+- Ignoring fuzz targets for parsers
+
+## Interview Questions
+
+1. What does `-short` buy you?
+2. Why shuffle tests?
+3. How do you test time-dependent code?
+4. Name three benchmark accuracy pitfalls.
+
+## Practical Exercises
+
+1. Convert three duplicated tests into one table-driven suite.
+2. Add a CI step: `go test -race ./...`.
+3. Replace a sleep-based wait with a select on a done channel in a test.
+
+## Developer Notes
+
+- Mark helpers with `t.Helper()` for readable failures.
+- Use `t.Cleanup` instead of deferred cleanup scattered awkwardly.
+- Keep benchmarks in `*_test.go` with `Benchmark` prefix and run intentionally.
+
+## Summary
+
+Strong Go tests are categorized, race-aware, table-driven, deterministic in time, and honest in benchmarks. Invest in these habits and concurrency/refactors become safe instead of scary.

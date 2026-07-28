@@ -1,0 +1,117 @@
+---
+title: "Chapter 3: Type Inference and Control Flow Analysis"
+description: "Items 18–28 — inference, narrowing, aliases, evolving types, functional helpers, async, and inference sites."
+---
+
+# Chapter 3: Type Inference and Control Flow Analysis
+
+## Overview
+
+TypeScript is most powerful when it infers what you already know. Items 18–28 cover avoiding redundant annotations, separating variables by type, understanding inference sources, building objects completely, narrowing, aliases, contextual typing, evolving arrays, helping types flow through functional code and `async`, and creating inference sites with classes/currying.
+
+## What You Should Learn
+
+- When to omit annotations and when to keep them
+- How control-flow narrowing actually works
+- Why reusing one variable for many types hurts inference
+- How context and helpers improve type flow
+
+## Key Concepts
+
+### Items 18–21 — Inference hygiene
+
+Do not clutter with obvious types (`let x: number = 5`). Use different variables for different types instead of widening a `let` through reassignment. Know whether a type comes from annotation, contextual typing, or widening. Create objects in one statement when you want a precise inferred type (avoid property-by-property buildup that widens).
+
+### Items 22–24 — Narrowing and aliases
+
+Narrow with `typeof`, `instanceof`, equality checks, and custom predicates. Be consistent with aliases — shadowed aliases can defeat narrowing. Context (e.g. typed callback parameters) drives inference.
+
+### Items 25–28 — Evolving types and flow helpers
+
+Unannotated arrays evolve as you `push` (until they escape). Prefer functional helpers that preserve types. Prefer `async`/`await` over nested callbacks for clearer promise types. Classes and currying can introduce new inference sites when helpers need them.
+
+## Important Lessons
+
+- Let the checker infer locals; annotate boundaries (exports, params)
+- One variable, one conceptual type
+- Narrowing is local to control flow — structure code to help it
+- Async improves both readability and typing of asynchronous flows
+
+## Practical Examples
+
+```ts title="typescript"
+// Item 19 — different variables for different types
+function parseId(raw: string | number): string {
+  if (typeof raw === "string") {
+    return raw.trim();
+  }
+  return String(raw);
+}
+
+// Item 21 — create objects all at once
+type Point = { x: number; y: number };
+const p: Point = { x: 1, y: 2 };
+
+// Item 22 — narrowing
+function pluckId(value: { id: string } | null): string | undefined {
+  if (!value) return undefined;
+  return value.id;
+}
+```
+
+```ts title="typescript"
+// Item 27 — async type flow
+async function loadUser(id: string): Promise<{ id: string }> {
+  const res = await fetch(`/api/users/${id}`);
+  if (!res.ok) throw new Error("fail");
+  return (await res.json()) as { id: string };
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:**
+
+```ts title="typescript"
+let value: any = "x";
+value = 10;
+value = { ok: true };
+```
+
+**Good:** Separate names/types, or use a discriminated union that models real states.
+
+## Real World Usage
+
+- Form state machines and API result unions
+- Reducing annotation noise in application code
+- Typing Promise chains in services
+
+## Common Mistakes
+
+- Annotating every local “for clarity” and fighting inference
+- Reassigning a variable across unrelated types
+- Building an object across many statements then wondering why it is not inferred tightly
+- Losing narrowing after assigning to a new const incorrectly
+
+## Interview Questions
+
+1. What is contextual typing?
+2. How does control-flow analysis narrow unions?
+3. Why might creating an object incrementally widen types?
+4. How does `async` help type flow vs callbacks?
+
+## Practical Exercises
+
+1. Remove redundant annotations in one file until only boundaries remain annotated.
+2. Replace a `let x: any` multiuse variable with precise variables or a union.
+3. Rewrite a callback-based function to `async` and compare inferred return types.
+
+## Developer Notes
+
+- Export signatures should stay explicit for stable APIs even when inferable.
+- `satisfies` helps check object literals without widening away literal types.
+- Be careful with type predicates — incorrect predicates are unsound.
+
+## Summary
+
+Inference is a feature — design code so types flow. Narrow deliberately, avoid type-hopping variables, build values in shapes the checker understands, and use async/functional patterns that keep Promise and collection types intact.

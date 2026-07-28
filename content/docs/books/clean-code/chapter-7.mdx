@@ -1,0 +1,135 @@
+---
+title: "Chapter 7: Error Handling"
+description: "How to use exceptions and typed errors cleanly so happy-path code stays readable and failures stay explicit."
+---
+
+# Chapter 7: Error Handling
+
+## Overview
+
+Error handling is essential — but it should not obscure the main logic. Clean error handling makes failures visible, recoverable where appropriate, and impossible to ignore by accident.
+
+## What You Should Learn
+
+- Why exceptions (or Result types) beat scattered error codes
+- How to keep happy-path code clean
+- Why null returns create cascading hazards
+- How to define meaningful error context
+
+## Key Concepts
+
+### Prefer exceptions / Result over error codes
+
+Error codes force callers to check constantly and mix with normal return values. Exceptions or explicit `Result` types separate success from failure.
+
+### Write try/catch with purpose
+
+Special-case handling should form a clear policy: retry, translate, log-and-crash, or compensate. Do not catch just to ignore.
+
+### Provide context
+
+When throwing or returning errors, include enough information to diagnose without leaking secrets. Wrap lower-level errors with domain meaning.
+
+### Avoid null (when possible)
+
+Returning `null` pushes burden to every caller. Prefer empty collections, `Optional`-style types, or explicit unions (`T | undefined` only at true boundaries, handled immediately).
+
+### Don’t use errors for control flow in the happy path
+
+Reserve exceptional paths for exceptional situations. Expected absence may be a normal domain outcome — model it that way.
+
+## Important Lessons
+
+- Separate business logic from error policy
+- Fail fast on programmer errors; handle recoverable errors near boundaries
+- Translate third-party errors before they leak through your API
+- Checked-style discipline in TypeScript means typing failures explicitly when they matter
+
+## Practical Examples
+
+```ts title="typescript"
+type AppError = {
+  readonly code: "NOT_FOUND" | "VALIDATION" | "UPSTREAM";
+  readonly message: string;
+};
+
+type Result<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: AppError };
+
+// Error codes mixed into returns — easy to ignore
+function findUserBad(id: string): any {
+  if (!id) return -1;
+  return { id, name: "Ada" };
+}
+
+function findUser(id: string): Result<{ id: string; name: string }> {
+  if (!id.trim()) {
+    return {
+      ok: false,
+      error: { code: "VALIDATION", message: "User id is required" },
+    };
+  }
+
+  return { ok: true, value: { id, name: "Ada" } };
+}
+
+async function loadUserProfile(userId: string): Promise<string> {
+  const result = findUser(userId);
+  if (!result.ok) {
+    throw new Error(`${result.error.code}: ${result.error.message}`);
+  }
+
+  return result.value.name;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:**
+
+```ts title="typescript"
+try {
+  doSomething();
+} catch (e) {
+  // ignore
+}
+```
+
+**Good:** Catch only when you have a policy — retry, translate, or surface to the user — and let unknown failures bubble to a global handler.
+
+## Real World Usage
+
+- API route error mappers to HTTP status codes
+- Payment and banking flows with compensating transactions
+- Boundary adapters around fetch/SDK failures
+
+## Common Mistakes
+
+- Empty catch blocks
+- Logging and rethrowing without adding value (noise)
+- Returning `null` from deep layers
+- Exposing raw driver/SDK errors to clients
+
+## Interview Questions
+
+1. When would you choose Result types over thrown exceptions?
+2. Why is returning null considered harmful in many codebases?
+3. How do you add context without leaking sensitive data?
+4. Where should errors be translated for an HTTP API?
+
+## Practical Exercises
+
+1. Replace a magic error code API with `Result` or typed exceptions.
+2. Add a boundary mapper that converts SDK errors into `AppError`.
+3. Find an empty catch in your codebase and give it a real policy.
+
+## Developer Notes
+
+- In Node/TS services, centralize error-to-response mapping.
+- Distinguish validation failures (caller fixable) from invariant violations (bugs).
+- Never swallow errors “to keep the UI working” without observability.
+
+## Summary
+
+Clean error handling keeps the main story readable while making failures explicit, contextual, and intentional. Prefer structured Results or exceptions over ignore-able codes, eliminate casual nulls, and translate errors at boundaries.

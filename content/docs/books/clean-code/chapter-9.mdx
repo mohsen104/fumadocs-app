@@ -1,0 +1,119 @@
+---
+title: "Chapter 9: Unit Tests"
+description: "How clean tests enable clean production code, including TDD laws and the F.I.R.S.T. principles."
+---
+
+# Chapter 9: Unit Tests
+
+## Overview
+
+Tests are not a second-class codebase. Dirty tests slow teams as much as dirty production code — because nobody trusts or maintains them. Clean tests make refactoring safe and document behavior.
+
+## What You Should Learn
+
+- The three laws of TDD as a discipline (even if you do not practice pure TDD)
+- Why test cleanliness matters
+- F.I.R.S.T. principles
+- How one-assert / focused tests improve failure diagnosis
+
+## Key Concepts
+
+### Three laws of TDD
+
+1. Do not write production code until a failing test requires it
+2. Write only enough of a test to fail
+3. Write only enough production code to pass
+
+Even outside strict TDD, the spirit remains: behavior should be pinned by tests before design hardens.
+
+### Clean tests
+
+Tests should be readable, fast to understand, and free of duplication that obscures intent. Build domain-specific helpers when setup noise dominates.
+
+### F.I.R.S.T.
+
+- **Fast:** slow suites stop being run
+- **Independent:** order must not matter
+- **Repeatable:** no flake from environment/time/network
+- **Self-validating:** pass/fail — no manual log inspection
+- **Timely:** written close to the production code they protect
+
+### Readability over cleverness
+
+A test is a specification. Prefer arrange/act/assert clarity over nested abstractions that hide what is being verified.
+
+## Important Lessons
+
+- Tests enable fearless cleanup — without them, “clean code” is talk
+- Dual cleanliness: production and tests both matter
+- Minimize assertion bingo; focus each test
+- Fight flaky tests immediately — they poison trust
+
+## Practical Examples
+
+```ts title="typescript"
+type Money = { readonly cents: number };
+
+function applyDiscount(price: Money, percent: number): Money {
+  if (percent < 0 || percent > 100) {
+    throw new Error("Invalid discount");
+  }
+  return { cents: Math.round(price.cents * (1 - percent / 100)) };
+}
+
+// Focused, readable unit tests (Vitest/Jest style)
+import { describe, expect, it } from "vitest";
+
+describe("applyDiscount", () => {
+  it("reduces price by the given percent", () => {
+    const result = applyDiscount({ cents: 1000 }, 10);
+    expect(result).toEqual({ cents: 900 });
+  });
+
+  it("rejects discounts outside 0-100", () => {
+    expect(() => applyDiscount({ cents: 1000 }, -1)).toThrow("Invalid discount");
+  });
+});
+```
+
+## Bad vs Good Approach
+
+**Bad:** One giant test that touches database, network, and UI, with copy-pasted setup and five unrelated asserts.
+
+**Good:** Fast unit tests for domain rules; fewer integration tests at boundaries; shared fixtures that still leave intent obvious.
+
+## Real World Usage
+
+- CI gates on unit suites for every PR
+- Characterization tests before refactoring legacy modules
+- Contract tests around adapters from Chapter 8
+
+## Common Mistakes
+
+- Testing implementation details instead of behavior
+- Over-mocking until tests assert nothing real
+- Living with flaky tests
+- Letting test names rot (`works`, `test1`)
+
+## Interview Questions
+
+1. Explain F.I.R.S.T.
+2. How do clean tests enable the Boy Scout Rule?
+3. What is the difference between testing behavior and testing implementation?
+4. When are integration tests worth the cost?
+
+## Practical Exercises
+
+1. Rename five opaque tests so names state the behavior and scenario.
+2. Split a multi-assert monolith into focused cases.
+3. Add characterization tests around a legacy function, then refactor safely.
+
+## Developer Notes
+
+- Prefer deterministic clocks and seeded randomness.
+- Keep unit tests free of real network/disk when possible.
+- Delete tests that no longer document valuable behavior — after confirming coverage elsewhere.
+
+## Summary
+
+Clean unit tests are the safety net that makes clean production code sustainable. Keep them fast, independent, readable, and timely. Treat test code as first-class design work — because it is.

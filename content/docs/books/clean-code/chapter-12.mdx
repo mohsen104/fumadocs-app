@@ -1,0 +1,141 @@
+---
+title: "Chapter 12: Emergence"
+description: "Kent Beck’s four rules of simple design and how clean systems emerge through continuous improvement."
+---
+
+# Chapter 12: Emergence
+
+## Overview
+
+You do not need a perfect upfront design. Simple design rules, applied continuously with tests, let good structure emerge. This chapter is the anti-ceremony companion to architecture: start simple, improve relentlessly.
+
+## What You Should Learn
+
+- Kent Beck’s four rules of simple design (in priority order)
+- Why tests are the first rule in practice
+- How duplication and clarity drive refactoring
+- How to avoid speculative generality
+
+## Key Concepts
+
+### Four rules of simple design
+
+A design is simple when it:
+
+1. **Passes all the tests**
+2. **Reveals intention** (clear names and structure)
+3. **Has no duplication** (of knowledge/responsibility)
+4. **Minimizes elements** (fewest classes/methods that still satisfy 1–3)
+
+Order matters. Minimizing elements never wins over failing tests or obscurity.
+
+### Emergence
+
+Good design appears through iterated refactoring guided by these rules — not through inventing frameworks for imaginary futures.
+
+### Expressiveness first after green tests
+
+Once tests pass, invest in names and structure that teach. Then remove duplication. Only then shrink the design.
+
+## Important Lessons
+
+- Coverage of behavior enables emergence
+- Duplication of knowledge is the real enemy (not accidental similar lines)
+- YAGNI: do not add abstraction for hypothetical requirements
+- Incremental design is professional, not lazy
+
+## Practical Examples
+
+```ts title="typescript"
+// Speculative generality
+abstract class AbstractSerializableEntityFactoryProvider<T> {
+  abstract create(): T;
+}
+
+// Emergent, intention-revealing design after real need appears
+type PricingRule = {
+  readonly name: string;
+  readonly apply: (cents: number) => number;
+};
+
+function applyRules(cents: number, rules: readonly PricingRule[]): number {
+  return rules.reduce((total, rule) => rule.apply(total), cents);
+}
+
+const vipDiscount: PricingRule = {
+  name: "vip-10-percent",
+  apply: (cents) => Math.round(cents * 0.9),
+};
+
+const checkoutTotal = applyRules(10_000, [vipDiscount]);
+```
+
+Refactoring toward emergence:
+
+```ts title="typescript"
+// Before: duplicated knowledge of "active subscription"
+function canAccessCourse(user: { plan: string; expired: boolean }) {
+  return user.plan !== "none" && !user.expired;
+}
+
+function canDownloadCertificate(user: { plan: string; expired: boolean }) {
+  return user.plan !== "none" && !user.expired;
+}
+
+function hasActiveSubscription(user: { plan: string; expired: boolean }) {
+  return user.plan !== "none" && !user.expired;
+}
+
+function canAccessCourseClean(user: { plan: string; expired: boolean }) {
+  return hasActiveSubscription(user);
+}
+
+function canDownloadCertificateClean(user: {
+  plan: string;
+  expired: boolean;
+}) {
+  return hasActiveSubscription(user);
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Design a plugin architecture on day one for a single payment provider.
+
+**Good:** Implement the one provider cleanly behind a small interface when a second provider is real — not before.
+
+## Real World Usage
+
+- Growing a module from scripts → functions → services as complexity appears
+- Refactoring after a third copy of the same rule shows up
+- Using failing tests as the driver for structural change
+
+## Common Mistakes
+
+- Premature abstraction (“flexibility”)
+- Removing duplication of coincident code that is not the same knowledge
+- Skipping tests then “emerging” toward chaos
+- Treating minimal elements as “put everything in one file”
+
+## Interview Questions
+
+1. List Beck’s four rules in order and explain why order matters.
+2. What is speculative generality?
+3. How do tests enable emergent design?
+4. When should you introduce an interface?
+
+## Practical Exercises
+
+1. Delete an unused abstraction in your codebase that exists “for the future.”
+2. Find duplicated domain knowledge and extract one intention-revealing function.
+3. Add a missing test, then refactor names until the test reads like a spec.
+
+## Developer Notes
+
+- Emergence is not an excuse for negligence — it requires continuous care.
+- Prefer refactoring in small steps with green tests at each step.
+- Measure success by change cost, not by diagram beauty.
+
+## Summary
+
+Simple design emerges when tests stay green, intention stays clear, duplication of knowledge is removed, and the design stays as small as those goals allow. Resist speculative architecture; improve the real system in front of you.

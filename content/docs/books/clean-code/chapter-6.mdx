@@ -1,0 +1,133 @@
+---
+title: "Chapter 6: Objects and Data Structures"
+description: "The difference between objects and data structures, Law of Demeter, and why hiding vs exposing data changes design."
+---
+
+# Chapter 6: Objects and Data Structures
+
+## Overview
+
+Objects hide data and expose behavior. Data structures expose data and have little behavior. Clean systems choose deliberately — hybrids that expose everything and also pretend to be objects create fragile coupling.
+
+## What You Should Learn
+
+- Data/object anti-symmetry
+- Why Law of Demeter matters for coupling
+- When DTOs are appropriate
+- How polymorphism replaces sprawling switch-on-type logic
+
+## Key Concepts
+
+### Objects vs data structures
+
+- **Object:** tell it to do something; internals stay private
+- **Data structure:** hold data; procedures operate on it externally
+
+Procedural code makes it easy to add functions and hard to add types. OO code makes it easy to add types and hard to add new functions across all types. Both shapes are valid — mix them thoughtfully.
+
+### Law of Demeter
+
+A module should talk only to its immediate friends — not to `a.getB().getC().doThing()`. Train wrecks reveal leaked structure.
+
+### Data Transfer Objects
+
+DTOs are plain data bags for crossing boundaries (API, process, layer). Keep them dumb. Do not pretend a DTO is a rich domain object.
+
+### Hybrids
+
+Half-exposed fields plus scattered business methods are the worst of both worlds. Prefer a clear object or a clear data structure.
+
+## Important Lessons
+
+- Hide structure behind operations when behavior owns the data
+- Expose structure when you are truly in procedural/data mode
+- Avoid reaching through object graphs
+- Prefer telling over asking when domain rules live with the data
+
+## Practical Examples
+
+```ts title="typescript"
+// Data structure + external procedure
+type Point = { readonly x: number; readonly y: number };
+
+function distance(a: Point, b: Point): number {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return Math.hypot(dx, dy);
+}
+
+// Object style: behavior with encapsulated data
+class Account {
+  constructor(private balanceCents: number) {}
+
+  withdraw(amountCents: number): void {
+    if (amountCents > this.balanceCents) {
+      throw new Error("Insufficient funds");
+    }
+    this.balanceCents -= amountCents;
+  }
+
+  getBalanceCents(): number {
+    return this.balanceCents;
+  }
+}
+
+// Law of Demeter violation
+function printCityBad(user: { address: { city: { name: string } } }) {
+  console.log(user.address.city.name);
+}
+
+type City = { readonly name: string };
+type Address = { readonly city: City };
+type User = { readonly address: Address };
+
+function getUserCityName(user: User): string {
+  return user.address.city.name;
+}
+
+// Better: ask a closer collaborator / flatten at the boundary
+function formatShippingLabel(cityName: string): string {
+  return `Ship to ${cityName}`;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Expose every field, then sprinkle business rules across UI, API, and helpers.
+
+**Good:** Put invariants in the object (or domain functions) and pass DTOs only at boundaries.
+
+## Real World Usage
+
+- Domain entities vs API response types
+- Avoiding `user.profile.settings.theme.colors.primary` chains in React components
+- Choosing reducers/plain data for state vs encapsulated domain services
+
+## Common Mistakes
+
+- Getters/setters for every field with no real encapsulation
+- “Manager” objects that operate on everyone’s private data
+- Switching on type everywhere instead of polymorphism or discriminated unions
+
+## Interview Questions
+
+1. Explain data/object anti-symmetry with an example.
+2. What is the Law of Demeter?
+3. When are DTOs the right tool?
+4. How do TypeScript discriminated unions relate to this chapter?
+
+## Practical Exercises
+
+1. Find a train-wreck call chain and introduce a better API.
+2. Split a hybrid class into a DTO and a domain service/object.
+3. Replace a type switch with a discriminated union map or polymorphic methods.
+
+## Developer Notes
+
+- In TypeScript, prefer `readonly` data and pure functions when procedural style fits.
+- Encapsulation is about protecting invariants, not about blind getter ceremony.
+- Boundary mappers convert DTOs to domain models — do not leak DTOs into UI forever.
+
+## Summary
+
+Choose objects when behavior and invariants matter; choose data structures when data is the point. Respect Demeter, keep DTOs at edges, and avoid hybrids that expose structure while pretending to hide it.

@@ -1,0 +1,135 @@
+---
+title: "Chapter 7: TypeScript Recipes"
+description: "Items 59–64 — exhaustiveness with never, object iteration, Record sync, variadic tuples, XOR props, and branding."
+---
+
+# Chapter 7: TypeScript Recipes
+
+## Overview
+
+This chapter is a toolkit of patterns you will reuse constantly. Items 59–64 cover exhaustiveness checking with `never`, iterating objects safely, keeping related values in sync with `Record`, modeling variadic functions with tuples, encoding exclusive-or props with optional `never`, and branding for nominal-style typing.
+
+## What You Should Learn
+
+- How `never` proves you handled every union member
+- Safe patterns for `Object.keys` / entries iteration
+- Modeling mutually exclusive props
+- Lightweight nominal typing via brands
+
+## Key Concepts
+
+### Item 59 — Exhaustiveness
+
+In a `switch`, assign the leftover value to `never` so new union members become compile errors until handled.
+
+### Item 60 — Iterating objects
+
+`Object.keys` returns `string[]`. Narrow keys with generics/`keyof` casts carefully, or iterate known key unions.
+
+### Item 61 — `Record` sync
+
+When keys of one object must match another, `Record<KeyUnion, V>` keeps them aligned.
+
+### Items 62–64 — Tuples, XOR, brands
+
+Rest tuples type variadic functions well. Optional `never` properties can encode XOR prop sets. Brands (`type UserId = string & { __brand: "UserId" }`) distinguish incompatible strings.
+
+## Important Lessons
+
+- Exhaustiveness checks are cheap insurance
+- Object key types are wider than you wish — design around that
+- Brands prevent accidental ID mixups without runtime cost (unless you add validation)
+
+## Practical Examples
+
+```ts title="typescript"
+type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "square"; size: number };
+
+function area(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return Math.PI * shape.radius ** 2;
+    case "square":
+      return shape.size ** 2;
+    default: {
+      const _exhaustive: never = shape;
+      return _exhaustive;
+    }
+  }
+}
+```
+
+```ts title="typescript"
+type Role = "admin" | "viewer";
+const labels: Record<Role, string> = {
+  admin: "Administrator",
+  viewer: "Viewer",
+};
+
+type UserId = string & { readonly __brand: "UserId" };
+type OrderId = string & { readonly __brand: "OrderId" };
+
+function asUserId(id: string): UserId {
+  return id as UserId;
+}
+
+function loadUser(id: UserId): void {
+  void id;
+}
+
+// loadUser(asUserId("u1"));
+```
+
+```ts title="typescript"
+// Item 63 — XOR-ish props with never
+type OnlyName = { name: string; id?: never };
+type OnlyId = { id: string; name?: never };
+type NameOrId = OnlyName | OnlyId;
+
+const a: NameOrId = { name: "Ada" };
+const b: NameOrId = { id: "1" };
+```
+
+## Bad vs Good Approach
+
+**Bad:** `default: return 0` swallowing unhandled variants; treating all string IDs as interchangeable.
+
+**Good:** `never` exhaustiveness; branded IDs at module boundaries.
+
+## Real World Usage
+
+- Reducers and state machines
+- i18n maps keyed by literal unions
+- Public component props with exclusive variants
+- Domain IDs across services
+
+## Common Mistakes
+
+- Casting `Object.keys` results recklessly without validation
+- Brands without runtime validation when data is untrusted
+- Exhaustiveness checks that use `any` in default
+
+## Interview Questions
+
+1. How does assigning to `never` enforce exhaustiveness?
+2. Why is `Object.keys` typed as `string[]`?
+3. What problem do branded types solve?
+4. How can `never` optional properties model XOR props?
+
+## Practical Exercises
+
+1. Add exhaustiveness checking to an existing switch on a union.
+2. Replace a loose options object with a `Record` keyed by a string union.
+3. Introduce `UserId`/`OrderId` brands in one module and fix call sites.
+
+## Developer Notes
+
+- Pair brands with Zod branded schemas when runtime matters.
+- For iteration, prefer `for (const key of keys)` where `keys` is `as const`.
+- Keep recipes documented in team snippets.
+
+## Summary
+
+Recipes turn type theory into daily moves: exhaustiveness, synced records, honest iteration, exclusive props, and brands. Keep them in your toolkit and apply them where unions and stringly APIs usually go wrong.

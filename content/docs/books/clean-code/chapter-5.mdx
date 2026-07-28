@@ -1,0 +1,140 @@
+---
+title: "Chapter 5: Formatting"
+description: "How vertical and horizontal formatting create readable files that communicate structure at a glance."
+---
+
+# Chapter 5: Formatting
+
+## Overview
+
+Formatting is communication. Consistent layout lets readers see relationships, scope, and importance without fighting the text. Style is a team agreement — the goal is readability, not personal taste battles.
+
+## What You Should Learn
+
+- Why formatting is part of professionalism
+- How vertical openness and density guide the eye
+- How to order concepts newspaper-style
+- Why team-wide automated formatting beats debate
+
+## Key Concepts
+
+### The purpose of formatting
+
+Code is read far more than it is written. Formatting should reveal structure: related ideas close together, unrelated ideas separated, dependencies flowing downward.
+
+### Vertical formatting
+
+- **Openness:** blank lines separate concepts
+- **Density:** tightly related lines stay together
+- **Distance:** variables declared near first use when scope is large enough to matter
+- **Ordering:** high-level entry points above details (newspaper metaphor)
+
+### Horizontal formatting
+
+Keep lines readable. Avoid packing multiple statements horizontally. Space operators thoughtfully. Indentation must reflect real structure — never fight the block model.
+
+### Team rules
+
+A single formatter configuration (Prettier, ESLint stylistic rules) removes bikeshedding. Personal preference loses to team consistency.
+
+## Important Lessons
+
+- Pick a style and automate it
+- File size should stay cognitively manageable
+- Related functions should live near each other
+- Formatting cannot fix bad design — but bad formatting can hide good design
+
+## Practical Examples
+
+```ts title="typescript"
+// Poor vertical density: everything runs together or is randomly spaced
+export function createOrder(input: CreateOrderInput) {
+  const user = getUser(input.userId);
+  const cart = getCart(input.cartId);
+
+
+  const total = cart.items.reduce((s, i) => s + i.price, 0);
+  const order = { userId: user.id, total };
+  saveOrder(order); return order;
+}
+
+type CreateOrderInput = {
+  readonly userId: string;
+  readonly cartId: string;
+};
+
+type CartItem = { readonly price: number };
+type Cart = { readonly items: readonly CartItem[] };
+type User = { readonly id: string };
+type Order = { readonly userId: string; readonly total: number };
+
+export function createOrderClean(input: CreateOrderInput): Order {
+  const user = getUser(input.userId);
+  const cart = getCart(input.cartId);
+
+  const total = sumCartTotal(cart);
+  const order = buildOrder(user, total);
+
+  saveOrder(order);
+  return order;
+}
+
+function sumCartTotal(cart: Cart): number {
+  return cart.items.reduce((sum, item) => sum + item.price, 0);
+}
+
+function buildOrder(user: User, total: number): Order {
+  return { userId: user.id, total };
+}
+
+function getUser(userId: string): User {
+  return { id: userId };
+}
+
+function getCart(_cartId: string): Cart {
+  return { items: [] };
+}
+
+function saveOrder(_order: Order): void {}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Each developer formats by hand; PRs are noisy with whitespace thrash.
+
+**Good:** Enforce Prettier on save/CI. Reserve review attention for design and correctness.
+
+## Real World Usage
+
+- Monorepo shared prettier config
+- Import ordering conventions that keep domains obvious
+- Keeping modules scannable in PR diffs
+
+## Common Mistakes
+
+- Huge files that scroll forever
+- Inconsistent indentation that misleads about scope
+- Horizontal scrolling as a lifestyle
+- Reformatting unrelated code in feature PRs
+
+## Interview Questions
+
+1. Why does Uncle Bob compare source files to newspapers?
+2. What should be automated versus decided case by case?
+3. How does formatting interact with function size guidelines?
+
+## Practical Exercises
+
+1. Enable Prettier in a package and eliminate style-only PR comments.
+2. Reorder a messy file so public API appears first and helpers descend.
+3. Split a 800-line module by responsibility and formatting boundaries.
+
+## Developer Notes
+
+- Never mix massive reformatting with logic changes in one commit.
+- Let CI fail on format drift.
+- Prefer readability over minimizing line count.
+
+## Summary
+
+Formatting is how code presents its hierarchy and relationships. Automate the mechanical rules, organize files for top-down reading, and keep related concepts visually close so design — not decoration — gets the reviewer’s attention.

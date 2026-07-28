@@ -1,0 +1,138 @@
+---
+title: "Chapter 4: Comments"
+description: "When comments help, when they hide failure, and how to prefer expressive code over noisy narration."
+---
+
+# Chapter 4: Comments
+
+## Overview
+
+Comments are not inherently good. Many comments exist because code failed to express itself. The best comment is often the one you delete after renaming a function or clarifying a structure.
+
+This chapter teaches when to write comments — and when to refactor instead.
+
+## What You Should Learn
+
+- Why comments can lie as code ages
+- Which comments are valuable (legal, intent, warning, amplification)
+- Which comments are noise (journal, obligatory, redundant, commented-out code)
+- How to replace explanatory comments with better design
+
+## Key Concepts
+
+### Comments compensate for failure
+
+If you need a paragraph to explain a block, first try better names, smaller functions, or clearer types. Comments should be a last resort for what code cannot say.
+
+### Good comments
+
+- Legal / licensing headers when required
+- Clarifying intent behind a non-obvious business rule
+- Warnings of consequences (`// Failures here corrupt the ledger — do not catch and ignore`)
+- TODO with ownership and context (sparingly)
+- Public API documentation for stable contracts (JSDoc when it adds information)
+
+### Bad comments
+
+- Restating the code (`// increment i`)
+- Mandated comments on every getter
+- Change journals and author banners (version control already knows)
+- Commented-out dead code
+- Misleading comments that drifted from reality
+
+### Locality and honesty
+
+A comment must stay true. Misleading documentation is worse than none. Prefer putting knowledge in tests and type names where the compiler and CI can help keep it honest.
+
+## Important Lessons
+
+- Express yourself in code first
+- Keep comments short, close to the code they describe, and updated with every change
+- Do not comment bad code — rewrite it
+- Use comments to communicate “why,” rarely “what”
+- Delete commented-out code; git remembers
+
+## Practical Examples
+
+```ts title="typescript"
+// Bad: narrates the obvious
+// Check if user is active
+if (user.status === "active") {
+  grantAccess(user);
+}
+
+// Still bad: comment hides a poor name
+// active means can log in and billing is current
+if (user.status === "active") {
+  grantAccess(user);
+}
+
+type User = {
+  readonly id: string;
+  readonly canAuthenticate: boolean;
+  readonly hasCurrentBilling: boolean;
+};
+
+function isEligibleForAppAccess(user: User): boolean {
+  return user.canAuthenticate && user.hasCurrentBilling;
+}
+
+if (isEligibleForAppAccess(user)) {
+  grantAccess(user);
+}
+
+function grantAccess(_user: User): void {}
+```
+
+Useful comment example:
+
+```ts title="typescript"
+// Stripe returns amounts in the currency's smallest unit (cents for USD).
+// Converting here prevents double-multiplication in the invoice printer.
+const amountCents = stripeCharge.amount;
+```
+
+## Bad vs Good Approach
+
+**Bad:** Add a comment every time something is confusing.
+
+**Good:** Treat confusion as a design signal. Rename, extract, type, or test until the confusion shrinks — then comment only residual intent or risk.
+
+## Real World Usage
+
+Comments earn their keep in:
+
+- Non-obvious performance constraints
+- Regulatory or security rationale
+- Workarounds for third-party bugs (link the issue)
+- Public library APIs consumed outside your repo
+
+## Common Mistakes
+
+- Leaving TODOs that never become tickets
+- Documenting private helpers that should simply be clearer
+- Writing essays above functions instead of splitting them
+- Keeping comments after a refactor invalidates them
+
+## Interview Questions
+
+1. When is a comment better than a rename?
+2. Why can comments be dangerous in long-lived systems?
+3. How do you handle commented-out code in review?
+4. What belongs in JSDoc versus a README versus a test name?
+
+## Practical Exercises
+
+1. Find ten comments in a module. Classify each as keep, delete, or replace-with-refactor.
+2. Remove a redundant comment by improving a name or extracting a function.
+3. Replace a misleading comment with a test that encodes the rule.
+
+## Developer Notes
+
+- Review comments with the same skepticism as code.
+- Prefer executable documentation: types, tests, examples.
+- If you must leave a workaround comment, include a link and removal criteria.
+
+## Summary
+
+Comments are a communication tool with a high failure rate. Optimize code so it needs fewer of them. Keep the rare comments that protect readers from invisible intent or danger — and keep them honest.

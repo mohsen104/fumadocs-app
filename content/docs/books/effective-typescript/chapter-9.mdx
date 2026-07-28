@@ -1,0 +1,103 @@
+---
+title: "Chapter 9: Writing and Running Your Code"
+description: "Items 72–78 — prefer JS features, source maps, runtime reconstruction, DOM types, environments, tests vs types, and compiler performance."
+---
+
+# Chapter 9: Writing and Running Your Code
+
+## Overview
+
+TypeScript must coexist with runtimes, debuggers, and CI. Items 72–78 advise preferring ECMAScript features over TypeScript-only runtime sugar, using source maps, reconstructing types at runtime when needed, understanding DOM typings, modeling your environment accurately, relating typechecking to unit tests, and watching compiler performance.
+
+## What You Should Learn
+
+- Why erasable syntax / ES features keep tooling simpler
+- How to debug TS with source maps
+- How to keep runtime validation aligned with types
+- How `tsconfig` lib/DOM settings affect globals
+- How to keep `tsc` fast enough for DX
+
+## Key Concepts
+
+### Item 72 — Prefer ECMAScript features
+
+Prefer `class` fields, modules, and plain objects over features that emit non-obvious JS (historically namespaces, enum quirks, parameter properties). With Node’s type stripping and `--erasableSyntaxOnly`, this matters even more.
+
+### Items 73–75 — Debug, runtime, DOM
+
+Source maps map stack traces to TS. Types erased ⇒ validate at runtime (Zod, manual guards). DOM typings are hierarchical — know `EventTarget` → `Node` → `Element` → …
+
+### Items 76–78 — Environment, tests, performance
+
+Set `lib`, `types`, and module resolution to match browser/Node/edge. Typechecks catch different bugs than unit tests — you need both. Avoid pathologically complex types and huge projects without project references.
+
+## Important Lessons
+
+- Emit should be unsurprising
+- Runtime truth needs runtime checks
+- Configure `lib` for the actual environment
+- Types complement tests; they do not replace them
+- Slow typechecking is a product bug for developer experience
+
+## Practical Examples
+
+```ts title="typescript"
+// Item 72 — erasable, standard JS-friendly
+export type User = { id: string; email: string };
+
+export function isUser(value: unknown): value is User {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as User).id === "string" &&
+    typeof (value as User).email === "string"
+  );
+}
+```
+
+```ts title="typescript"
+// Item 76 — environment modeling (conceptual)
+// tsconfig: "lib": ["ES2022", "DOM"] for browsers
+// tsconfig: "types": ["node"] for Node apps
+```
+
+## Bad vs Good Approach
+
+**Bad:** Rely on `enum` + namespaces everywhere; skip source maps; assume types validate API payloads; run one giant `tsc` on a monorepo with no references.
+
+**Good:** Prefer plain unions/`as const`; enable source maps in dev; parse with schema libs; split projects and simplify hot types.
+
+## Real World Usage
+
+- Next.js / Node services debugging production stacks
+- Shared validation between client and server
+- Monorepo CI times dominated by typechecking
+
+## Common Mistakes
+
+- Using DOM libs in pure Node packages (polluted globals)
+- Thinking a passing `tsc` means behavior is tested
+- Micro-optimizing runtime while ignoring 30s typechecks
+
+## Interview Questions
+
+1. Why prefer ECMAScript features to TypeScript-specific emit?
+2. What problem do source maps solve?
+3. How do unit tests and the type checker complement each other?
+4. Name two causes of poor `tsc` performance.
+
+## Practical Exercises
+
+1. Enable `sourceMap` and debug a thrown error to the TS line.
+2. Add Zod (or similar) at an API boundary and infer the TS type from the schema.
+3. Measure `tsc --incremental` before/after removing a heavy type utility.
+
+## Developer Notes
+
+- Consider `isolatedDeclarations` / explicit return types for library publish pipelines.
+- Keep `skipLibCheck` conscious — it speeds CI but hides some declaration issues.
+- Align `module`/`moduleResolution` with your bundler (bundler/NodeNext).
+
+## Summary
+
+Writing and running TypeScript well means unsurprising JS output, debuggable stacks, runtime validation where types erase, accurate environment libs, tests alongside types, and a compiler that stays fast enough to trust.

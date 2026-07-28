@@ -1,0 +1,12 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "index",
+    "books",
+    "typescript",
+    "react",
+    "javascript",
+    "next",
+    "golang"
+  ]
+}

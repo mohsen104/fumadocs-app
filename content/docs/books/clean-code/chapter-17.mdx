@@ -1,0 +1,148 @@
+---
+title: "Chapter 17: Smells and Heuristics"
+description: "A practical catalog of code smells and heuristics you can use in reviews, refactors, and daily Boy Scout cleanups."
+---
+
+# Chapter 17: Smells and Heuristics
+
+## Overview
+
+This chapter is the field manual. Smells are warning signs; heuristics are actionable responses. You will not memorize every item — you will build judgment for recognizing trouble early and choosing a proportional fix.
+
+## What You Should Learn
+
+- How to use smells as review vocabulary
+- High-value heuristics for names, functions, comments, classes, and tests
+- How to prioritize which smell to fix first
+- How to avoid cargo-culting rules without context
+
+## Key Concepts
+
+### Smell vs rule
+
+A smell suggests investigating. Context decides whether it is a real problem. Heuristics guide the fix when the smell is confirmed.
+
+### Categories that matter daily
+
+- **Names:** disinformation, noise words, encodings, unpronounceable names
+- **Functions:** too long, too many arguments, flag arguments, side effects, output arguments
+- **Comments:** redundant, misleading, commented-out code, journal headers
+- **Classes/modules:** too many responsibilities, low cohesion, feature envy
+- **Tests:** unclear names, duplication that hides intent, fragile coupling to internals
+- **General:** duplication of knowledge, speculative generality, dead code, inconsistency
+
+### Feature envy
+
+A function that uses another object’s data more than its own often belongs on that other object (or needs a new domain concept).
+
+### The boy scout loop
+
+Smell → smallest safe improvement → tests stay green → move on.
+
+## Important Lessons
+
+- Prefer removing the need for a comment over writing a better comment
+- Inconsistency is a smell even when each piece is locally fine
+- Dead code and disabled tests are active hazards
+- Heuristics serve readability and changeability — not purity contests
+
+## Practical Examples
+
+```ts title="typescript"
+// Smell: flag argument + unclear name
+function handle(user: User, f: boolean) {
+  if (f) sendEmail(user);
+  else saveDraft(user);
+}
+
+// Heuristic: replace flag with explicit functions
+function sendWelcomeEmail(user: User) {
+  sendEmail(user);
+}
+
+function saveUserDraft(user: User) {
+  saveDraft(user);
+}
+
+// Smell: feature envy
+function printAddress(user: User) {
+  console.log(
+    `${user.address.line1}, ${user.address.city}, ${user.address.postalCode}`,
+  );
+}
+
+type Address = {
+  readonly line1: string;
+  readonly city: string;
+  readonly postalCode: string;
+};
+
+type User = {
+  readonly address: Address;
+};
+
+function formatAddress(address: Address): string {
+  return `${address.line1}, ${address.city}, ${address.postalCode}`;
+}
+
+function printAddressClean(user: User) {
+  console.log(formatAddress(user.address));
+}
+
+function sendEmail(_user: User) {}
+function saveDraft(_user: User) {}
+```
+
+Checklist excerpt for PRs:
+
+```ts title="typescript"
+const reviewHeuristics = [
+  "Can I rename anything to reveal intent?",
+  "Is there a boolean flag that should be two functions?",
+  "Is knowledge duplicated across modules?",
+  "Are errors ignored or nulls returned casually?",
+  "Do tests name the behavior they protect?",
+] as const;
+```
+
+## Bad vs Good Approach
+
+**Bad:** Enforce every heuristic as a hard lint with no exceptions, blocking delivery for stylistic nits.
+
+**Good:** Share a short team checklist; apply heuristics proportionally; automate only the unambiguous cases (formatter, unused code, basic complexity).
+
+## Real World Usage
+
+- Code review comments that teach (“this looks like feature envy because…”)
+- Refactor backlogs tagged by smell
+- Onboarding guides that show before/after in your domain
+
+## Common Mistakes
+
+- Treating smells as personal criticism
+- Fixing low-impact smells while ignoring missing tests
+- Creating abstractions to remove coincidental duplication
+- Ignoring inconsistency in public APIs
+
+## Interview Questions
+
+1. What is feature envy?
+2. Name three function smells and a fix for each.
+3. How do you decide which smell to address in a tight deadline PR?
+4. Why is inconsistency listed as a general smell?
+
+## Practical Exercises
+
+1. In your next review, leave two smell-based comments that include a concrete heuristic fix.
+2. Create a one-page team smell checklist limited to ten items.
+3. Pick one module and eliminate: one naming smell, one function smell, one test smell.
+
+## Developer Notes
+
+- Keep Chapter 17 open as a reference while reviewing — that is its purpose.
+- Pair smells with examples from your codebase to make them stick.
+- When a heuristic conflicts with clarity, write down why you broke it.
+
+## Summary
+
+Smells and heuristics turn vague “this feels messy” into a shared engineering language. Use them to guide Boy Scout cleanups and reviews, prioritize what threatens changeability, and keep rules in service of readable, testable systems — not ceremony.

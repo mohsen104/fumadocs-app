@@ -1,0 +1,129 @@
+---
+title: "Chapter 11: Systems"
+description: "How to separate construction from use, keep architecture clean at scale, and grow systems without drowning in ceremony."
+---
+
+# Chapter 11: Systems
+
+## Overview
+
+Clean code at function scale is necessary but not sufficient. Systems need clean ways to wire dependencies, isolate concerns, and evolve architecture. This chapter is about construction, modularity, and keeping startup/composition separate from runtime logic.
+
+## What You Should Learn
+
+- Why separating construction from use matters
+- Dependency Injection as a structuring tool
+- How to scale modularity without premature frameworks
+- How cross-cutting concerns should stay out of business logic
+
+## Key Concepts
+
+### Separate constructing a system from using it
+
+Building the object graph (wiring databases, gateways, configs) is a different concern from handling a user request. Main/composition roots construct; application services use.
+
+### Dependency Injection
+
+Pass dependencies in rather than constructing them deep inside business logic. This improves testability and makes boundaries explicit.
+
+### Scaling up
+
+As systems grow, introduce clear modules/packages and ports. Avoid a big ball of mud where every file imports everything.
+
+### Cross-cutting concerns
+
+Logging, transactions, security, and caching should not litter domain code. Use middleware, decorators, or explicit application wrappers carefully — without magic that hides control flow.
+
+### Factories and Abstract Factories (when earned)
+
+Use factories when creation logic is non-trivial or varies by environment. Do not invent factory hierarchies for simple `new`.
+
+## Important Lessons
+
+- `main` / composition root is allowed to be pragmatic and concrete
+- Business logic should not know about DI containers
+- Optimize for change by isolating volatile details
+- Architecture is about deferring decisions safely — not avoiding decisions forever
+
+## Practical Examples
+
+```ts title="typescript"
+type User = { readonly id: string; readonly email: string };
+
+interface UserRepository {
+  findById(id: string): Promise<User | null>;
+}
+
+interface Clock {
+  now(): Date;
+}
+
+class GetUserGreeting {
+  constructor(
+    private readonly users: UserRepository,
+    private readonly clock: Clock,
+  ) {}
+
+  async execute(userId: string): Promise<string> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new Error("User not found");
+
+    const hour = this.clock.now().getHours();
+    const salutation = hour < 12 ? "Good morning" : "Hello";
+    return `${salutation}, ${user.email}`;
+  }
+}
+
+// Composition root (construction)
+function createApp() {
+  const users: UserRepository = {
+    async findById(id) {
+      return { id, email: "ada@example.com" };
+    },
+  };
+  const clock: Clock = { now: () => new Date() };
+  return new GetUserGreeting(users, clock);
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Domain functions call `new PostgresClient()` and read `process.env` directly everywhere.
+
+**Good:** Config validated once; adapters built in composition root; domain receives interfaces.
+
+## Real World Usage
+
+- Next.js route handlers as thin entry points calling use-cases
+- Nest/Fastify module wiring
+- Test suites swapping fakes at the composition boundary
+
+## Common Mistakes
+
+- Service locator everywhere (hidden global dependencies)
+- Overusing DI frameworks for tiny apps
+- Business rules inside framework controllers
+- Circular imports across “layers”
+
+## Interview Questions
+
+1. What belongs in a composition root?
+2. How does Dependency Injection improve testing?
+3. How do you prevent frameworks from owning your domain?
+4. Give an example of a cross-cutting concern and a clean placement for it.
+
+## Practical Exercises
+
+1. Extract construction of a feature into a factory/composition function.
+2. Replace a hard-coded `new` inside domain logic with an injected port.
+3. Draw your module dependency direction and break one reverse dependency.
+
+## Developer Notes
+
+- Validate env with Zod (or similar) at the edge — never scatter raw env access.
+- Prefer explicit constructors over reflective magic when teaching juniors.
+- Keep startup code boring and centralized.
+
+## Summary
+
+Clean systems separate wiring from runtime behavior, inject dependencies at the edges, and keep domain logic free of construction and framework noise. Architecture succeeds when change stays localized as the system grows.

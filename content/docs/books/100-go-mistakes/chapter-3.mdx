@@ -1,0 +1,141 @@
+---
+title: "Chapter 3: Data Types"
+description: "Master integers, floats, slices, maps, and equality pitfalls (#17–#29) that cause silent bugs and memory leaks."
+---
+
+# Chapter 3: Data Types
+
+## Overview
+
+Go’s built-in types look straightforward until octal literals, overflows, IEEE floats, slice headers, map growth, and equality rules surprise you. Mistakes #17–#29 focus on data that looks correct while behaving incorrectly — or leaking memory.
+
+## What You Should Learn
+
+- How slice length/capacity and append sharing work
+- Nil vs empty slice semantics for JSON and APIs
+- Map initialization and retention leaks
+- Safe comparison strategies beyond `==`
+
+## Key Concepts
+
+### Numbers (#17–#19)
+
+Leading-zero integer literals are octal (`077` ≠ decimal 77). Integer overflow wraps silently in Go. Floats are binary approximations — never use them for money; prefer integers (cents) or `big`/`shopspring/decimal` style approaches.
+
+### Slices (#20–#26)
+
+A slice is a header: pointer, length, capacity. Initialize with capacity when size is known. Distinguish `nil` vs empty (`[]T{}`) for JSON/`encode` behavior. Check emptiness with `len(s) == 0`. Copy with `copy` or `append([]T(nil), s...)` carefully. `append` may reuse backing arrays — sub-slices can mutate unexpectedly. Large backing arrays kept alive by small sub-slices cause leaks; copy when you need to shrink retention.
+
+### Maps (#27–#28)
+
+Pre-size maps when you know approximate size. Maps can retain memory after deletes; redesign if a map is a long-lived cache of large values.
+
+### Equality (#29)
+
+Comparable types only. Slices and maps are not comparable with `==` (except to `nil`). Struct equality fails if fields are incomparable. Use careful custom equality or reflect only when justified.
+
+## Important Lessons
+
+- Think in headers and backing arrays for slices
+- Prefer `len == 0` over `!= nil` for “no elements”
+- Copy when slicing large buffers down to small results
+- Preallocate maps/slices for hot paths
+- Never assume float decimal exactness
+
+## Practical Examples
+
+```go title="golang"
+package main
+
+import "fmt"
+
+func main() {
+	// #17: octal surprise
+	fmt.Println(077) // 63 decimal
+
+	// #21: inefficient vs preallocated
+	var slow []int
+	for i := 0; i < 1000; i++ {
+		slow = append(slow, i) // many growths
+	}
+	fast := make([]int, 0, 1000)
+	for i := 0; i < 1000; i++ {
+		fast = append(fast, i)
+	}
+
+	// #25: append aliasing
+	base := []int{1, 2, 3, 4}
+	a := base[:2]
+	b := append(a, 9) // may overwrite base[2]
+	_ = b
+}
+```
+
+```go title="golang"
+package api
+
+// #22/#23: prefer len checks; be intentional about nil vs empty for JSON
+func NamesJSON(names []string) []string {
+	if len(names) == 0 {
+		return []string{} // encode as [] instead of null if that is your API contract
+	}
+	return names
+}
+
+// #26: avoid retaining a huge buffer via a tiny subslice
+func firstLine(buf []byte) []byte {
+	for i, c := range buf {
+		if c == '\n' {
+			out := make([]byte, i)
+			copy(out, buf[:i])
+			return out
+		}
+	}
+	out := make([]byte, len(buf))
+	copy(out, buf)
+	return out
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** `if slice != nil` to mean “has items”; slice huge file buffers without copying; compare floats with `==`.
+
+**Good:** `len(slice) == 0`; copy out needed data; compare floats with an epsilon or avoid floats for discrete quantities.
+
+## Real World Usage
+
+- API responses (`null` vs `[]`)
+- Ingest pipelines slicing network buffers
+- Caches and in-memory indexes (map memory)
+- Financial and metrics code (integer vs float)
+
+## Common Mistakes
+
+- Assuming `append` always allocates a new array
+- Using `make([]T, n)` when you meant `make([]T, 0, n)`
+- Treating map iteration length stability as ordered
+- Ignoring integer overflow in parsers
+
+## Interview Questions
+
+1. What is stored in a slice header?
+2. When can `append` mutate another slice’s visible elements?
+3. Why might deleting map keys not release memory as expected?
+4. How do you safely check whether a slice has elements?
+
+## Practical Exercises
+
+1. Write tests demonstrating `nil` vs empty slice JSON output.
+2. Fix a function that returns `buf[:n]` from a 10MB read buffer by copying.
+3. Benchmark `append` without capacity vs `make(..., 0, n)`.
+
+## Developer Notes
+
+- Go 1.22+ changed loop variable semantics — still understand slice capture separately.
+- For sets, `map[T]struct{}` is idiomatic.
+- Use `slices`/`maps` packages (stdlib) for clarity where available.
+
+## Summary
+
+Data-type mistakes are silent and expensive. Master slice and map mechanics, numeric pitfalls, and equality rules so your data structures behave the way APIs and memory budgets require.

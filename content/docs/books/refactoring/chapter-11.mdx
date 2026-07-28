@@ -1,0 +1,135 @@
+---
+title: "Chapter 11: Refactoring APIs"
+description: "Separate commands from queries, parameterize functions, remove flags, preserve whole objects, and replace constructors with factories."
+---
+
+# Chapter 11: Refactoring APIs
+
+## Overview
+
+APIs are promises to callers. This chapter covers Separate Query from Modifier, Parameterize Function, Remove Flag Argument, Preserve Whole Object, Replace Parameter with Query, Replace Query with Parameter, Remove Setting Method, Replace Constructor with Factory Function, Replace Function with Command, and related moves that make interfaces clearer and safer.
+
+## What You Should Learn
+
+- Why command-query separation matters
+- How flag arguments hide multiple functions
+- When to pass whole objects vs derived values
+- How factories clarify construction
+
+## Key Concepts
+
+### Separate Query from Modifier
+
+Functions that return values should not also change state (and vice versa) without extreme clarity. Split “get” from “set/do.”
+
+### Parameterize / remove flags
+
+If two functions differ by a constant, parameterize. If a boolean chooses divergent paths, prefer two named functions.
+
+### Preserve Whole Object / replace parameter with query
+
+Pass the object when many of its fields are needed. Sometimes replace a parameter by querying inside (or the reverse) to clarify dependencies and testability.
+
+### Constructors and commands
+
+Replace constructors with factory functions when construction needs names, caching, or polymorphism. Replace complex functions with Command objects when you need queues, undo, or deferred execution.
+
+## Important Lessons
+
+- APIs should reveal intent in names and parameters
+- Boolean flags are often two functions in disguise
+- Construction is a design decision — factories help
+- Keep side effects obvious
+
+## Practical Examples
+
+```ts title="typescript"
+// Remove Flag Argument
+function bookConcert(customer: string, isPremium: boolean): void {
+  if (isPremium) {
+    /* premium path */
+  } else {
+    /* regular path */
+  }
+  void customer;
+}
+
+function bookRegularConcert(customer: string): void {
+  void customer;
+}
+
+function bookPremiumConcert(customer: string): void {
+  void customer;
+}
+
+// Separate Query from Modifier
+class Cart {
+  private total = 0;
+
+  getTotal(): number {
+    return this.total;
+  }
+
+  add(amount: number): void {
+    this.total += amount;
+  }
+}
+
+// Factory
+type User = { id: string; role: "admin" | "user" };
+
+function createAdmin(id: string): User {
+  return { id, role: "admin" };
+}
+```
+
+```ts title="typescript"
+type Address = { city: string; country: string };
+type Order = { address: Address; weightKg: number };
+
+// Preserve Whole Object
+function shippingCost(order: Order): number {
+  return order.address.country === "US" ? order.weightKg : order.weightKg * 2;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** `updateAndReturnUser()`, `save(flag1, flag2, flag3)`, constructors with cryptic boolean chains.
+
+**Good:** Explicit commands/queries, named functions, factories like `createFromEmail`.
+
+## Real World Usage
+
+- Public package APIs
+- Domain services in clean architecture
+- UI event handlers that accidentally mutate and return
+
+## Common Mistakes
+
+- “Fluent” setters that hide side effects in queries
+- Passing six fields instead of one cohesive object (or the opposite extreme: god objects)
+- Factories that are just thin aliases with no added meaning
+
+## Interview Questions
+
+1. What is command-query separation?
+2. Why are flag arguments a smell?
+3. When do you Preserve Whole Object?
+4. When is Replace Constructor with Factory useful?
+
+## Practical Exercises
+
+1. Split a mutator-that-returns into query + command.
+2. Replace a boolean parameter with two functions.
+3. Introduce a named factory for a complex object graph.
+
+## Developer Notes
+
+- In REST/HTTP, CQRS is a cousin idea at system scale — still apply CQS in-process.
+- TypeScript overloads sometimes replace flags — prefer clearer names when possible.
+- Document side effects in TSDoc for exported commands.
+
+## Summary
+
+Refactoring APIs makes calling code honest: separate reads from writes, remove flags, pass meaningful objects, and use factories or commands when construction and execution need explicit models.

@@ -1,0 +1,111 @@
+---
+title: "Chapter 9: Organizing Data"
+description: "Split variables, rename fields, replace derived data, change value/reference semantics, and clarify data meaning."
+---
+
+# Chapter 9: Organizing Data
+
+## Overview
+
+Data organization refactorings clarify what values mean and how they live. This chapter includes Split Variable, Rename Field, Replace Derived Variable with Query, Change Reference to Value, Change Value to Reference, and related moves that keep data honest and intention-revealing.
+
+## What You Should Learn
+
+- Why one variable should not serve multiple roles
+- How derived values become queries
+- When immutable values beat shared references (and the reverse)
+- How field renames propagate as design improvements
+
+## Key Concepts
+
+### Split Variable
+
+A temp reused for different purposes → split into separately named variables. Role clarity prevents subtle bugs.
+
+### Rename Field
+
+Names teach domain language. Rename when understanding improves — including serialized field strategies when needed.
+
+### Replace Derived Variable with Query
+
+If you can compute it cheaply and reliably from other data, prefer a function/getter over stored mutable derived state.
+
+### Value vs reference
+
+Change Reference to Value when identity does not matter and immutability helps (money, dates, small records). Change Value to Reference when many places must share one identity (customer master record).
+
+## Important Lessons
+
+- Variables with multiple responsibilities hide bugs
+- Caching derived data needs invalidation — often worse than recomputing
+- Identity matters for some domain objects and not others
+- Renames are cheap with a compiler and valuable for readers
+
+## Practical Examples
+
+```ts title="typescript"
+// Split Variable
+function distanceTravelled(accel: number, time: number): number {
+  const primaryTime = Math.min(time, 10);
+  const primaryDistance = 0.5 * accel * primaryTime * primaryTime;
+  const secondaryTime = time - 10;
+  if (secondaryTime <= 0) return primaryDistance;
+  const secondaryDistance = accel * 10 * secondaryTime;
+  return primaryDistance + secondaryDistance;
+}
+
+// Replace Derived Variable with Query
+type OrderLine = { qty: number; unitPrice: number };
+
+function lineTotal(line: OrderLine): number {
+  return line.qty * line.unitPrice;
+}
+
+// Change Reference to Value (immutable money)
+type Money = { readonly cents: number };
+
+function add(a: Money, b: Money): Money {
+  return { cents: a.cents + b.cents };
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** One `data` variable mutated through six stages of a pipeline.
+
+**Good:** Named intermediates or pure transforms with clear inputs/outputs.
+
+## Real World Usage
+
+- Domain modeling of money, quantities, and IDs
+- Fixing stale cached totals in UI state
+- Aligning field names with ubiquitous language
+
+## Common Mistakes
+
+- Storing derived React state that drifts from source props
+- Sharing mutable objects when value semantics were intended
+- Renaming persisted API fields without a migration plan
+
+## Interview Questions
+
+1. When do you split a variable?
+2. Value object vs reference object — how do you choose?
+3. Risks of stored derived data?
+4. How do you rename a field used in JSON APIs?
+
+## Practical Exercises
+
+1. Split a reused temp in a legacy function; add tests first.
+2. Replace a cached total with a query function; verify UI updates.
+3. Convert a mutable shared config object into an immutable value updated by copy.
+
+## Developer Notes
+
+- Structural sharing / Immer can help immutable updates in apps.
+- In TypeScript, `readonly` helps value semantics; identity still needs discipline.
+- Document identity rules for entities (`User`) vs values (`Money`).
+
+## Summary
+
+Organizing data means clear roles, honest names, computed values when possible, and conscious value/reference semantics. These moves keep information models understandable as systems grow.

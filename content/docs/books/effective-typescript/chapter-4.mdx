@@ -1,0 +1,129 @@
+---
+title: "Chapter 4: Type Design"
+description: "Items 29–42 — valid states, liberal inputs/strict outputs, null perimeter, unions, domain naming, and accurate models."
+---
+
+# Chapter 4: Type Design
+
+## Overview
+
+Types should make illegal states difficult to represent. Items 29–42 are the design core: valid states only, liberal accept / strict produce, avoid duplicating types in docs, push nulls outward, prefer unions of interfaces, replace vague strings, use distinct types for special values, limit optionals, avoid same-type parameter confusion, unify carefully, prefer imprecise over inaccurate, name with domain language, and avoid anecdotal types.
+
+## What You Should Learn
+
+- How to model states so impossible combinations do not typecheck
+- Where nullability belongs in an API
+- How discriminated unions beat boolean soup
+- How to name and scope types for a domain
+
+## Key Concepts
+
+### Items 29–33 — Validity and null
+
+Prefer types that always represent valid states (e.g. separate loading/success/error). Be liberal in inputs (accept wider) and strict in outputs (return narrower) at boundaries. Do not repeat type info in comments. Avoid baking `| null` into every alias — push null to parameters/returns at the edges.
+
+### Items 34–37 — Unions and precision
+
+Prefer unions of interfaces (discriminated) over one interface with many optional/union fields. Prefer string literal unions / branded ids over plain `string`. Use distinct types for special values (e.g. `NoId` vs empty string). Limit optional properties — optionals multiply states.
+
+### Items 38–42 — Parameters, unification, honesty, naming
+
+Avoid long lists of same-typed positional params (use objects). Unify types when differences are incidental; split when states differ. Prefer slightly imprecise types over wrong types that lie. Name with domain language. Do not invent types from one JSON sample.
+
+## Important Lessons
+
+- Make invalid states unrepresentable
+- Discriminated unions clarify UI and domain logic
+- Optional fields are state space multipliers
+- Honesty beats false precision
+
+## Practical Examples
+
+```ts title="typescript"
+// Item 29 / 34 — valid states via discriminated union
+type FetchState<T> =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "success"; data: T }
+  | { status: "error"; error: string };
+
+// Item 35 — precise strings
+type PaymentMethod = "card" | "paypal" | "wire";
+
+// Item 37 — optionals explode states; prefer explicit variants
+type User =
+  | { kind: "guest" }
+  | { kind: "registered"; email: string };
+```
+
+```ts title="typescript"
+// Item 30 — wide in, narrow out
+type CreateUserInput = {
+  email: string;
+  name?: string;
+};
+
+type UserDto = {
+  readonly id: string;
+  readonly email: string;
+  readonly name: string;
+};
+
+function createUser(input: CreateUserInput): UserDto {
+  return {
+    id: crypto.randomUUID(),
+    email: input.email.trim(),
+    name: input.name?.trim() ?? "Anonymous",
+  };
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:**
+
+```ts title="typescript"
+type Thing = {
+  data?: string;
+  error?: string;
+  loading?: boolean;
+};
+```
+
+**Good:** A discriminated `FetchState` where `data` exists only on success.
+
+## Real World Usage
+
+- React query/resource UI state
+- Domain models for orders, auth sessions, permissions
+- Public function APIs in shared packages
+
+## Common Mistakes
+
+- `string` for closed sets of values
+- Optional fields for mutually exclusive data
+- Types named after DTOs/transport when domain names exist
+- Overfitting types to a single fixture
+
+## Interview Questions
+
+1. What does “invalid states unrepresentable” mean?
+2. Why prefer unions of interfaces to interfaces with unions?
+3. When is an imprecise type better than an inaccurate one?
+4. How do optional properties increase complexity?
+
+## Practical Exercises
+
+1. Refactor a `loading`/`error`/`data` object into a discriminated union.
+2. Replace five bare `string` fields with literal unions or branded types.
+3. Collapse a function with four `string` parameters into one options object.
+
+## Developer Notes
+
+- Pair with runtime validation (Zod) at boundaries; keep TS models aligned.
+- Draw state diagrams before writing unions for complex domains.
+- Avoid “god types” shared across every layer — map DTOs ↔ domain.
+
+## Summary
+
+Type design is product design for values. Prefer valid-only models, push nulls to edges, discriminate real variants, name in domain language, and stay honest when the domain is still fuzzy.

@@ -1,0 +1,116 @@
+---
+title: "Chapter 6: A First Set of Refactorings"
+description: "Core moves — Extract/Inline Function and Variable, Change Function Declaration, Combine Functions, Split Phase, and more."
+---
+
+# Chapter 6: A First Set of Refactorings
+
+## Overview
+
+These are the everyday moves: Extract Function, Inline Function, Extract Variable, Inline Variable, Change Function Declaration, Encapsulate Variable, Rename Variable, Introduce Parameter Object, Combine Functions into Class/Transform, and Split Phase. Master these before specialized catalog chapters.
+
+## What You Should Learn
+
+- When to extract vs inline
+- How to change declarations safely (rename, params, rest)
+- How parameter objects shrink argument lists
+- How combine/split moves clarify pipelines
+
+## Key Concepts
+
+### Extract and inline
+
+Extract Function when a chunk needs a name or reuse. Inline Function when a name adds noise or an indirection is pointless. Same idea for variables — extract to explain; inline when the name is obvious or outdated.
+
+### Change Function Declaration
+
+Rename, add/remove parameters, reorder — in small steps, updating callers with tests. In TypeScript, the compiler helps, but runtime callers (reflection, HTTP) still need care.
+
+### Parameter objects and encapsulation of variables
+
+Group data clumps into types/objects. Encapsulate variables (getters/setters or modules) when access needs checking or migration.
+
+### Combine and split
+
+Combine Functions into Class/Transform when several functions share moving data. Split Phase when one function both calculates and formats (or mixes processing stages).
+
+## Important Lessons
+
+- Names are design
+- Shorter functions emerge from extract, not from squeezing lines
+- Inline is a refactoring too — deletion of bad abstractions
+- Compiler-green is necessary but not always sufficient
+
+## Practical Examples
+
+```ts title="typescript"
+type Customer = { name: string; country: string };
+
+// Before: long parameter list / unclear body
+function shippingLabel(
+  name: string,
+  country: string,
+  weight: number,
+  rush: boolean,
+): string {
+  const cost = rush ? weight * 2.5 : weight * 1.2;
+  return `${name} — ${country} — $${cost.toFixed(2)}`;
+}
+
+// After: Introduce Parameter Object + Extract Function
+type Shipment = {
+  customer: Customer;
+  weightKg: number;
+  rush: boolean;
+};
+
+function shippingCost(shipment: Shipment): number {
+  return shipment.rush ? shipment.weightKg * 2.5 : shipment.weightKg * 1.2;
+}
+
+function formatShippingLabel(shipment: Shipment): string {
+  const cost = shippingCost(shipment);
+  return `${shipment.customer.name} — ${shipment.customer.country} — $${cost.toFixed(2)}`;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Extract twenty one-line functions with opaque names.
+
+**Good:** Extract when the name increases clarity; inline when it does not.
+
+## Real World Usage
+
+- First pass on any long controller/service method
+- Preparing code for Split Phase before adding HTML vs JSON renderers
+- Reducing boolean flag parameters via declaration changes
+
+## Common Mistakes
+
+- Extracting without improving names
+- Changing declarations in a huge bang across packages
+- Parameter objects that are just bags with no meaning
+
+## Interview Questions
+
+1. When would you inline a function?
+2. What is Introduce Parameter Object for?
+3. How do you change a widely used function declaration safely?
+4. What problem does Split Phase solve?
+
+## Practical Exercises
+
+1. Extract Function three times on one messy method; stop when the top-level reads cleanly.
+2. Inline a pointless wrapper; confirm tests stay green.
+3. Replace a three-boolean parameter list with a small options object.
+
+## Developer Notes
+
+- TypeScript `Extract` utility type is unrelated — do not confuse names.
+- Prefer `readonly` parameter objects to prevent sneaky mutation.
+- Combine Functions into Transform fits data pipelines (ETL, pricing engines).
+
+## Summary
+
+Chapter 6 is the core vocabulary: extract, inline, rename, reshape declarations, introduce parameter objects, and split or combine phases. Fluency here unlocks every later catalog chapter.
