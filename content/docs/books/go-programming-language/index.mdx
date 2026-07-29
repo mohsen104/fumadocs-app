@@ -1,0 +1,117 @@
+---
+title: "Introduction"
+description: "How to use this Go Programming Language handbook — a practical engineering guide to Go’s design, idioms, concurrency, and tooling from Donovan and Kernighan."
+---
+
+# Introduction
+
+## Overview
+
+This handbook turns *The Go Programming Language* by Alan A. A. Donovan and Brian W. Kernighan into a working engineering reference. You will not memorize syntax trivia — you will build a durable mental model of Go: packages, types, methods, interfaces, concurrency, and the `go` tool as one coherent craft.
+
+Go rewards clarity and composition. The language is small on purpose. Mastery comes from understanding zero values, slice backing arrays, error handling, interface satisfaction, and how goroutines communicate — then applying those ideas in production systems.
+
+## What You Should Learn
+
+- Why Go’s design choices (simplicity, composition, concurrency) shape everyday code
+- How chapters connect: structure → types → functions → OOP-lite → concurrency → tooling
+- How to read Go like a senior engineer: stdlib patterns, naming, and package boundaries
+- How to practice with real programs, not toy snippets
+- How this handbook complements day-to-day reviews and design discussions
+
+## Key Concepts
+
+### A language built for clarity
+
+Go prioritizes readable, maintainable programs over cleverness. Fewer features means fewer ways to hide complexity — and more responsibility to design clear APIs.
+
+### Composition over inheritance
+
+There is no class hierarchy. You compose with structs, embedding, and small interfaces. Behavior is attached via methods; contracts are satisfied implicitly.
+
+### Concurrency as a first-class tool
+
+Goroutines and channels make concurrent designs approachable. Shared-memory synchronization still matters — chapters 8 and 9 teach both styles and when each fits.
+
+### The standard library and the go tool
+
+Idiomatic Go leans on the stdlib and a single toolchain (`go build`, `go test`, `go fmt`, modules). Tooling is part of the language experience, not an afterthought.
+
+### How to read this handbook
+
+Chapter 1 is a rapid tour. Chapters 2–7 build the sequential core. Chapters 8–9 cover concurrency. Chapters 10–13 cover packages, testing, reflection, and unsafe/cgo. Read in order once; then jump by need.
+
+## Important Lessons
+
+- Prefer the simplest abstraction that solves the problem
+- Make zero values useful; design types that work before configuration
+- Treat errors as values — check them, wrap them, don’t ignore them
+- Keep interfaces small and discovered from concrete use
+- Own goroutine lifetimes; never “fire and forget” without a plan
+- Format, test, and race-detect as part of “done”
+
+## Practical Examples
+
+```go title="golang"
+package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+)
+
+// A tiny Go program already shows packages, errors, and composition.
+func main() {
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintln(w, "hello")
+	})
+	log.Fatal(http.ListenAndServe(":8080", nil))
+}
+```
+
+Even “Hello, World” in Go teaches packages, imports, and explicit failure handling.
+
+## Bad vs Good Approach
+
+**Bad:** Treat Go as “C with garbage collection” or “Java without classes,” and force foreign patterns into every package.
+
+**Good:** Learn Go’s own idioms — short interfaces, explicit errors, composition, and clear concurrency — and apply them consistently across the team.
+
+## Real World Usage
+
+- Onboarding engineers to a Go services codebase
+- Designing package boundaries for APIs, workers, and CLIs
+- Reviewing PRs for slice bugs, leaked goroutines, and awkward interfaces
+- Building shared libraries that feel idiomatic to Go callers
+
+## Common Mistakes
+
+- Over-engineering with premature interfaces and generics
+- Ignoring errors because “it can’t fail”
+- Sharing mutable state across goroutines without synchronization
+- Fighting `gofmt` and team conventions
+- Copying tutorial patterns without understanding lifetime and ownership
+
+## Interview Questions
+
+1. What does “composition over inheritance” mean in Go practice?
+2. How do interfaces differ from TypeScript/Java interfaces in Go?
+3. When would you choose channels versus a mutex?
+4. What makes a Go package boundary “good”?
+
+## Practical Exercises
+
+1. Skim the book’s chapter map and map each chapter to a problem in your current repo.
+2. Read one stdlib package you use weekly and note three design choices you would copy.
+3. Write a one-page “Go mental model” covering packages, types, methods, interfaces, and concurrency.
+
+## Developer Notes
+
+- This handbook uses Go examples — matching the language under study. TypeScript analogies appear only when they clarify a transfer from another ecosystem.
+- Prefer depth on slices, errors, interfaces, and concurrency; they dominate real incidents.
+- Revisit chapters after shipping a service — the examples will feel sharper.
+
+## Summary
+
+This introduction frames *The Go Programming Language* as a craft guide: clear structure, useful types, small interfaces, deliberate concurrency, and strong tooling. The chapters that follow turn that frame into concrete, production-ready judgment.

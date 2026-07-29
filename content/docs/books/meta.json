@@ -3,8 +3,11 @@
   "pages": [
     "clean-code",
     "100-go-mistakes",
+    "go-programming-language",
     "effective-typescript",
-    "refactoring"
+    "refactoring",
+    "pragmatic-programmer",
+    "you-dont-know-js-yet"
   ],
   "defaultOpen": true
 }

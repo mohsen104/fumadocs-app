@@ -1,0 +1,130 @@
+---
+title: "Chapter 12: The Module Pattern"
+description: "Modules as encapsulation — POLE at file scale, CommonJS vs ES modules, and designing public APIs."
+---
+
+# Chapter 12: The Module Pattern
+
+## Overview
+
+A **module** is a file-level (or pattern-level) unit that encapsulates private state/functions and exports a public API. Modules are POLE applied at scale. This chapter covers what counts as a module, CommonJS vs ES modules, and how to exit “scope soup” into intentional architecture.
+
+## What You Should Learn
+
+- The definition of a module (encapsulation + public API)
+- How classic module patterns used closures before native ESM
+- Differences between Node CommonJS (`require`/`module.exports`) and ES modules (`import`/`export`)
+- How ESM is static and strict-by-default
+- How to design minimal, stable module surfaces
+
+## Key Concepts
+
+### Encapsulation and POLE
+
+Everything not exported is private to the module scope. That privacy is the point. Treat exports as versioned contracts.
+
+### What is a module?
+
+Not “a file with code.” A module:
+
+1. Hides internals
+2. Exposes a deliberate API
+3. Manages its own private state if needed
+
+A file that exports every binding is a bag of functions, not a module design.
+
+### CommonJS
+
+`require` is dynamic and synchronous; `module.exports` assigns the export object. Still common in older Node. Circular dependencies behave differently than ESM. Prefer ESM for new code unless ecosystem constraints say otherwise.
+
+### ES modules (ESM)
+
+Static `import`/`export` enable better analysis, tree-shaking, and strict mode by default. Top-level bindings are module-scoped. Live bindings mean exported `let` can change and importers see updates (prefer exporting immutable APIs / functions).
+
+### Exit scope
+
+Once you think in modules, nested scope tricks become local implementation details. Architecture moves to dependency graphs and public contracts.
+
+## Important Lessons
+
+- Modules are encapsulation boundaries
+- Export less than you write
+- Prefer ESM for new TypeScript/Node/web work
+- Avoid mutable exported state when possible
+- Circular dependencies are design smells — fix graphs
+
+## Practical Examples
+
+```ts title="typescript"
+// auth-session.ts — private state, small public API
+type Session = { readonly userId: string; readonly token: string };
+
+let current: Session | null = null;
+
+function decode(token: string): Session {
+  // pretend JWT decode
+  return { userId: "u_1", token };
+}
+
+export function signIn(token: string): Session {
+  current = decode(token);
+  return current;
+}
+
+export function signOut(): void {
+  current = null;
+}
+
+export function getSession(): Session | null {
+  return current;
+}
+
+// consumers
+// import { signIn, getSession } from "./auth-session";
+```
+
+Internals like `decode` stay unexported — real module discipline.
+
+## Bad vs Good Approach
+
+**Bad:** `export *` from barrels that re-export deep internals, creating a public junk drawer.
+
+**Good:** Explicit named exports for the supported API; deep imports discouraged; changelog any export removal.
+
+## Real World Usage
+
+- Feature folders with `index.ts` public barrels
+- Node services splitting `domain/`, `api/`, `infra/` modules
+- Replacing singleton globals with module-private state
+- Designing npm package `exports` maps so consumers cannot reach `/internal`
+
+## Common Mistakes
+
+- Exporting types and helpers that were meant to stay private
+- Mutable exported objects mutated from random call sites
+- Mixing CJS and ESM carelessly (dual-package hazards)
+- Using default exports inconsistently across a codebase
+- Circular imports “fixed” with inline `require` instead of redesign
+
+## Interview Questions
+
+1. What makes a module more than “a file”?
+2. How do ES module exports differ from CommonJS exports?
+3. Why are live bindings in ESM something to be careful with?
+4. How do modules implement the Principle of Least Exposure?
+
+## Practical Exercises
+
+1. Convert a revealing-module IIFE into an ES module with the same API.
+2. Audit a barrel file; remove accidental public exports.
+3. Break a circular dependency by extracting a third module for shared types/functions.
+
+## Developer Notes
+
+- In TypeScript projects, `isolatedModules` and ESM path aliases reinforce module boundaries — lean into them.
+- Module-private singletons are fine for process-local caches; document reset strategies for tests.
+- This completes the Scope & Closures pillar deep-dive; Objects & Classes comes next.
+
+## Summary
+
+Chapter 12 crowns scope with modules: encapsulate by default, export deliberately, prefer ESM, and treat the public API as a product. Closure and POLE were always pointing here.

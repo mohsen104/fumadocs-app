@@ -1,0 +1,138 @@
+---
+title: "Chapter 15: Classy Objects"
+description: "JavaScript class syntax — instances, extension, statics, privacy, and when class-orientation fits."
+---
+
+# Chapter 15: Classy Objects
+
+## Overview
+
+`class` syntax is the ergonomic layer over prototypes and constructor functions. This chapter covers when to class-orient your code, how instance `this` works in constructors/methods, extension (`extends`), statics, and private fields — with eyes open about the prototype model underneath.
+
+## What You Should Learn
+
+- When classes help vs when simple objects/functions suffice
+- How constructors, methods, and `this` interact in classes
+- How `extends` and `super` wire prototype linkage
+- Static members vs instance members
+- Private fields (`#`) for true encapsulation
+
+## Key Concepts
+
+### When should I class-orient?
+
+Classes shine for:
+
+- Multiple instances with shared methods
+- Clear hierarchies or polymorphic extension points
+- Stateful services with identity
+
+Prefer plain functions/modules for stateless transforms and single-instance utilities.
+
+### Keep it `class`y
+
+`constructor` initializes own state. Methods live on the prototype (shared). Prefer public fields carefully; initialize essentials in the constructor for clarity.
+
+### Class instance `this`
+
+In class methods, `this` is usually the instance when called as `obj.method()`. Extracting methods still loses `this` unless bound/arrowed. Class field arrows capture lexical `this` but create per-instance functions — trade-offs apply.
+
+### Extension and statics
+
+`extends` links prototypes. `super` accesses parent constructor/methods. `static` members hang on the constructor function, not instances — use for factories and shared utilities.
+
+### Private class behavior
+
+`#private` fields are truly inaccessible outside the class body — stronger than underscore conventions. Use them for invariants and secrets of the instance.
+
+## Important Lessons
+
+- `class` is syntax over prototypes — learn both
+- Don’t invent inheritance trees for one-off records
+- Protect invariants with private fields
+- Statics are constructor-level, not instance-level
+- Method extraction still requires binding care
+
+## Practical Examples
+
+```ts title="typescript"
+class BankAccount {
+  #balanceCents: number;
+
+  constructor(initialCents: number) {
+    if (initialCents < 0) throw new Error("invalid balance");
+    this.#balanceCents = initialCents;
+  }
+
+  get balanceCents() {
+    return this.#balanceCents;
+  }
+
+  deposit(amountCents: number) {
+    if (amountCents <= 0) throw new Error("invalid amount");
+    this.#balanceCents += amountCents;
+    return this.#balanceCents;
+  }
+}
+
+class AuditedAccount extends BankAccount {
+  static fromDollars(dollars: number) {
+    return new AuditedAccount(Math.round(dollars * 100));
+  }
+
+  override deposit(amountCents: number) {
+    const next = super.deposit(amountCents);
+    console.log(`deposit:${amountCents};balance:${next}`);
+    return next;
+  }
+}
+
+const account = AuditedAccount.fromDollars(10);
+account.deposit(50);
+```
+
+Privacy, extension, and static factories in one small production-shaped example.
+
+## Bad vs Good Approach
+
+**Bad:** Deep class hierarchies for UI props bags, with overrides nobody can trace.
+
+**Good:** Shallow classes for real entities/services; composition for behavior reuse; modules for utilities.
+
+## Real World Usage
+
+- Domain entities in a TypeScript backend
+- Error class hierarchies (`AppError` → `NotFoundError`)
+- Framework base classes (use sparingly in app code)
+- Encapsulating websocket client state with private fields
+
+## Common Mistakes
+
+- Treating TypeScript `private` keyword as runtime privacy (it’s compile-time only; prefer `#` when runtime matters)
+- Overusing inheritance instead of composition
+- Putting heavy logic in constructors
+- Forgetting `super()` before using `this` in derived constructors
+- Binding confusion with React class components (historical but still asked)
+
+## Interview Questions
+
+1. Where do class methods live — on each instance or on the prototype?
+2. How do private fields (`#`) differ from TypeScript’s `private` keyword?
+3. What does `extends` change in the prototype chain?
+4. When would you prefer a module factory over a class?
+
+## Practical Exercises
+
+1. Implement a `Stack<T>` class with private storage and push/pop/peek.
+2. Extend it with `AuditedStack` that logs operations via `super`.
+3. Rewrite a small class as a closure factory; compare API clarity.
+
+## Developer Notes
+
+- Prefer composition (`user.address`) over deep `extends` trees for domain models.
+- In TS, `declare` fields and definite assignment interact with constructors — keep initialization obvious.
+- Next chapter isolates `this` binding rules across styles.
+
+## Summary
+
+Chapter 15 presents `class` as a practical tool on top of prototypes: instances, extension, statics, and real privacy. Use classes when instance identity and shared methods pay rent — not as a default for every object.

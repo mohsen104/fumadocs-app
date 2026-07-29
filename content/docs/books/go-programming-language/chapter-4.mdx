@@ -1,0 +1,127 @@
+---
+title: "Chapter 4: Composite Types"
+description: "Arrays, slices, maps, structs, JSON, and templates — how Go builds structured data and common serialization patterns."
+---
+
+# Chapter 4: Composite Types
+
+## Overview
+
+Composite types assemble values into structures: fixed arrays, dynamic slices, maps, and structs. This chapter also covers JSON encoding and text/HTML templates — the everyday data shapes of Go services and tools.
+
+Slices are the chapter’s sharp edge: length, capacity, and shared backing arrays explain many production bugs.
+
+## What You Should Learn
+
+- When arrays appear (size is part of the type) versus slices (the default sequence)
+- How slice length/capacity and `append` interact with shared arrays
+- Map creation, lookup, comma-ok, and ranging
+- Struct literals, embedding-adjacent field design, and exported fields
+- Idiomatic `encoding/json` tags and template usage
+
+## Key Concepts
+
+### Arrays
+
+`[N]T` has fixed size; size is part of the type. Arrays are values — assignment copies elements. In practice, you almost always want slices.
+
+### Slices
+
+A slice is a descriptor: pointer to an array, length, capacity. Slicing can share storage; `append` may reuse capacity or allocate a new array. Always assume other slices might alias the same array unless you copy.
+
+### Maps
+
+Maps are references to hash tables. Zero map is `nil` and reads safely return zero values, but writes panic. Use `make` or literals. The comma-ok idiom distinguishes missing keys from zero values. Iteration order is randomized.
+
+### Structs
+
+Structs group named fields. Exported fields are visible outside the package and participate in JSON by default. Struct literals can be positional (fragile) or keyed (preferred). Comparison is allowed when all fields are comparable.
+
+### JSON and templates
+
+`encoding/json` maps structs to JSON via field names and tags (`json:"name,omitempty"`). `text/template` and `html/template` separate presentation from logic — `html/template` adds context-aware escaping for XSS safety.
+
+## Important Lessons
+
+- Prefer slices over arrays in APIs
+- Copy slices when you must own the data (`copy` or `append([]T(nil), s...)`)
+- Never write to a nil map — initialize first
+- Use keyed struct literals and meaningful JSON tags
+- Treat templates as code: keep logic light, escape HTML correctly
+
+## Practical Examples
+
+```go title="golang"
+package slices
+
+// Bug: append may mutate a shared backing array seen by other slices.
+func appendShared(a []int) []int {
+	return append(a, 99)
+}
+
+// Safer when you must not disturb the caller’s slice capacity aliasing:
+func appendCopy(a []int) []int {
+	c := make([]int, len(a), len(a)+1)
+	copy(c, a)
+	return append(c, 99)
+}
+
+func mapLookup(m map[string]int, key string) (int, bool) {
+	v, ok := m[key]
+	return v, ok
+}
+```
+
+```go title="golang"
+package api
+
+type User struct {
+	ID    string `json:"id"`
+	Email string `json:"email"`
+	Admin bool   `json:"admin,omitempty"`
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Pass around slices of mutable buffers without documenting ownership; decode JSON into `map[string]any` everywhere; use `text/template` for HTML.
+
+**Good:** Document who owns slice capacity; decode into typed structs; use `html/template` for browser output.
+
+## Real World Usage
+
+- Request/response DTOs with JSON tags
+- Building pipelines over slices of domain objects
+- Caches and indexes with maps
+- Generating config files and emails via templates
+
+## Common Mistakes
+
+- Assuming `append` never reallocates — or always reallocates
+- Retaining a slice of a large array and leaking memory
+- Writing to a nil map
+- Relying on map iteration order
+- Forgetting `omitempty` / wrong JSON field names at API boundaries
+
+## Interview Questions
+
+1. Explain length vs capacity of a slice.
+2. Why can two slices alias the same array, and when is that dangerous?
+3. How do you tell a missing map key from a zero value?
+4. What does the `json:"name,omitempty"` tag do?
+
+## Practical Exercises
+
+1. Write tests that demonstrate `append` sharing vs reallocation behavior.
+2. Implement a function that removes an element from a slice without leaking capacity accidentally (consider `copy` patterns).
+3. Define a struct for an API payload and round-trip it through `json.Marshal`/`Unmarshal`.
+
+## Developer Notes
+
+- `make([]T, len, cap)` when you know capacity up front reduces reallocations.
+- For concurrent maps, use synchronization or `sync.Map` only with clear justification — chapter 9 covers shared state.
+- Prefer struct fields over parallel slices when data belongs together.
+
+## Summary
+
+Chapter 4 teaches Go’s composite data model — especially slices and maps — and the practical serialization tools you will use in nearly every service. Own your backing arrays and type your JSON.

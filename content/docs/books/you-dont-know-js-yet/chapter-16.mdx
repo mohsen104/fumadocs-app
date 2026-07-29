@@ -1,0 +1,130 @@
+---
+title: "Chapter 16: This Works"
+description: "How this binding works — call sites, bind/call/apply, new, and lexical this with arrows."
+---
+
+# Chapter 16: This Works
+
+## Overview
+
+`this` is not “the object that owns the function” as a universal rule — it is a **binding determined primarily by the call site** (with special cases for arrows, `bind`, and `new`). This chapter builds a reliable decision process for `this` so callbacks and methods stop being guesswork.
+
+## What You Should Learn
+
+- The call-site rules for binding `this`
+- How `call`, `apply`, and `bind` set `this` explicitly
+- How `new` binds `this` to a newly created object
+- Why arrow functions use lexical `this`
+- How to choose among methods, arrows, and explicit binding
+
+## Key Concepts
+
+### This aware
+
+Ask: **how was the function invoked?** That question beats reading where the function was defined (for non-arrows).
+
+### Common bindings (regular functions)
+
+1. `new Fn()` → `this` is the new object
+2. `fn.call/apply/bind` → explicit `this`
+3. `obj.fn()` → `this` is `obj`
+4. Bare `fn()` → `undefined` in strict mode / modules (global object in sloppy non-module scripts)
+
+### An arrow points somewhere
+
+Arrows capture `this` from the enclosing lexical scope at creation. They cannot be rebound with `call`/`bind` in a meaningful way for `this`. Perfect for nested callbacks; wrong for dynamic method receivers.
+
+### Variations
+
+Class methods, object concise methods, and prototype methods all follow call-site rules. Passing `obj.method` into `setTimeout` or an event emitter detaches the receiver — bind it, wrap it, or use an arrow that calls `obj.method()`.
+
+## Important Lessons
+
+- Call site determines `this` for regular functions
+- Detached methods lose their receiver
+- Arrows lexically capture `this` — a feature, not a universal style win
+- Prefer concise methods on objects/classes when dynamic `this` is needed
+- Explicit `bind` is clarity when an API stores your function
+
+## Practical Examples
+
+```ts title="typescript"
+const logger = {
+  prefix: "[app]",
+  log(this: { prefix: string }, message: string) {
+    console.log(`${this.prefix} ${message}`);
+  },
+};
+
+logger.log("ready"); // ok
+
+const detached = logger.log;
+// detached("x"); // TypeError / wrong this in strict code
+
+const bound = logger.log.bind(logger);
+bound("ready"); // ok
+
+class Button {
+  constructor(private readonly label: string) {}
+
+  // lexical this for callback registration
+  attach(el: HTMLElement) {
+    el.addEventListener("click", () => {
+      console.log(this.label);
+    });
+  }
+}
+
+function runWithContext<T>(
+  fn: (this: T, ...args: never[]) => void,
+  ctx: T,
+) {
+  fn.call(ctx);
+}
+```
+
+Bind intentionally at the boundary where the receiver would otherwise be lost.
+
+## Bad vs Good Approach
+
+**Bad:** Rewrite every function as an arrow “so `this` just works,” including object methods that need a dynamic receiver.
+
+**Good:** Use methods for receiver-based APIs; use arrows for nested callbacks that should keep the outer `this`; use `bind` when handing methods to foreign schedulers.
+
+## Real World Usage
+
+- DOM and Node event listeners
+- `setTimeout` / `requestAnimationFrame` callbacks
+- Class methods passed to third-party libraries
+- Implementing `call`-style functional helpers and decorators
+
+## Common Mistakes
+
+- Assuming `this` inside a nested regular function still refers to the outer object
+- Using arrows as object methods
+- Double-binding or binding arrows unnecessarily
+- Forgetting strict-mode bare calls yield `undefined`
+- Fighting TypeScript `this` parameters instead of modeling call-site types
+
+## Interview Questions
+
+1. How is `this` determined for a regular function?
+2. Why does `const f = obj.method; f()` fail?
+3. How do arrow functions treat `this`?
+4. What does `bind` return, and does it mutate the original function?
+
+## Practical Exercises
+
+1. Break and fix a detached method three ways: `bind`, wrapper, arrow in caller.
+2. Show that `arrow.call(other)` does not change lexical `this`.
+3. Add a TypeScript `this` parameter to a method and call it incorrectly to see the error.
+
+## Developer Notes
+
+- React class components historically required binding; function components sidestep `this` — still interview-critical knowledge.
+- Prefer designing APIs that pass arguments instead of relying on `this` when you control the API.
+- Next chapter explores delegation as an alternative mindset to class hierarchies.
+
+## Summary
+
+Chapter 16 replaces folklore with rules: call sites bind `this`, arrows capture it lexically, and explicit binding repairs detached methods. Once those rules are fluent, `this` stops being scary.

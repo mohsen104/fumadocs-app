@@ -1,0 +1,144 @@
+---
+title: "Chapter 3: The Basic Tools"
+description: "Plain text, shells, editors, version control, debugging, text manipulation, and engineering daybooks — mastering the craftsperson’s toolkit."
+---
+
+# Chapter 3: The Basic Tools
+
+## Overview
+
+Tools multiply your effectiveness. This chapter covers the fundamentals every pragmatic programmer keeps sharp: plain text as a universal format, shell fluency, deliberate editor mastery, serious version control, systematic debugging, text manipulation, and a personal engineering daybook.
+
+You do not need every shiny IDE plugin. You need leverage — tools you can combine, automate, and trust under pressure.
+
+## What You Should Learn
+
+- Why plain text remains a strategic format
+- How shells turn one-off pain into repeatable leverage
+- What “power editing” actually means in practice
+- How version control is a collaboration and recovery system
+- How to debug methodically instead of randomly poking
+- Why a daybook improves memory and decision quality
+
+## Key Concepts
+
+### The power of plain text
+
+Plain text is readable by humans and machines, durable across tools, and easy to diff, search, and transform. Prefer formats you can inspect without proprietary lock-in when it matters.
+
+### Shell games
+
+GUIs are fine for exploration; shells win for repetition. Pipelines, scripts, and small CLI tools automate the boring path so your attention stays on design.
+
+### Power editing
+
+Achieve fluency: move, select, transform, multi-cursor, navigate by symbol, and customize without thinking. The editor should feel like an extension of thought.
+
+### Version Control
+
+Everything important goes under VCS — code, configs, scripts, docs. Commit purposefully. Use branches and history as tools for safe experimentation and forensic understanding.
+
+### Debugging
+
+Debugging is a scientific process: reproduce, isolate, form a hypothesis, test, fix the cause (not the symptom), and add a regression guard. Rubber-ducking and binary search through space/time still work.
+
+### Text manipulation
+
+Learn a manipulation language (or modern equivalents: `jq`, structured transforms, editor macros). Data wrangling is part of engineering, not a distraction from it.
+
+### Engineering daybooks
+
+Keep a dated log of decisions, experiments, errors, and links. Future you will not remember why that weird workaround existed.
+
+## Important Lessons
+
+- Prefer plain, inspectable representations when interoperability matters
+- Automate repeated work; never rely on click-memory alone
+- Master your editor until common edits are muscle memory
+- Always use version control — even for solo spikes that might matter
+- Debug with a method, not superstition
+- Write things down; memory is a terrible database
+
+## Practical Examples
+
+```ts title="typescript"
+// Systematic debugging: narrow the failing contract with a minimal repro
+type ParseResult =
+  | { readonly ok: true; readonly value: number }
+  | { readonly ok: false; readonly reason: string };
+
+function parsePositiveInt(raw: string): ParseResult {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return { ok: false, reason: "not_an_integer" };
+  }
+
+  const value = Number(trimmed);
+  if (value <= 0) {
+    return { ok: false, reason: "not_positive" };
+  }
+
+  return { ok: true, value };
+}
+
+// Characterization tests lock behavior before you "just fix it"
+const cases: Array<{ input: string; expected: ParseResult }> = [
+  { input: "42", expected: { ok: true, value: 42 } },
+  { input: " 7 ", expected: { ok: true, value: 7 } },
+  { input: "-1", expected: { ok: false, reason: "not_an_integer" } },
+  { input: "0", expected: { ok: false, reason: "not_positive" } },
+];
+
+for (const testCase of cases) {
+  const actual = parsePositiveInt(testCase.input);
+  if (JSON.stringify(actual) !== JSON.stringify(testCase.expected)) {
+    throw new Error(`Failed for input: ${testCase.input}`);
+  }
+}
+```
+
+Debugging improves when failures are reproducible and assertions speak clearly.
+
+## Bad vs Good Approach
+
+**Bad:** Click through a 12-step release ritual from memory; debug by randomly changing lines; keep secrets only on one laptop with no history.
+
+**Good:** Script the release; bisect or isolate with logs/tests; commit early with messages that explain why.
+
+## Real World Usage
+
+- Shell pipelines for log triage and data migration dry-runs
+- Editor macros for mechanical refactors across many files
+- Git bisect to find the commit that introduced a regression
+- Daybook entries that turn incident chaos into transferable knowledge
+
+## Common Mistakes
+
+- Collecting tools instead of mastering a small set deeply
+- Committing noisy “WIP WIP WIP” with no recoverable story
+- Fixing symptoms (extra `if` guards) without understanding root cause
+- Storing critical knowledge only in chat threads
+- Avoiding the terminal because a GUI “is enough” — until it isn’t
+
+## Interview Questions
+
+1. Why do Hunt and Thomas emphasize plain text?
+2. How do you approach a bug you cannot reproduce locally?
+3. What belongs in version control besides application source?
+4. How does an engineering daybook differ from ticket comments?
+
+## Practical Exercises
+
+1. Automate one manual weekly task with a shell script or npm/pnpm script.
+2. Learn five editor motions/commands you currently do slowly with the mouse; practice until fluent.
+3. Start a daybook for two weeks. Afterward, list decisions you would have forgotten.
+
+## Developer Notes
+
+- Tool skill compounds with orthogonality: small tools that compose beat monoliths you barely understand.
+- Pretty GUIs are not the enemy — irreproducibility is.
+- When debugging, change one variable at a time; parallel random edits destroy signal.
+
+## Summary
+
+Chapter 3 argues that craft depends on sharp basic tools: plain text, shells, editors, VCS, disciplined debugging, text power, and written memory. Mastery here buys speed and calm when production is on fire.

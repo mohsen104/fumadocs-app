@@ -1,0 +1,132 @@
+---
+title: "Chapter 2: Surveying JS"
+description: "A practical survey of JavaScript — values, variables, functions, comparisons, and how we organize programs."
+---
+
+# Chapter 2: Surveying JS
+
+## Overview
+
+Chapter 2 is a guided tour of everyday JavaScript: each file as a program, values, declarations, functions, comparisons, and organization (classes, modules). The goal is fluency with the surface of the language before digging into roots like closure and prototypes.
+
+## What You Should Learn
+
+- Why each file/module is its own program unit with its own scope
+- Primitive values vs object values at a survey level
+- How `let` / `const` / `var` and functions declare bindings
+- How equality (`==` / `===`) and comparisons actually behave
+- How functions, classes, and modules organize code
+
+## Key Concepts
+
+### Each file is a program
+
+Modules (and classic scripts) are compilation units. Top-level bindings do not automatically leak across files. Imports/exports are the explicit seams. Thinking in “one big shared global” is a pre-module habit that causes collisions.
+
+### Values
+
+JS distinguishes primitives (string, number, bigint, boolean, symbol, null, undefined) from objects (including arrays and functions). Primitives are immutable values; objects are mutable collections of properties. This distinction drives equality, copying, and coercion later.
+
+### Declaring and using variables
+
+Declarations create bindings in scope. Prefer `const` by default, `let` when reassignment is required, and treat `var` as legacy except for rare intentional cases. Undeclared assignment in non-strict mode creates accidental globals — never rely on that.
+
+### Functions
+
+Functions are first-class values: assignable, passable, returnable. Declarations are hoisted; expressions are not (in the same way). Arrow functions are concise and lexically bind `this` — a critical difference explored later.
+
+### Comparisons
+
+`===` compares without coercion; `==` coerces then compares. Relational operators (`<`, `>`) coerce too. Survey-level advice: prefer `===` and explicit conversions at boundaries; learn coercion deeply in Types & Grammar so you are not afraid of it — you *control* it.
+
+### How we organize in JS
+
+- Functions and closures for behavior + private state
+- Objects / classes for structured data and methods
+- Modules for file-level encapsulation and dependency graphs
+
+Organization is not decoration; it is how you limit exposure (POLE: Principle of Least Exposure).
+
+## Important Lessons
+
+- Modules kill accidental globals — use them
+- Know value kinds before memorizing APIs
+- Prefer `const`/`let`; understand why `var` behaves differently
+- Functions are values; treat them as such
+- Prefer strict equality; coerce deliberately when needed
+- Structure code to hide what callers should not touch
+
+## Practical Examples
+
+```ts title="typescript"
+// Module boundary + explicit types at the edge
+export type Money = {
+  readonly amountCents: number;
+  readonly currency: "USD" | "EUR";
+};
+
+export function formatMoney(m: Money): string {
+  const amount = (m.amountCents / 100).toFixed(2);
+  return `${m.currency} ${amount}`;
+}
+
+export function sameMoney(a: Money, b: Money): boolean {
+  // Strict equality on primitives after normalizing shape
+  return a.currency === b.currency && a.amountCents === b.amountCents;
+}
+
+// Organization: pure helpers stay testable; no hidden globals
+export function parseAmountCents(raw: string): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) {
+    throw new Error(`Invalid amount: ${raw}`);
+  }
+  return Math.round(n * 100);
+}
+```
+
+Small modules with clear value types beat sprawling scripts with implicit globals.
+
+## Bad vs Good Approach
+
+**Bad:** One giant file, `var` everywhere, `==` mixed with `===`, and “utility” functions mutating shared global state.
+
+**Good:** Modules with exported APIs, `const`/`let`, strict equality plus explicit parsing at I/O boundaries, and helpers that take arguments instead of reading ambient state.
+
+## Real World Usage
+
+- API DTO parsing at the edge of a Next.js route handler
+- Shared `money` / `date` / `id` helpers as pure modules
+- Feature folders that export a public barrel and keep internals private
+- Code review checklists: declarations, equality, and module boundaries
+
+## Common Mistakes
+
+- Treating arrays/objects as primitives when copying (`const copy = original`)
+- Using `== null` checks without understanding why that pattern works
+- Declaring everything `let` “just in case”
+- Putting secrets or config in globals “for convenience”
+- Organizing by framework file defaults instead of by domain seams
+
+## Interview Questions
+
+1. What is the difference between a primitive value and an object value?
+2. When would you choose `let` over `const`?
+3. Why prefer `===` over `==` in application code?
+4. How do ES modules change the role of the global scope?
+
+## Practical Exercises
+
+1. Split a 200-line script into two modules with a clear public API.
+2. Find five `==` uses in a codebase; classify each as accidental or intentional.
+3. Rewrite a function that reads a global config to take an explicit `config` parameter.
+
+## Developer Notes
+
+- Survey chapters are maps, not destinations — expect later chapters to correct shallow mental models.
+- TypeScript makes value kinds visible; still learn the JS runtime rules underneath.
+- “Organization” is an architecture skill: modules are your first encapsulation tool.
+
+## Summary
+
+Chapter 2 surveys the daily surface of JavaScript: programs/modules, values, variables, functions, comparisons, and organization. With that map, Chapter 3 can dig into the roots — iteration, closure, `this`, and prototypes — without drowning in syntax.

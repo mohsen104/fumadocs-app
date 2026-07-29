@@ -1,0 +1,130 @@
+---
+title: "Chapter 17: Delegation"
+description: "Behavior delegation as an alternative to class thinking — peer objects, constructors reconsidered, and composing with prototypes."
+---
+
+# Chapter 17: Delegation
+
+## Overview
+
+Kyle’s *Objects & Classes* emphasizes **behavior delegation**: objects linked so one can delegate method calls to another, often as cooperating peers rather than parent/child “is-a” hierarchies. This chapter challenges mandatory class thinking and shows when delegation/composition is the clearer design.
+
+## What You Should Learn
+
+- What a constructor really does in JS
+- How delegation differs from classical inheritance mental models
+- How to design peer objects that collaborate via links or composition
+- When `class` still wins vs when OLOO-style delegation wins
+- How to keep object designs flat, explicit, and testable
+
+## Key Concepts
+
+### What's a constructor, anyway?
+
+`new` creates an object, links it to a prototype, binds `this` in the constructor call, and returns the object (unless another object is returned). “Constructor” is a role a function plays via `new` — not a sacred class category baked into the language.
+
+### Ditching class thinking (when it hurts)
+
+Classical inheritance encourages deep trees and speculative taxonomy (`Animal → Dog → Puppy`). Many app domains need **has-a** and **uses-a** more than **is-a**. Delegation/composition model collaboration without fragile base classes.
+
+### Delegation illustrated
+
+Object B delegates to object A by linking `[[Prototype]]` or by holding a reference and forwarding calls. The mental model is “ask my delegate if I don’t handle this,” not “I am a subtype of.”
+
+### Composing peer objects
+
+Peers collaborate: auth delegate, storage delegate, UI controller. Wire them explicitly. Prefer obvious forwarding over magical inherited protected members.
+
+### Why *this*?
+
+Delegation designs still use `this` for the receiver of the call. Method borrowing and context matter — Chapter 16’s rules still apply.
+
+## Important Lessons
+
+- Prefer composition/delegation for many domain models
+- Keep hierarchies shallow when you do use `class`
+- Make collaborators explicit — hidden base-class state is costly
+- Constructors are mechanics; designs are choices
+- Choose the model that makes runtime relationships obvious
+
+## Practical Examples
+
+```ts title="typescript"
+// Composition over inheritance
+type Storage = {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+};
+
+type Clock = { now: () => number };
+
+export function createSessionService(storage: Storage, clock: Clock) {
+  const KEY = "session";
+
+  return {
+    start(userId: string) {
+      storage.set(KEY, JSON.stringify({ userId, startedAt: clock.now() }));
+    },
+    current(): { userId: string; startedAt: number } | null {
+      const raw = storage.get(KEY);
+      return raw ? (JSON.parse(raw) as { userId: string; startedAt: number }) : null;
+    },
+  };
+}
+
+// Prototype delegation (OLOO-style sketch)
+const canLogin = {
+  login(this: { userId: string }, password: string) {
+    return password.length >= 8;
+  },
+};
+
+const user = Object.assign(Object.create(canLogin), { userId: "u_1" });
+user.login("secure-pass");
+```
+
+Peers and delegates keep relationships visible in constructors/factories.
+
+## Bad vs Good Approach
+
+**Bad:** `class User extends Model extends BaseEntity extends Evented` with protected fields only subclasses understand.
+
+**Good:** `createUser({ db, mailer, clock })` returning a focused API; share behavior through small utilities or explicit delegates.
+
+## Real World Usage
+
+- Service layers with injected gateways
+- Strategy objects for payment providers
+- Avoiding “god base classes” in frontend view-models
+- Mixing `class` for a few entities with factories for the rest
+
+## Common Mistakes
+
+- Delegation as a personality cult — rejecting useful `class` syntax everywhere
+- Hidden prototype mutation as a communication channel between peers
+- Recreating inheritance with forwarding boilerplate that nobody maintains
+- Using `Object.create` cleverness when a simple `{ ...fns, state }` factory is clearer
+- Forgetting tests must stub delegates — a feature, not a bug
+
+## Interview Questions
+
+1. What does behavior delegation mean in JavaScript?
+2. How does composition differ from classical inheritance?
+3. What steps does `new` perform?
+4. When would you choose `class extends` anyway?
+
+## Practical Exercises
+
+1. Refactor a two-level class hierarchy into factory composition with injected deps.
+2. Implement a small feature two ways: `class` vs `Object.create` delegation; compare readability.
+3. Draw an object graph for your app’s auth flow as peers — no inheritance arrows unless truly is-a.
+
+## Developer Notes
+
+- Team conventions matter more than purity. Pick one primary style per codebase layer.
+- TypeScript interfaces excel at describing delegated capabilities (`Loginable`, `Storable`).
+- This closes the Objects & Classes arc; Types & Grammar deepens the third pillar next.
+
+## Summary
+
+Chapter 17 reframes objects around delegation and composition: cooperate as peers, keep links explicit, and use classes when they clarify — not because inheritance is the default religion of OOP.

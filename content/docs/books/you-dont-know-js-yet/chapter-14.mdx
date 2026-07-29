@@ -1,0 +1,116 @@
+---
+title: "Chapter 14: How Objects Work"
+description: "Property descriptors, object characteristics, the [[Prototype]] chain, and how objects really behave."
+---
+
+# Chapter 14: How Objects Work
+
+## Overview
+
+Behind simple property access sits a richer model: **property descriptors**, object flags (`extensible`, sealed, frozen), and the **`[[Prototype]]` chain**. This chapter explains how reads/writes actually behave and how objects delegate lookups along the chain.
+
+## What You Should Learn
+
+- What property descriptors contain (`value`, `writable`, `enumerable`, `configurable`, accessors)
+- How `Object.defineProperty` differs from assignment
+- Object subtypes and characteristics (extensible / sealed / frozen)
+- How `[[Prototype]]` linkage affects get/set
+- When to use prototype delegation vs own properties
+
+## Key Concepts
+
+### Property descriptors
+
+Each property has attributes. Data properties have `value` + `writable`; accessor properties have `get`/`set`. `enumerable` controls `keys`/`for...in` visibility; `configurable` controls redefinition/deletion.
+
+### Object subtypes and characteristics
+
+Not all objects are plain `{}`. Arrays, functions, Dates, etc. specialize behavior. `Object.preventExtensions`, `seal`, and `freeze` progressively lock structure/values — useful for hardening configs.
+
+### The `[[Prototype]]` chain
+
+If a property isn’t found on the object, the engine continues on its prototype. Assignment usually sets an *own* property even if the name exists on the prototype (unless a setter/read-only inherited property intervenes). This is delegation, not copy inheritance.
+
+### Objects behavior
+
+Gets walk the chain; sets are more subtle. Understanding both prevents “I changed the prototype and instances mutated” surprises and “why didn’t my assignment update the prototype?” confusion.
+
+## Important Lessons
+
+- Assignment ≠ `defineProperty`
+- Freeze/seal are shallow unless you deep-freeze deliberately
+- Reads delegate; writes usually create own properties
+- Prefer explicit own data for instance state
+- Put shared methods on the prototype (or use `class` which does that)
+
+## Practical Examples
+
+```ts title="typescript"
+const defaults = {
+  theme: "dark",
+};
+
+const view = Object.create(defaults) as { theme?: string; title: string };
+view.title = "Dashboard";
+
+view.theme; // "dark" via prototype
+view.theme = "light"; // creates OWN property — does not mutate defaults
+defaults.theme; // still "dark"
+Object.hasOwn(view, "theme"); // true after assignment
+
+Object.defineProperty(view, "id", {
+  value: "view_1",
+  writable: false,
+  enumerable: true,
+  configurable: false,
+});
+
+const config = Object.freeze({ apiUrl: "https://api.example.com" });
+// config.apiUrl = "other"; // throws in strict mode
+```
+
+Delegation for defaults + own properties for overrides is a classic JS pattern.
+
+## Bad vs Good Approach
+
+**Bad:** Mutate shared prototypes at runtime to configure one instance’s behavior.
+
+**Good:** Keep shared behavior on prototypes/classes; keep per-instance state as own properties; freeze shared config objects.
+
+## Real World Usage
+
+- Library authors defining non-enumerable internals
+- Hardening runtime config with `Object.freeze`
+- Understanding why spreading (`{ ...obj }`) copies only enumerable own properties
+- Debugging “ghost” properties coming from prototypes
+
+## Common Mistakes
+
+- Assuming `Object.freeze` deeply freezes nested objects
+- Putting mutable instance state on `Prototype` accidentally
+- Using assignment expecting to update an inherited data property in place
+- Forgetting accessors on prototypes affect sets
+- Confusing `__proto__` with `prototype` (function property) casually
+
+## Interview Questions
+
+1. What attributes does a property descriptor include?
+2. How does property lookup walk `[[Prototype]]`?
+3. What does `Object.freeze` guarantee (and not guarantee)?
+4. What happens when you assign to a property that exists only on the prototype?
+
+## Practical Exercises
+
+1. Create an object with a read-only property via `defineProperty` and try to reassign it.
+2. Build a defaults object and instance via `Object.create`; override one field; prove defaults unchanged.
+3. Shallow-freeze a config and show a nested object can still mutate; then deep-freeze it.
+
+## Developer Notes
+
+- `structuredClone` and spreads do not copy prototype links the way you might think — know your copy semantics.
+- TypeScript interfaces describe shapes; runtime prototypes are separate — both matter.
+- Classes (next chapter) are syntax over this model.
+
+## Summary
+
+Chapter 14 reveals the machinery: descriptors, lock-down flags, and prototype delegation. With this model, class syntax and `this` become explainable instead of magical.

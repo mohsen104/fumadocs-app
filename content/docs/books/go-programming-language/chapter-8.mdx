@@ -1,0 +1,142 @@
+---
+title: "Chapter 8: Goroutines and Channels"
+description: "Goroutines, channels, pipelines, select, and cancellation — concurrent design in the CSP style that Go popularized."
+---
+
+# Chapter 8: Goroutines and Channels
+
+## Overview
+
+This chapter introduces Go’s concurrency primitives for communicating sequential processes: lightweight goroutines and typed channels. You learn to structure concurrent programs as pipelines, multiplex with `select`, and cancel work cleanly.
+
+The guiding idea: do not communicate by sharing memory; share memory by communicating.
+
+## What You Should Learn
+
+- What a goroutine is and how cheap concurrency changes design
+- Unbuffered vs buffered channels and their synchronization semantics
+- How to build pipeline stages with send/receive ownership
+- How `select` multiplexes channel operations
+- How to cancel and drain work without leaking goroutines
+
+## Key Concepts
+
+### Goroutines
+
+`go f()` starts concurrent execution. Goroutines are multiplexed onto OS threads by the runtime. They are cheap, but not free — unbounded spawning still exhausts memory and scheduling.
+
+### Channels
+
+`make(chan T)` creates an unbuffered channel: send and receive synchronize. Buffered channels (`make(chan T, n)`) decouple sender and receiver up to capacity. Closing a channel signals no more values; receiving from closed yields zero values. Sending on closed panics. Prefer the sender closes.
+
+### Pipelines
+
+Stage functions receive on an input channel and send on an output channel. This composes concurrent processing with clear ownership of channel lifetime.
+
+### Select
+
+`select` waits on multiple channel operations. A `default` case makes select non-blocking. Timeouts use `time.After` or timers carefully (avoid timer leaks in loops).
+
+### Cancellation
+
+Cancellation via `done` channels (and in modern Go, `context.Context`) stops work in flight. Every goroutine you start needs a story for exit — otherwise you leak.
+
+## Important Lessons
+
+- The sender closes the channel; receivers range until close
+- Bound concurrency (worker pools) for untrusted fan-out
+- Always plan goroutine exit paths
+- Prefer channels for ownership transfer and event streams
+- Use `select` for timeouts, cancellation, and multi-source waits
+
+## Practical Examples
+
+```go title="golang"
+package pipe
+
+func gen(nums ...int) <-chan int {
+	out := make(chan int)
+	go func() {
+		for _, n := range nums {
+			out <- n
+		}
+		close(out)
+	}()
+	return out
+}
+
+func sq(in <-chan int) <-chan int {
+	out := make(chan int)
+	go func() {
+		for n := range in {
+			out <- n * n
+		}
+		close(out)
+	}()
+	return out
+}
+```
+
+```go title="golang"
+package worker
+
+import "context"
+
+func run(ctx context.Context, jobs <-chan int, results chan<- int) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case j, ok := <-jobs:
+			if !ok {
+				return
+			}
+			results <- j * 2
+		}
+	}
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Start goroutines without cancellation; close channels from multiple senders; use buffered channels to “fix” races without understanding ownership.
+
+**Good:** Document who sends/closes; cancel with context; bound worker counts; treat channel direction (`chan<-`, `<-chan`) as API design.
+
+## Real World Usage
+
+- Fan-out/fan-in for crawlers, converters, and batch processors
+- Worker pools for rate-limited external APIs
+- Event loops multiplexing sockets, timers, and control messages
+- Streaming RPC/proxy pipelines inside services
+
+## Common Mistakes
+
+- Goroutine leaks from blocked sends/receives
+- Closing a channel more than once or from the receiver side
+- Assuming buffered channels remove the need for design
+- Forgetting to wait for workers (`sync.WaitGroup` often pairs with channels)
+- Using `time.After` in tight loops without draining/stopping timers
+
+## Interview Questions
+
+1. Difference between buffered and unbuffered channels?
+2. Who should close a channel, and why?
+3. How does `select` behave with no ready cases and no `default`?
+4. How do you prevent goroutine leaks when a consumer cancels?
+
+## Practical Exercises
+
+1. Build a pipeline: generate → filter even → square → collect sums.
+2. Implement a worker pool with `context` cancellation and `WaitGroup`.
+3. Write a function that races multiple mirrors and returns the first successful result (pattern from the book’s style).
+
+## Developer Notes
+
+- Directional channel types in function signatures prevent misuse.
+- Channels transfer ownership of data — avoid mutating sent values from both sides.
+- Chapter 9 covers shared-memory synchronization when channels are the wrong tool.
+
+## Summary
+
+Chapter 8 establishes Go’s CSP concurrency: goroutines, channels, pipelines, select, and cancellation. Concurrent programs stay maintainable when ownership and exit paths are explicit.

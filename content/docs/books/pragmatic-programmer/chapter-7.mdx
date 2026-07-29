@@ -1,0 +1,152 @@
+---
+title: "Chapter 7: While You Are Coding"
+description: "Instinct, coincidence, algorithms, refactoring, testing, property tests, security, and naming — staying deliberate while the code is still warm."
+---
+
+# Chapter 7: While You Are Coding
+
+## Overview
+
+Coding is where philosophy meets keystrokes. This chapter warns against programming by coincidence, urges you to listen to uneasy instincts, respect algorithmic complexity, refactor continuously, test to explore design, use property-based testing, stay secure by default, and name things with care.
+
+While you are coding, every minute is a chance to create clarity — or to accumulate accidents.
+
+## What You Should Learn
+
+- How to notice and trust constructive doubt (“lizard brain”)
+- Why coincidence-driven coding collapses under change
+- When algorithm speed and Big-O thinking matter
+- How refactoring and testing reinforce each other
+- Why security and naming are coding-time concerns, not afterthoughts
+
+## Key Concepts
+
+### Listen to your lizard brain
+
+That uneasy feeling when something is “off” is data. Pause, sketch, pair, or write a failing test. Fear ignored becomes production incident.
+
+### Programming by coincidence
+
+If it works and you don’t know why, you are borrowing trouble. Rely only on documented contracts and understood behavior — not on accidental side effects, evaluation order folklore, or “it passed once.”
+
+### Algorithm speed
+
+Estimate complexity. Measure when it matters. Choose appropriate data structures. Premature optimization is still waste — so is shipping obvious O(n²) on large n because you never looked.
+
+### Refactoring
+
+Keep code adaptable with small behavior-preserving changes. Refactor when you learn; don’t wait for a mythical cleanup project.
+
+### Test to code
+
+Tests are not only verification — they are a design probe. Writing tests first (or early) reveals awkward APIs. Aim for fast, deterministic, meaningful feedback.
+
+### Property-based testing
+
+Instead of only example cases, state properties that should always hold and generate many inputs. Great for parsers, serializers, and invariants.
+
+### Stay safe out there
+
+Assume hostile input. Least privilege, validated boundaries, secrets out of source, dependency hygiene, and secure defaults belong in daily coding.
+
+### Naming things
+
+Names are compressed design. Precise, consistent, domain-aligned names reduce comments and bugs. Rename when understanding improves — VCS makes it cheap.
+
+## Important Lessons
+
+- Don’t code past confusion — resolve it
+- Understand why it works before you depend on it
+- Measure and think about algorithmic cost for hot paths
+- Refactor in tiny safe steps with tests
+- Let tests teach you the API you actually need
+- Security is part of “working,” not a later hardening phase
+- Invest in names; they are user interface for developers
+
+## Practical Examples
+
+```ts title="typescript"
+// Programming by coincidence: depends on accidental object key order
+function formatTagsBad(tags: Record<string, boolean>): string {
+  return Object.keys(tags).filter((k) => tags[k]).join(",");
+}
+
+// Deliberate: explicit ordering contract
+function formatTags(tags: ReadonlyMap<string, boolean>): string {
+  return [...tags.entries()]
+    .filter(([, enabled]) => enabled)
+    .map(([name]) => name)
+    .sort((a, b) => a.localeCompare(b))
+    .join(",");
+}
+
+// Property-style invariant for a pure transform
+function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+function assertNormalizeEmailProperty(samples: readonly string[]): void {
+  for (const sample of samples) {
+    const once = normalizeEmail(sample);
+    const twice = normalizeEmail(once);
+    if (once !== twice) {
+      throw new Error(`normalizeEmail must be idempotent: ${sample}`);
+    }
+    if (once !== once.trim()) {
+      throw new Error(`normalizeEmail must trim: ${sample}`);
+    }
+  }
+}
+
+assertNormalizeEmailProperty([
+  "  Alice@Example.COM ",
+  "bob@test.org",
+  "\tCarol@X.io\n",
+]);
+```
+
+Deliberate contracts beat accidental behavior.
+
+## Bad vs Good Approach
+
+**Bad:** Copy a snippet from Stack Overflow, see green CI once, ship; leave misleading names; “optimize later” on an inner loop already known to be hot.
+
+**Good:** Prove understanding with a test; rename for clarity in the same PR; profile or estimate before cleverness; refactor when the test lights give safety.
+
+## Real World Usage
+
+- Stopping mid-feature to spike a confusing integration until the model is clear
+- Characterization tests before refactoring legacy modules
+- Property tests for money rounding, date math, and codecs
+- Threat-aware coding at API boundaries (authz checks next to handlers)
+
+## Common Mistakes
+
+- Ignoring discomfort and “pushing through” tangled design
+- Tests that only mirror implementation (brittle, low value)
+- Refactors mixed with feature changes in unreviewable PRs
+- Security bolted on after penetration-test panic
+- Clever names or abbreviations that encode private jokes
+
+## Interview Questions
+
+1. What is programming by coincidence? Give an example.
+2. How do tests influence API design?
+3. When do you apply property-based testing?
+4. How do you balance refactoring with delivery pressure while coding?
+
+## Practical Exercises
+
+1. Take a function you “sort of understand.” Document its contract and write tests that would fail if coincidence breaks.
+2. Find a misleading name in your codebase; rename it and update call sites in a focused PR.
+3. Add one property-based or idempotency test around a pure helper.
+
+## Developer Notes
+
+- Instinct is not a substitute for evidence — it is a trigger to seek evidence.
+- Coverage % is not understanding; meaningful properties and examples are.
+- Naming debates are cheap compared to years of misread code.
+
+## Summary
+
+Chapter 7 is the coding-time discipline: stay conscious, reject coincidence, respect algorithms, refactor and test as one craft, secure the edges, and name with intent. The quality of tomorrow’s system is decided while today’s code is being typed.

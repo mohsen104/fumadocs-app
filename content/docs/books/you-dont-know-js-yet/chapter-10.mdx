@@ -1,0 +1,131 @@
+---
+title: "Chapter 10: Limiting Scope Exposure"
+description: "Principle of Least Exposure — hide bindings with functions and blocks so callers only see what they need."
+---
+
+# Chapter 10: Limiting Scope Exposure
+
+## Overview
+
+**Principle of Least Exposure (POLE):** expose only what other code needs. Extra visible bindings become accidental dependencies and mutation surfaces. This chapter shows how function scopes and block scopes hide implementation details — the discipline behind clean modules.
+
+## What You Should Learn
+
+- Why limiting exposure is an engineering principle, not style nitpicking
+- How functions create private scopes for helpers and temporary state
+- How `let`/`const` blocks hide bindings that `var` would leak
+- Historical quirks of function declarations inside blocks
+- How POLE leads naturally into closures and modules
+
+## Key Concepts
+
+### Least exposure
+
+If a name is visible, someone will use it. Every public binding is an API surface you must maintain. Hide temps, helpers, and caches unless they are part of the contract.
+
+### Hiding in function scope
+
+IIFYs (historical) and nested functions (modern) keep helpers private. Factory functions return only the public API object/functions — internals stay closed over and unreachable.
+
+### Scoping with blocks
+
+`{ let x = ... }` limits `x` to the block. Use blocks for temporary calculations, `switch` cases with `let`, and conditional one-off bindings without polluting the outer function.
+
+### Function declarations in blocks
+
+Historically inconsistent across engines. Prefer function expressions/`const` arrow helpers inside blocks when you need block-local functions, or hoist helpers to a clear outer place.
+
+### Blocked over
+
+Once you habitually hide temps in blocks and helpers in nested scopes, modules and closures feel natural — same idea at larger scales.
+
+## Important Lessons
+
+- Visibility is API surface
+- Prefer narrow scopes for temporary values
+- Blocks are tools, not just control-flow braces
+- Don’t expose helpers “in case someone needs them”
+- POLE reduces coupling and misuse
+
+## Practical Examples
+
+```ts title="typescript"
+// BAD: everything exported / outer-visible
+let cache: Map<string, number> | null = null;
+export function hash(input: string) {
+  cache ??= new Map();
+  // ...
+}
+
+// GOOD: least exposure via module privacy + closure
+export function createHasher() {
+  const cache = new Map<string, number>();
+
+  function compute(input: string): number {
+    let total = 0;
+    for (const ch of input) {
+      total = (total + ch.charCodeAt(0) * 31) | 0;
+    }
+    return total;
+  }
+
+  return {
+    hash(input: string): number {
+      const hit = cache.get(input);
+      if (hit !== undefined) return hit;
+      const value = compute(input);
+      cache.set(input, value);
+      return value;
+    },
+    clear() {
+      cache.clear();
+    },
+  };
+}
+```
+
+Callers see `hash`/`clear`. They never touch `cache` or `compute`.
+
+## Bad vs Good Approach
+
+**Bad:** Share a file-level mutable `cache`, `helpers`, and `tmp` across the module because “we might reuse them.”
+
+**Good:** Keep secrets inside the factory/module closure; export a minimal surface; delete unused exports ruthlessly.
+
+## Real World Usage
+
+- Public package APIs with private helpers unexported
+- React components that keep adapter logic inside the file without exporting it
+- Reducing accidental cross-imports in monorepos
+- Hardening security-sensitive values (tokens) inside closures
+
+## Common Mistakes
+
+- Exporting every function “for testing” instead of testing through the public API (or using explicit test-only seams)
+- Using `var` in blocks and leaking to function scope
+- Giant modules where nothing is private because everything is mutually entangled
+- Block-scoped function declarations relying on legacy browser quirks
+- Treating POLE as optional polish after shipping
+
+## Interview Questions
+
+1. What is the Principle of Least Exposure?
+2. How do block scopes help limit variable visibility?
+3. Why is exporting unused helpers harmful?
+4. How do factory functions support encapsulation?
+
+## Practical Exercises
+
+1. Take a module with 10 exports; reduce to the real public API; hide the rest.
+2. Replace a file-level mutable cache with a factory-closed cache.
+3. Use a block to confine a temporary `let` inside a `switch` case.
+
+## Developer Notes
+
+- TypeScript `export` is a visibility decision — treat it like `public` in other languages.
+- POLE pairs with YAGNI: don’t expose extension points you do not support.
+- Next chapters apply exposure limits via closures and formal modules.
+
+## Summary
+
+Chapter 10 turns scope into design: hide what callers should not depend on. Functions and blocks are encapsulation tools; modules and closures scale the same idea.

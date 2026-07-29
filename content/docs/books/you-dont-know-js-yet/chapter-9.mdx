@@ -1,0 +1,119 @@
+---
+title: "Chapter 9: The Lifecycle of Variables"
+description: "Hoisting, redeclaration, and the Temporal Dead Zone — when variables exist and when you can use them."
+---
+
+# Chapter 9: The Lifecycle of Variables
+
+## Overview
+
+Declarations are processed before execution walks a scope, but that does not mean every binding is usable immediately. This chapter covers **hoisting**, redeclaration rules, and the **Temporal Dead Zone (TDZ)** for `let`/`const` — the real lifecycle of variables.
+
+## What You Should Learn
+
+- What “hoisting” actually means (and what it does not)
+- Differences between `var`, `let`, `const`, and function declarations
+- When redeclaration is allowed or rejected
+- What TDZ is and why accessing before init throws
+- How to structure code so lifecycle rules never surprise you
+
+## Key Concepts
+
+### When can I use a variable?
+
+Function declarations are available throughout their scope (initialized to the function). `var` is available throughout its function scope but starts as `undefined` until assignment. `let`/`const` exist from the start of the block in the scope map but are unusable until initialization — TDZ.
+
+### Hoisting metaphor
+
+“Hoisting” means declarations are registered during compilation of a scope. It does **not** mean the engine literally rewrites your file moving lines around. Prefer “declarations are processed first” over cartoon mental models that mislead.
+
+### Redeclaration
+
+`var` may be redeclared in the same scope. `let`/`const` cannot. Function declarations in the same scope are historically messy across environments — avoid duplicate function declarations.
+
+### Uninitialized variables (TDZ)
+
+Between entering a block and the `let`/`const` initializer running, access throws `ReferenceError`. That is the TDZ. It prevents use-before-define bugs that `var` silently allowed with `undefined`.
+
+### Finally initialized
+
+After the declaration statement runs, the binding is initialized and safe to use. `const` requires an initializer and cannot be reassigned (the binding is fixed; object contents may still mutate).
+
+## Important Lessons
+
+- Hoisting ≠ magical line moving
+- Prefer `let`/`const` for block scope and TDZ safety
+- Treat use-before-declare as a smell even when `var` allows it
+- `const` fixes the binding, not deep immutability
+- Order declarations so readers never wonder about TDZ
+
+## Practical Examples
+
+```ts title="typescript"
+function demoVar() {
+  console.log(value); // undefined — binding exists, value not assigned
+  var value = 1;
+}
+
+function demoLet() {
+  // console.log(value); // ReferenceError — TDZ
+  let value = 1;
+  console.log(value); // 1
+}
+
+const user = { name: "Ada" };
+// user = { name: "Grace" }; // TypeError — binding reassignment
+user.name = "Grace"; // allowed — object mutation
+
+function createConfig() {
+  const apiUrl = process.env.API_URL ?? "http://localhost:3000";
+  const retries = 3;
+  return { apiUrl, retries } as const;
+}
+```
+
+Declare then use — and prefer `const` for bindings that should not be retargeted.
+
+## Bad vs Good Approach
+
+**Bad:** Rely on `var` hoisting so you can call functions and read variables in any order “because JS allows it.”
+
+**Good:** Declare bindings before use, use `const`/`let`, and treat TDZ errors as helpful guardrails.
+
+## Real World Usage
+
+- Understanding cryptic TDZ errors in circular module graphs
+- Migrating legacy `var` code without changing behavior accidentally
+- Writing `const` configs and option objects at the top of functions
+- Explaining why a `const` object can still have mutated fields
+
+## Common Mistakes
+
+- Saying “`const` is immutable” when only the binding is fixed
+- Catching TDZ by moving to `var` instead of reordering code
+- Redeclaring functions in the same scope across files that concatenate
+- Assuming `typeof` is always safe on TDZ bindings (it is not for `let`/`const`)
+- Putting declarations after large logic blocks for “style”
+
+## Interview Questions
+
+1. What is the Temporal Dead Zone?
+2. How does `var` hoisting differ from `let`/`const`?
+3. Can you redeclare a `let` binding in the same scope?
+4. Does `const` make objects deeply immutable?
+
+## Practical Exercises
+
+1. Write examples that demonstrate `var` undefined vs `let` TDZ; predict outputs first.
+2. Refactor a function to declare all `const`/`let` bindings before logic.
+3. Freeze a config object with `Object.freeze` when you need shallow immutability beyond `const`.
+
+## Developer Notes
+
+- Circular ES module imports often surface as TDZ-like “before initialization” errors — fix the cycle, don’t paper over it.
+- TypeScript’s `const` assertions (`as const`) are a different tool from JS `const`.
+- Lifecycle mastery makes async and closure chapters much easier.
+
+## Summary
+
+Chapter 9 clarifies variable lifecycle: declarations register early, `var` and functions initialize differently from `let`/`const`, and TDZ protects you from use-before-init. Declare clearly, initialize intentionally, and move on.

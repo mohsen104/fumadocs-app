@@ -1,0 +1,122 @@
+---
+title: "Chapter 10: Packages and the Go Tool"
+description: "Package design, import paths, naming, and the go toolchain for building, documenting, and organizing Go projects."
+---
+
+# Chapter 10: Packages and the Go Tool
+
+## Overview
+
+Packages are Go’s unit of reuse and encapsulation. This chapter covers package design, naming, import paths, initialization, and the `go` tool’s role in building, documenting, and managing code.
+
+Good packages feel inevitable: clear names, small APIs, and no surprising side effects.
+
+## What You Should Learn
+
+- How package identity relates to import paths and directories
+- Naming conventions for packages, files, and identifiers
+- What `init` does — and why to avoid heavy side effects
+- How the `go` tool builds, runs, tests, and documents packages
+- How to design package APIs that are stable and discoverable
+
+## Key Concepts
+
+### Package structure
+
+A directory defines a package. Import paths uniquely identify packages in the module ecosystem. `internal/` directories enforce privacy across packages within a module.
+
+### Naming
+
+Package names are short, lowercase, and evocative (`http`, `json`, not `util` dumping grounds). Avoid stuttering (`http.HTTPServer` → `http.Server`). Exported names read with the package prefix in mind.
+
+### Imports and blank imports
+
+Imports must be used. A blank import (`_ "pkg"`) only runs package initialization — typically for side-effect registration (drivers). Use sparingly and document why.
+
+### Package initialization
+
+Package-level variables initialize before `init` functions; `init` runs before `main`. Prefer explicit initialization functions over heavy `init` magic for testability.
+
+### The go tool
+
+`go build`, `go run`, `go test`, `go doc`, `go fmt`, `go vet`, and modules (`go.mod`) form the standard workflow. Convention over configuration is intentional.
+
+## Important Lessons
+
+- Packages should have a single clear purpose
+- Name for clients: `package json` + `Marshal`, not `JSONMarshal`
+- Minimize `init` side effects
+- Use `internal/` for packages that must not be imported externally
+- Let `gofmt`/`go vet` be non-negotiable CI gates
+
+## Practical Examples
+
+```go title="golang"
+// Bad package: util — no clear domain
+package util
+
+func FormatUserName(s string) string { return s }
+
+// Better: names belong with the domain
+package user
+
+func FormatName(s string) string { return s }
+```
+
+```go title="golang"
+package app
+
+import (
+	"database/sql"
+
+	_ "github.com/jackc/pgx/v5/stdlib" // driver registration
+)
+
+func openDB(dsn string) (*sql.DB, error) {
+	return sql.Open("pgx", dsn)
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Mega-`utils` packages; circular imports; silent `init` network calls; ignoring modules and vendoring randomly.
+
+**Good:** Domain packages with small APIs; dependency arrows that point inward; explicit setup in `main`/`cmd`; modules with clear versions.
+
+## Real World Usage
+
+- Splitting a monolith into `cmd/`, `internal/`, and public library packages
+- Publishing versioned modules for internal platforms
+- Registering database drivers and image formats via blank imports
+- Enforcing API boundaries with `internal/`
+
+## Common Mistakes
+
+- Circular imports from poor package boundaries
+- Overusing blank imports without comments
+- Package names that collide with common variables (`package path` vs `path :=`)
+- Exporting a huge API from a package meant to be small
+- Putting multiple main packages’ shared code in the wrong place
+
+## Interview Questions
+
+1. What is the purpose of an `internal/` directory?
+2. When is a blank import justified?
+3. How should package names relate to exported identifier names?
+4. What problems does heavy `init` cause for testing?
+
+## Practical Exercises
+
+1. Refactor a `utils` package into two domain packages; update imports.
+2. Move private helpers under `internal/` and confirm external import fails.
+3. Replace an `init`-based setup with an explicit `New`/`Open` function and wire it from `main`.
+
+## Developer Notes
+
+- Prefer many small packages over one large “kitchen sink” — but avoid package spam that fragments simple ideas.
+- `go doc` output is part of your API design review.
+- Modules replaced GOPATH workflows; teach newcomers `go.mod` first.
+
+## Summary
+
+Chapter 10 elevates packages and the `go` tool from scaffolding to design instruments. Clear package boundaries and toolchain discipline scale Go codebases.

@@ -1,0 +1,133 @@
+---
+title: "Chapter 7: Interfaces"
+description: "Interface contracts, implicit satisfaction, interface values, type assertions, and the empty interface — Go’s approach to polymorphism."
+---
+
+# Chapter 7: Interfaces
+
+## Overview
+
+Interfaces define behavior contracts. In Go, satisfaction is implicit: a type implements an interface by having the required methods — no `implements` declaration. This chapter covers interface types, satisfaction rules, interface values, type assertions/switches, and design guidance for small interfaces.
+
+## What You Should Learn
+
+- How interfaces express contracts independent of implementation hierarchy
+- Why implicit satisfaction enables decoupling across package boundaries
+- What an interface value stores (dynamic type + dynamic value)
+- How type assertions and type switches recover concrete types
+- Why the empty interface / `any` is a last resort, not a default
+
+## Key Concepts
+
+### Interfaces as contracts
+
+An interface type lists methods. Callers depend on the interface; implementations stay replaceable. Stdlib examples (`io.Reader`, `io.Writer`, `fmt.Stringer`) show the power of tiny interfaces.
+
+### Implicit satisfaction
+
+If `T` has the methods, `T` (or `*T`, depending on method set) satisfies the interface. This lets you define interfaces where you use them — often in the consumer package — without modifying the provider.
+
+### Interface values
+
+An interface value holds a concrete dynamic type and value. Calling a method dispatches to the concrete type. A `nil` concrete pointer stored in a non-nil interface is a classic trap: the interface itself is not `nil`.
+
+### Type assertions and switches
+
+`x.(T)` asserts dynamic type. The comma-ok form avoids panic. Type switches branch on dynamic type cleanly for sum-type-like handling.
+
+### flag.Value and extension points
+
+Interfaces are how Go packages offer extension (e.g., custom flag values) without frameworks. Design APIs around small verbs, not large “god” interfaces.
+
+## Important Lessons
+
+- Accept interfaces, return concrete types (when practical)
+- Keep interfaces small — one or two methods is common
+- Define interfaces on the consumer side when you own the dependency direction
+- Check for nil carefully with interfaces
+- Prefer `io.Reader` style composition over large service interfaces
+
+## Practical Examples
+
+```go title="golang"
+package store
+
+import "io"
+
+// Consumer-defined interface — anything with Read works.
+type Loader interface {
+	Load(r io.Reader) error
+}
+
+type FileLoader struct{}
+
+func (FileLoader) Load(r io.Reader) error {
+	_, err := io.Copy(io.Discard, r)
+	return err
+}
+```
+
+```go title="golang"
+package traps
+
+import "fmt"
+
+type Ship struct{}
+
+func (s *Ship) String() string { return "ship" }
+
+func nilTrap() {
+	var s *Ship // nil pointer
+	var v fmt.Stringer = s
+	if v == nil {
+		fmt.Println("nil interface")
+	} else {
+		// prints: non-nil interface holding nil *Ship
+		fmt.Printf("non-nil interface: %v\n", v)
+	}
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Define huge interfaces up front; return `any` everywhere; assert types at every layer.
+
+**Good:** Start with concrete types; extract small interfaces when a second implementation or test double appears; assert types only at trusted boundaries.
+
+## Real World Usage
+
+- `io.Reader`/`Writer` pipelines for files, buffers, and network streams
+- Storage backends behind a small `Repository` interface in tests
+- Custom `http.Handler` and middleware chains
+- Pluggable serializers, metrics exporters, and clock abstractions
+
+## Common Mistakes
+
+- Nil interface vs nil pointer confusion
+- Premature interface abstraction (interface{} / `any` soup)
+- Interfaces with too many methods forcing awkward stubs
+- Type asserting instead of adding a method to the interface
+- Pointer/value method set mismatches so types “mysteriously” fail to satisfy
+
+## Interview Questions
+
+1. How does a type satisfy an interface in Go?
+2. Why can an interface value be non-nil while holding a nil pointer?
+3. What does “accept interfaces, return structs” mean in practice?
+4. When is a type switch preferable to polymorphism via methods?
+
+## Practical Exercises
+
+1. Replace a concrete `*os.File` dependency with `io.Reader` in a parser API.
+2. Write a test that demonstrates the nil-interface trap and a correct nil check pattern.
+3. Extract a one-method interface from a concrete service only after introducing a fake for tests.
+
+## Developer Notes
+
+- `any` is an alias for `interface{}` — still means “I opted out of static typing here.”
+- Interface method sets and pointer receivers interact — revisit chapter 6 when satisfaction fails.
+- The best interfaces in Go are discovered, not invented on day one.
+
+## Summary
+
+Chapter 7 teaches Go’s polymorphism: small, implicit interfaces and careful interface values. Design contracts around behavior, keep them tiny, and watch the nil trap.

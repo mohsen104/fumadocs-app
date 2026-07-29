@@ -1,0 +1,136 @@
+---
+title: "Chapter 11: Testing"
+description: "go test, table-driven tests, coverage, benchmarks, example tests, and white-box versus black-box testing strategies."
+---
+
+# Chapter 11: Testing
+
+## Overview
+
+Testing is built into the Go toolchain. This chapter covers `_test.go` files, `testing.T`/`B`, table-driven tests, coverage, benchmarks, example functions, and strategies for testing exported APIs versus internal details.
+
+In Go culture, tests are ordinary code that must stay readable.
+
+## What You Should Learn
+
+- How `go test` discovers and runs tests
+- How to structure table-driven tests for clarity and coverage
+- When to use black-box tests (`package foo_test`) vs white-box (`package foo`)
+- How benchmarks and examples serve as living documentation
+- How to keep tests deterministic and fast
+
+## Key Concepts
+
+### The testing package
+
+Functions named `TestXxx(t *testing.T)` run as tests. Use `t.Fatal`/`t.Errorf` for failures, `t.Helper` for helpers, and `t.Run` for subtests. Parallel tests use `t.Parallel` carefully with isolation.
+
+### Table-driven tests
+
+Slices of structs with inputs and expected outputs scale better than copy-pasted test functions. Subtests give clear failure names.
+
+### Coverage and benchmarks
+
+`go test -cover` reports coverage. `BenchmarkXxx(b *testing.B)` measures performance; reset timers when setup is expensive. Optimize from benchmarks, not guesses.
+
+### Examples
+
+`ExampleXxx` functions appear in docs and are tested if they include an `// Output:` comment. They document intent with executable proof.
+
+### Test organization
+
+Black-box tests import the package and validate the contract. White-box tests live in the same package to access unexported details. Prefer testing public behavior; use white-box sparingly for complex internals.
+
+## Important Lessons
+
+- Make tests readable — they are maintained as long as production code
+- Prefer table-driven cases for combinatorial inputs
+- Fail with actionable messages (inputs + got/want)
+- Keep unit tests off the network by default; use fakes and interfaces
+- Run race detector on concurrent code tests
+
+## Practical Examples
+
+```go title="golang"
+package mathutil_test
+
+import (
+	"testing"
+
+	"example.com/mathutil"
+)
+
+func TestAbs(t *testing.T) {
+	tests := []struct {
+		name string
+		in   int
+		want int
+	}{
+		{name: "positive", in: 5, want: 5},
+		{name: "negative", in: -3, want: 3},
+		{name: "zero", in: 0, want: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := mathutil.Abs(tt.in)
+			if got != tt.want {
+				t.Fatalf("Abs(%d)=%d, want %d", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+```
+
+```go title="golang"
+package mathutil
+
+func BenchmarkAbs(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		Abs(-1)
+	}
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** One giant test function; brittle sleeps for concurrency; snapshotting unexported fields that churn; ignoring flaky tests.
+
+**Good:** Table-driven subtests; deterministic fakes; assert public behavior; quarantine or fix flakes immediately.
+
+## Real World Usage
+
+- API handler tests with `net/http/httptest` and `httptest.ResponseRecorder`
+- Repository tests with interfaces and fakes
+- Regression tables for parsers and validators
+- Benchmarks for hot serialization paths
+
+## Common Mistakes
+
+- Using `time.Sleep` instead of synchronization
+- Sharing mutable global state across tests
+- Over-mocking until tests assert nothing real
+- Chasing 100% coverage with low-value tests
+- Forgetting `-race` for concurrent packages
+
+## Interview Questions
+
+1. What is a table-driven test, and why use it?
+2. Black-box vs white-box testing in Go — trade-offs?
+3. How do Example tests work with `// Output:`?
+4. How do you test concurrent code for races?
+
+## Practical Exercises
+
+1. Convert three repetitive tests into one table-driven suite with subtests.
+2. Add a benchmark for a function you suspect is hot; record before/after a change.
+3. Write an `Example` for a public function and verify it appears in `go doc`.
+
+## Developer Notes
+
+- `t.Helper()` improves failure line reporting for assertion helpers.
+- Prefer golden files carefully — keep them reviewed and regenerable.
+- Integration tests belong behind build tags or separate packages so unit tests stay fast.
+
+## Summary
+
+Chapter 11 makes testing a first-class Go skill: table-driven clarity, toolchain integration, benchmarks, and examples. Treat tests as production-grade code.

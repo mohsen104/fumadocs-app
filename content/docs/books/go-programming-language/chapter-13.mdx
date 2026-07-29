@@ -1,0 +1,132 @@
+---
+title: "Chapter 13: Low-Level Programming"
+description: "unsafe pointers, memory layout, and cgo — stepping outside Go’s type system when interoperability or extreme control demands it."
+---
+
+# Chapter 13: Low-Level Programming
+
+## Overview
+
+The final chapter covers tools that deliberately escape Go’s safety guarantees: the `unsafe` package and `cgo` for C interoperability. These are sharp tools for systems work, performance edge cases, and bindings — not everyday application code.
+
+If you need this chapter often in app code, revisit your design.
+
+## What You Should Learn
+
+- What `unsafe.Pointer` allows and which conversions are valid
+- How Go’s memory model and GC interact with unsafe code
+- When size/alignment assumptions break across architectures
+- How cgo calls C libraries and what costs that introduces
+- Why unsafe/cgo code needs extra review, tests, and containment
+
+## Key Concepts
+
+### The unsafe package
+
+`unsafe.Pointer` can convert between pointer types and `uintptr` with strict rules. Misuse causes memory corruption invisible to the type system. Valid patterns are documented — treat anything else as undefined behavior.
+
+### Memory layout
+
+Structs have alignment and padding. `unsafe.Sizeof`, `Alignof`, and `Offsetof` reveal layout. Do not assume C layout matches Go layout without `cgo` and explicit checks.
+
+### uintptr pitfalls
+
+Converting a pointer to `uintptr` and back is only safe in specific patterns. The GC does not track `uintptr` as a pointer — holding only a `uintptr` can lead to dangling references.
+
+### cgo
+
+cgo lets Go call C (and expose Go to C) with special comment directives. Costs include call overhead, complexity in builds, and harder cross-compilation. Prefer pure Go alternatives when available.
+
+### Containment strategy
+
+Isolate unsafe/cgo in small packages with clear APIs, thorough tests (including race and ASAN where applicable), and comments citing the exact invariants relied upon.
+
+## Important Lessons
+
+- Default to safe Go; unsafe is an exception with justification
+- Keep unsafe blocks minimal and well-commented
+- Never store pointers only as `uintptr` across GC-safe points casually
+- Treat cgo as a boundary: marshal data carefully, manage lifetimes
+- Document architecture assumptions (word size, endianness, alignment)
+
+## Practical Examples
+
+```go title="golang"
+package lowlevel
+
+import (
+	"fmt"
+	"unsafe"
+)
+
+type header struct {
+	A uint16
+	B uint32
+}
+
+func layout() {
+	var h header
+	fmt.Println(unsafe.Sizeof(h))
+	fmt.Println(unsafe.Alignof(h.B))
+	fmt.Println(unsafe.Offsetof(h.B))
+}
+```
+
+```go title="golang"
+// Illustrative cgo boundary — keep real C deps isolated.
+package crcbound
+
+/*
+#include <stdint.h>
+uint32_t add(uint32_t a, uint32_t b) { return a + b; }
+*/
+import "C"
+
+func Add(a, b uint32) uint32 {
+	return uint32(C.add(C.uint32_t(a), C.uint32_t(b)))
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Sprinkle `unsafe` through business logic for micro-optimizations; copy C structs by guesswork; ignore pointer lifetime across cgo calls.
+
+**Good:** Profile first; encapsulate unsafe in one package; use cgo only when a C library is the pragmatic interface; verify with tests on all target architectures.
+
+## Real World Usage
+
+- High-performance serialization and zero-copy networking buffers
+- OS/syscall wrappers and specialized crypto bindings
+- Interfacing with existing C/C++ libraries in enterprise environments
+- Debugging tools that inspect memory layouts
+
+## Common Mistakes
+
+- Breaking the unsafe pointer rules and shipping “works on my machine” UB
+- Assuming struct packing matches C without explicit control
+- Holding Go pointers in C without obeying cgo pointer passing rules
+- Using cgo in tiny functions on hot paths without measuring overhead
+- Skipping CI on the architectures you deploy
+
+## Interview Questions
+
+1. Why can converting `uintptr` back to a pointer be unsafe?
+2. When is cgo justified versus rewriting in Go?
+3. What do `Sizeof`/`Alignof`/`Offsetof` tell you?
+4. How would you isolate unsafe code in a large codebase?
+
+## Practical Exercises
+
+1. Print layout metrics for a struct and explain any padding.
+2. Wrap a tiny C function via cgo and call it from a test (if your environment supports cgo).
+3. Find a pure-Go alternative to a cgo dependency in an open-source project and compare trade-offs.
+
+## Developer Notes
+
+- Build tags and `CGO_ENABLED=0` matter for portable deployments (containers, scratch images).
+- Reviewers should treat unsafe/cgo diffs as high risk — require rationale in the PR.
+- The book’s final message is restraint: Go’s safety is a feature; leave it only with eyes open.
+
+## Summary
+
+Chapter 13 covers escaping Go’s type system via `unsafe` and bridging to C via cgo. Use these tools rarely, isolate them thoroughly, and prefer safe idioms whenever they meet the need.

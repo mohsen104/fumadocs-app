@@ -1,0 +1,123 @@
+---
+title: "Chapter 1: What Is JavaScript?"
+description: "What JavaScript really is — ECMAScript, multi-paradigm design, backward compatibility, compilation, and strict mode."
+---
+
+# Chapter 1: What Is JavaScript?
+
+## Overview
+
+This chapter defines the language before surveying features. JavaScript is the common name for implementations of **ECMAScript**. It is multi-paradigm, obsessively backward-compatible, compiled before execution in practice, and shaped by `strict` mode. Knowing what JS *is* prevents years of fighting myths about what it “should” be.
+
+## What You Should Learn
+
+- The relationship between JavaScript, ECMAScript, and engines (V8, SpiderMonkey, JavaScriptCore)
+- Why JS supports procedural, object-oriented, and functional styles without being “pure” any of them
+- How backward compatibility constrains language evolution
+- That JS is compiled (parsed/compiled) before execution — not purely line-by-line interpreted
+- What `"use strict"` changes and why it matters
+
+## Key Concepts
+
+### About the name
+
+“JavaScript” is the brand developers use. The standard is **ECMAScript** (TC39). Engines implement the spec; browsers and Node expose host APIs (`DOM`, `fetch`, `fs`) on top. Confusing language features with host APIs is a common source of muddled debugging.
+
+### Many faces (multi-paradigm)
+
+JS lets you write:
+
+- Imperative procedures
+- Prototype/class-oriented objects
+- Functional patterns (first-class functions, closures, map/filter)
+
+That flexibility is power and rope. Senior engineers choose a style *intentionally* for the problem, instead of mixing paradigms accidentally.
+
+### Backwards and forwards
+
+Old code must keep working. New syntax (optional chaining, private fields, top-level await) appears carefully. Transpilers and polyfills exist because compatibility is sacred — and because “evergreen” is not universal.
+
+### Compiled, then run
+
+Engines parse and compile to bytecode / optimized machine code. Scope decisions, syntax errors, and many early failures happen in that compile phase. Thinking “interpreted means no structure” leads to wrong models of hoisting, TDZ, and closures.
+
+### Strictly speaking
+
+Strict mode (`"use strict"` or ES modules by default) forbids sloppy patterns: accidental globals, `with`, silent failures on `this` in bare functions, and more. Prefer always-on strict (modules) so the language’s safer rules are the default.
+
+## Important Lessons
+
+- Learn the language separate from the browser/Node host
+- Multi-paradigm ≠ “anything goes”
+- Backward compatibility explains many “weird” historical corners
+- Compilation explains early errors and scope resolution
+- Strict mode is professional baseline, not optional pedantry
+
+## Practical Examples
+
+```ts title="typescript"
+// ES modules are strict by default — no accidental globals.
+export function parseUserId(raw: string): number {
+  const id = Number.parseInt(raw, 10);
+  if (Number.isNaN(id)) {
+    throw new Error(`Invalid user id: ${raw}`);
+  }
+  return id;
+}
+
+// Host API (fetch) is not "JavaScript the language" —
+// but your error handling around it is.
+export async function loadUser(id: number) {
+  const res = await fetch(`/api/users/${id}`);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.json() as Promise<{ id: number; name: string }>;
+}
+```
+
+Keep language rules and platform APIs mentally separated; debug each on its own terms.
+
+## Bad vs Good Approach
+
+**Bad:** “JavaScript is a toy language / only for UI glue” — then ship complex apps without learning scope, types, or async semantics.
+
+**Good:** Treat JS as a real language with a real spec. Learn mechanisms deeply, then use frameworks as libraries on top of that foundation.
+
+## Real World Usage
+
+- Explaining to stakeholders why old browsers constrain feature rollout
+- Choosing ESM over legacy scripts for strict-by-default modules
+- Distinguishing “React bug” from “JS binding / closure bug” in incident reviews
+- Evaluating TC39 proposals with an eye on compatibility cost
+
+## Common Mistakes
+
+- Equating “JavaScript” only with browser DOM APIs
+- Believing JS is purely interpreted and therefore unstructured
+- Shipping sloppy-mode scripts that create accidental globals
+- Learning frameworks first and the language never
+- Expecting breaking changes that TC39 will not ship
+
+## Interview Questions
+
+1. What is the difference between JavaScript and ECMAScript?
+2. Why does backward compatibility matter so much in JS evolution?
+3. Is JavaScript interpreted or compiled? Explain the practical answer.
+4. What does strict mode change that affects day-to-day coding?
+
+## Practical Exercises
+
+1. Open a small app and list three language features vs three host APIs you use.
+2. Convert a classic script to an ES module and note what `"use strict"` previously had to provide.
+3. Read the MDN page for one TC39 feature you use (e.g. optional chaining) and note browser baseline support.
+
+## Developer Notes
+
+- When something “works in Chrome but not in Node,” ask: language feature or host API?
+- Don’t fight the language’s multi-paradigm nature — constrain it with team conventions.
+- Spec reading is a senior skill; start with MDN + short explainer articles, then deepen.
+
+## Summary
+
+Chapter 1 defines JavaScript as a standardized, multi-paradigm, compatibility-obsessed language that is compiled before run and safer under strict rules. With that definition, the rest of the series can teach *how* JS works instead of arguing about what it “should” be.

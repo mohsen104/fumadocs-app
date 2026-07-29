@@ -1,0 +1,146 @@
+---
+title: "Chapter 9: Pragmatic Projects"
+description: "Pragmatic teams, avoiding cargo-cult methods, starter kits, delighting users, and pride in craft — delivering projects that work in the real world."
+---
+
+# Chapter 9: Pragmatic Projects
+
+## Overview
+
+Individual craft scales through teams and delivery systems. This final chapter covers pragmatic teams, rejecting empty methodology fashion, maintaining a pragmatic starter kit (automation, testing, documentation, monitoring), delighting users beyond bare requirements, and taking pride in work without ego poisoning collaboration.
+
+Projects succeed when teams share standards, feedback, and accountability — not when they adopt the loudest process brand.
+
+## What You Should Learn
+
+- What makes a team pragmatic instead of merely busy
+- Why copying another company’s process (“coconuts”) fails
+- Which foundational practices belong in every project’s starter kit
+- How to move from “meets spec” to “users care”
+- How pride and professionalism show up in daily delivery
+
+## Key Concepts
+
+### Pragmatic teams
+
+Teams communicate clearly, maintain quality collectively, automate drudgery, and refuse broken windows at the system level. Knowledge is shared; bus factors are reduced; “not my job” is replaced with ownership of outcomes.
+
+### Coconuts don’t cut it
+
+Cargo-culting ceremonies from a famous company without the underlying feedback and engineering discipline is like islanders building bamboo air-traffic control towers. Adopt principles and practices that fit your context; measure whether they improve delivery and quality.
+
+### Pragmatic starter kit
+
+Every serious project needs ruthless automation (build, test, deploy), versioned everything, intentional testing strategy, actionable logging/monitoring, and living documentation that matches reality. The kit exists to shorten feedback loops.
+
+### Delight your users
+
+Expectations are a baseline. Delight comes from anticipation: smoother paths, thoughtful defaults, performance where it hurts, honesty when things fail. Surprise users positively within ethical and sustainable bounds.
+
+### Pride and prejudice
+
+Sign your work metaphorically — care enough to stand behind it. Avoid the prejudice of “hero culture” that burns people out or shames learners. Pride in craft includes helping the team raise its floor.
+
+## Important Lessons
+
+- Team standards beat isolated brilliance
+- Process must earn its keep with feedback
+- Automate the path from commit to confidence
+- Users remember how the product feels, not only whether a checkbox passed
+- Professional pride is accountability plus generosity
+
+## Practical Examples
+
+```ts title="typescript"
+// Starter-kit thinking: make "done" include operable software
+type HealthStatus = "ok" | "degraded" | "down";
+
+type HealthReport = {
+  readonly status: HealthStatus;
+  readonly checks: {
+    readonly database: HealthStatus;
+    readonly cache: HealthStatus;
+    readonly payments: HealthStatus;
+  };
+  readonly version: string;
+};
+
+function aggregateHealth(report: Omit<HealthReport, "status">): HealthReport {
+  const values = Object.values(report.checks);
+  const status: HealthStatus = values.includes("down")
+    ? "down"
+    : values.includes("degraded")
+      ? "degraded"
+      : "ok";
+
+  return { ...report, status };
+}
+
+// Delight: fail with guidance, not a blank error
+type CheckoutError =
+  | { readonly code: "card_declined"; readonly userMessage: string; readonly retryable: true }
+  | { readonly code: "inventory_gone"; readonly userMessage: string; readonly retryable: false };
+
+function toCheckoutError(code: "card_declined" | "inventory_gone"): CheckoutError {
+  switch (code) {
+    case "card_declined":
+      return {
+        code,
+        retryable: true,
+        userMessage: "Your card was declined. Try another card or contact your bank.",
+      };
+    case "inventory_gone":
+      return {
+        code,
+        retryable: false,
+        userMessage: "Sorry — that item just sold out. We’ve saved it to your wishlist.",
+      };
+  }
+}
+```
+
+Operability and human-centered failures are project-level craft.
+
+## Bad vs Good Approach
+
+**Bad:** Import a scaled ceremony suite, skip CI because “we’re small,” ship features without monitoring, treat QA as a separate phase that absorbs all quality responsibility.
+
+**Good:** Agree on a thin starter kit, automate it early, demo to real users, watch production signals, improve process based on observed friction.
+
+## Real World Usage
+
+- Team working agreements and shared definition of done
+- CI pipelines that run on every PR with fast feedback
+- Runbooks and health endpoints as part of feature delivery
+- Product polish passes focused on empty states, errors, and latency
+
+## Common Mistakes
+
+- Process cosplay without delivery metrics
+- Heroes who never document or automate their magic
+- Documentation that lies because nobody maintains it
+- Meeting “requirements” while users struggle with obvious friction
+- Pride that becomes defensiveness in code review
+
+## Interview Questions
+
+1. What belongs in a pragmatic project starter kit, and why?
+2. How do you evaluate whether a process practice is cargo-culted?
+3. How can a team delight users without endless scope creep?
+4. What does professional pride look like on a pull request?
+
+## Practical Exercises
+
+1. Audit your project against a starter kit checklist (VCS, CI, tests, deploy, monitoring, docs). Fix the highest-leverage gap.
+2. Map one team ritual to the feedback it produces. If none, propose replacing or repairing it.
+3. Pick a user-facing error path; rewrite copy and recovery options to reduce confusion.
+
+## Developer Notes
+
+- Starter kits should be templates you evolve — not sacred monoliths.
+- Delight without sustainability is debt; measure support load.
+- The book ends where careers begin: care about the craft, the team, and the people who use what you build.
+
+## Summary
+
+Chapter 9 lifts pragmatism to the project scale: cohesive teams, context-fit methods, automated foundations, user delight, and earned pride. When individuals and teams practice these habits together, delivery becomes steadier — and the work becomes something you can stand behind.

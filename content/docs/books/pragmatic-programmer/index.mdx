@@ -1,0 +1,121 @@
+---
+title: "Introduction"
+description: "How to use this Pragmatic Programmer handbook — a practical craft guide for taking responsibility, writing adaptable software, and shipping with pride."
+---
+
+# Introduction
+
+## Overview
+
+This handbook turns *The Pragmatic Programmer* (20th Anniversary Edition) by Andrew Hunt and David Thomas into a working engineering guide. You will not collect slogans — you will build habits: ownership, deliberate learning, reversible design, and ruthless attention to feedback.
+
+Pragmatic programming is not a style guide. It is a professional stance: you own outcomes, you keep your tools sharp, and you design systems that can change without drama.
+
+## What You Should Learn
+
+- Why personal responsibility beats blame culture
+- How DRY, orthogonality, and reversibility compound into adaptable systems
+- How to treat tools, debugging, and testing as first-class craft
+- How teams turn individual pragmatism into reliable delivery
+- How to read the nine chapters as one connected practice
+
+## Key Concepts
+
+### You are not your code
+
+Critique the work, not the person. Defensiveness blocks learning. Professionals separate ego from implementation so feedback can improve the product.
+
+### Tip-driven craft
+
+The book is built from short, memorable tips. Treat each tip as a review heuristic you can apply in the next pull request — not as decoration for a résumé.
+
+### Feedback loops everywhere
+
+Tracer bullets, prototypes, tests, assertions, version control, and user demos all shrink the distance between action and truth. Pragmatists maximize cheap, early feedback.
+
+### Soft skills are technical skills
+
+Communication, estimation, and requirements work are not “management extras.” They decide whether your code solves the right problem.
+
+## Important Lessons
+
+- Care about your craft — mediocrity is a choice
+- Provide options, don’t make lame excuses
+- Invest continuously in your knowledge portfolio
+- Design for change; assume today’s decisions will be revisited
+- Make quality a habit, not a phase after “feature complete”
+
+## Practical Examples
+
+```ts title="typescript"
+// Fragile: one hardcoded assumption buried in business logic
+function calculateShipping(country: string, weightKg: number): number {
+  if (country === "US") return weightKg * 2.5;
+  if (country === "DE") return weightKg * 3.1;
+  return weightKg * 4.0; // "everywhere else" — until it isn't
+}
+
+type ShippingRate = {
+  readonly countryCode: string;
+  readonly pricePerKg: number;
+};
+
+// Adaptable: rates become configuration / data, not scattered conditionals
+function calculateShippingFromRates(
+  rates: readonly ShippingRate[],
+  countryCode: string,
+  weightKg: number,
+  fallbackPerKg: number,
+): number {
+  const rate = rates.find((r) => r.countryCode === countryCode);
+  return weightKg * (rate?.pricePerKg ?? fallbackPerKg);
+}
+```
+
+The second version is reversible: new countries are data changes, not code archaeology.
+
+## Bad vs Good Approach
+
+**Bad:** Memorize tip titles, then keep writing irreversible, untested, blame-heavy software.
+
+**Good:** Pick one tip per week (DRY, orthogonality, tracer bullets, contracts) and apply it deliberately in real work. Review PRs through that lens.
+
+## Real World Usage
+
+Use this handbook when you need to:
+
+- Raise the quality bar without rewriting everything
+- Mentor juniors with concrete principles instead of taste arguments
+- Rescue a project stuck in excuses, duplication, and late surprises
+- Design APIs and modules that survive changing requirements
+
+## Common Mistakes
+
+- Treating pragmatism as permission to skip engineering discipline
+- Cargo-culting DRY until abstractions hurt more than duplication
+- Confusing “good enough” with “ship garbage”
+- Ignoring communication while over-optimizing code structure
+- Reading once and never practicing the tips under deadline pressure
+
+## Interview Questions
+
+1. What does it mean to take responsibility as a pragmatic programmer?
+2. How do DRY and orthogonality differ, and why do both matter?
+3. When would you choose a tracer bullet over a prototype?
+4. How do you invest in a knowledge portfolio without burning out?
+
+## Practical Exercises
+
+1. List three recent production issues. Map each to a missed pragmatic tip (duplication, missing feedback, weak communication, etc.).
+2. Choose one tip from Chapter 2 and apply it in your next feature PR. Write a short note on what changed.
+3. Draft a personal learning plan for the next quarter (languages, domains, tools) — your knowledge portfolio.
+
+## Developer Notes
+
+- The 20th Anniversary Edition updates concurrency, security, and modern tooling — treat it as current craft advice, not nostalgia.
+- Prefer small reversible steps over grand plans that cannot ship.
+- Pride in craftsmanship is healthy; gatekeeping is not.
+
+## Summary
+
+This handbook is a map of *The Pragmatic Programmer* for modern TypeScript teams. Read the introduction and Chapter 1 for mindset, then work through approach, tools, paranoia, flexibility, concurrency, coding practice, project prep, and team delivery. Revisit chapters when a bug, redesign, or sticky requirement exposes a weak habit — pragmatism is practiced daily, not declared once.

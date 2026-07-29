@@ -1,0 +1,141 @@
+---
+title: "Chapter 11: Using Closures"
+description: "Closures in practice — preserving lexical access, lifecycle and GC, and why closures power real applications."
+---
+
+# Chapter 11: Using Closures
+
+## Overview
+
+A **closure** is when a function remembers and continues to access variables from an outer scope even after that outer function has finished running. This chapter moves from definition to practice: seeing closures, understanding their lifecycle with GC, and using them deliberately for encapsulation and async.
+
+## What You Should Learn
+
+- How to recognize closures in everyday code
+- That closures close over *bindings*, not copied snapshots (unless you create snapshots)
+- How closure lifetime interacts with garbage collection
+- Why closures are essential for callbacks, hooks, and factories
+- Common closure pitfalls (loops, stale state) and fixes
+
+## Key Concepts
+
+### See the closure
+
+If an inner function uses an outer variable, and that inner function escapes (returned, stored, passed as callback), you have a closure. Most JS apps are closure machines.
+
+### Lifecycle and GC
+
+Closed-over data stays alive while reachable through the function. Large objects accidentally captured by long-lived callbacks cause memory leaks. Keep closures tight; null out references when releasing long-lived listeners.
+
+### An alternative perspective
+
+Closure is not “a function with baggage.” It is deferred access to an authoritative binding — the same variable, updated over time. If you need a snapshot, copy the value into a const at the moment you care about.
+
+### Why closure?
+
+- Private state without classes
+- Partial configuration (factories)
+- Async continuations that need prior context
+- Module patterns and hooks
+
+## Important Lessons
+
+- Closure observes live bindings
+- Escaping functions keep outer variables alive
+- Narrow what you capture to avoid leaks and staleness bugs
+- Loop variable capture needs per-iteration bindings (`let`)
+- Prefer explicit snapshots when you need historical values
+
+## Practical Examples
+
+```ts title="typescript"
+// Live binding vs snapshot
+function createTracker() {
+  let lastEvent = "none";
+
+  return {
+    setEvent(event: string) {
+      lastEvent = event;
+    },
+    // closes over live binding
+    current: () => lastEvent,
+    // snapshot at call time
+    snapshot() {
+      const frozen = lastEvent;
+      return () => frozen;
+    },
+  };
+}
+
+// Classic loop fix: let creates per-iteration binding
+function scheduleLogs() {
+  for (let i = 0; i < 3; i++) {
+    setTimeout(() => {
+      console.log(i); // 0, 1, 2
+    }, 0);
+  }
+}
+
+// Practical factory used in apps
+export function createRateLimiter(maxPerWindow: number, windowMs: number) {
+  let count = 0;
+  let windowStart = Date.now();
+
+  return function allow(): boolean {
+    const now = Date.now();
+    if (now - windowStart >= windowMs) {
+      windowStart = now;
+      count = 0;
+    }
+    if (count >= maxPerWindow) return false;
+    count += 1;
+    return true;
+  };
+}
+```
+
+Factories + closed state are production workhorses.
+
+## Bad vs Good Approach
+
+**Bad:** Attach ad-hoc properties on functions (`fn.cache = ...`) or globals to “remember” state between calls.
+
+**Good:** Close over private bindings in a factory; return a minimal API; document lifecycle (when to dispose listeners).
+
+## Real World Usage
+
+- React `useEffect` callbacks closing over props/state (and dependency arrays)
+- Debounce/throttle helpers
+- Auth token refresh wrappers
+- Event listeners that need configuration from setup time
+
+## Common Mistakes
+
+- Expecting closure to freeze object graphs (mutating a closed-over object is visible)
+- Capturing huge props objects in long-lived listeners
+- `var` in loops causing shared binding surprises
+- Stale React state from missing dependencies (closure of an old render)
+- Forgetting to unsubscribe, leaking closed-over graphs
+
+## Interview Questions
+
+1. Define closure in one or two sentences.
+2. Does a closure capture values or bindings? Why does that matter?
+3. How can closures cause memory leaks?
+4. How does `let` in a `for` loop change closure behavior vs `var`?
+
+## Practical Exercises
+
+1. Build a `createStore(initial)` with `get`/`set`/`subscribe` using only closures.
+2. Reproduce the `var` loop bug, then fix it with `let` and with an IIFE snapshot.
+3. Profile a dangling event listener that closes over a large object; fix the dispose path.
+
+## Developer Notes
+
+- In React, “stale closure” means your effect/callback closed over an older binding — dependencies exist to re-establish the correct closure.
+- Closures make OOP optional for many encapsulation needs; classes remain valid when they fit the domain.
+- Next chapter scales closure into the module pattern.
+
+## Summary
+
+Chapter 11 makes closure practical: functions that remember outer bindings power factories, async, and encapsulation. Use them deliberately, keep captures tight, and respect lifecycle so memory and state stay correct.

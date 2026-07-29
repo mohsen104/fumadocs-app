@@ -1,0 +1,143 @@
+---
+title: "Chapter 6: Methods"
+description: "Method declarations, pointer vs value receivers, struct embedding, method values, and encapsulation in Go’s OOP-lite model."
+---
+
+# Chapter 6: Methods
+
+## Overview
+
+Go attaches methods to named types without classes. This chapter covers method declarations, pointer versus value receivers, composition via struct embedding, method values/expressions, and encapsulation through unexported fields.
+
+Object-oriented design in Go is composition-first.
+
+## What You Should Learn
+
+- How to declare methods on named types (not only structs)
+- When to use pointer receivers versus value receivers
+- How embedding promotes methods and fields
+- How method values and expressions work
+- How unexported fields encapsulate invariants inside a package
+
+## Key Concepts
+
+### Method declarations
+
+A method is a function with a receiver. The receiver type must be a named type (or pointer to one) defined in the same package. You can define methods on `type MyInt int`, not only on structs.
+
+### Pointer vs value receivers
+
+Pointer receivers (`*T`) can mutate the value and avoid copying large structs. Value receivers (`T`) operate on a copy. Consistency matters: if any method needs `*T`, usually all methods on that type should use `*T` so the method set stays predictable for interface satisfaction.
+
+### Struct embedding
+
+Embedding a type promotes its fields and methods to the outer type. This is composition, not inheritance — there is no subtype relationship. Name conflicts resolve to the outer field; the inner value remains accessible by type name.
+
+### Method values and expressions
+
+A method value binds a receiver (`p.Distance` as a function). A method expression takes the receiver as the first argument (`Point.Distance`). Both enable flexible callbacks without extra wrappers.
+
+### Encapsulation
+
+Go encapsulates at package boundaries. Unexported fields keep invariants private; exported methods provide controlled access. “Getters” are often just `Name()` without a `Get` prefix; setters exist only when needed.
+
+## Important Lessons
+
+- Choose receivers for semantics (mutation, identity) and keep them consistent
+- Prefer embedding for reuse of implementation, not for building deep hierarchies
+- Encapsulate invariants with unexported fields + exported methods
+- Large structs usually want pointer receivers
+- Method sets determine interface satisfaction (chapter 7)
+
+## Practical Examples
+
+```go title="golang"
+package geometry
+
+import "math"
+
+type Point struct{ X, Y float64 }
+
+func (p Point) Distance(q Point) float64 {
+	return math.Hypot(q.X-p.X, q.Y-p.Y)
+}
+
+type Path []Point
+
+func (path Path) Distance() float64 {
+	sum := 0.0
+	for i := range path {
+		if i > 0 {
+			sum += path[i-1].Distance(path[i])
+		}
+	}
+	return sum
+}
+
+type Counter struct{ n int }
+
+func (c *Counter) Inc() { c.n++ }
+func (c *Counter) Value() int { return c.n }
+```
+
+```go title="golang"
+package cache
+
+type Stats struct {
+	Hits int
+	Miss int
+}
+
+type Store struct {
+	Stats // embedding promotes Hits/Miss and any Stats methods
+	data  map[string]string
+}
+
+func New() *Store {
+	return &Store{data: make(map[string]string)}
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Mix pointer and value receivers randomly; embed types to fake inheritance trees; export mutable fields that break invariants.
+
+**Good:** Pick one receiver style per type; embed for pragmatic reuse; keep fields unexported when invariants matter.
+
+## Real World Usage
+
+- Domain types with behavior (`User.Normalize()`, `Money.Add()`)
+- Wrapping stdlib types with embedding (`http.Server` helpers, custom writers)
+- Packages that expose small APIs over hidden state
+- Callback wiring with method values
+
+## Common Mistakes
+
+- Calling pointer-needed methods on non-addressable values incorrectly
+- Expecting embedding to provide polymorphism like subclassing
+- Exporting fields that should only change through methods
+- Defining methods on types from another package (illegal)
+- Copying a mutex by using a value receiver on a struct that contains one
+
+## Interview Questions
+
+1. When should a method use a pointer receiver?
+2. Does embedding create an “is-a” relationship? Why or why not?
+3. How does encapsulation work without `private` fields at type level?
+4. What is the difference between a method value and a method expression?
+
+## Practical Exercises
+
+1. Implement a `BitVector` (or similar) with pointer-receiver mutators and a value-friendly `String()`.
+2. Embed `sync.Mutex` correctly in a struct and protect a map — ensure you never copy the struct.
+3. Convert an exported-field config type into an encapsulated type with constructors and accessors.
+
+## Developer Notes
+
+- If a struct contains a `sync.Mutex`, use pointer receivers and do not copy the struct.
+- Consistency of receiver type reduces interface surprises.
+- Embedding is easy to overuse — prefer clear field names when promotion obscures structure.
+
+## Summary
+
+Chapter 6 defines Go’s method system: receivers, embedding, and package-level encapsulation. You get OOP benefits through composition without class hierarchies.

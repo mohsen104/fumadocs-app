@@ -1,0 +1,122 @@
+---
+title: "Chapter 20: Object Values"
+description: "Object values in JavaScript — reference semantics, built-in object types, and how objects differ from primitives."
+---
+
+# Chapter 20: Object Values
+
+## Overview
+
+Objects (including arrays and functions) are **reference values**: variables hold references to mutable structures. This chapter covers object-value semantics, common built-ins, and the practical consequences for equality, copying, and APIs.
+
+## What You Should Learn
+
+- Reference semantics vs primitive value semantics
+- Why `===` on objects compares identity, not deep content
+- How arrays, functions, and plain objects fit the object category
+- Shallow vs deep copy trade-offs
+- How to design APIs that clarify ownership and mutation
+
+## Key Concepts
+
+### References
+
+Assigning/passing an object shares the same underlying value. Mutating through one binding is visible through another. This is the root of accidental shared-state bugs — and of efficient intentional sharing.
+
+### Equality
+
+`objA === objB` is true only for the same reference (or special cases like the same object re-wrapped). Deep equality requires explicit comparison (libraries or hand-rolled structural checks).
+
+### Object kinds
+
+Plain objects, arrays, dates, maps, sets, functions, regexes — all objects, with specialized behaviors. `typeof` is blunt (`typeof [] === "object"`). Use dedicated predicates.
+
+### Copying
+
+- Shallow: `{ ...obj }`, `Object.assign`, `arr.slice()`
+- Deep: `structuredClone` (with limitations), or domain-specific copy
+
+Know what your copy preserves (property descriptors? prototypes? functions?).
+
+## Important Lessons
+
+- Shared references are coupling — document mutation ownership
+- Prefer immutable update patterns for app state
+- Compare objects structurally only when that is the domain meaning
+- Don’t use `typeof` alone to classify objects
+- Choose shallow copies by default; deep copy when boundaries require isolation
+
+## Practical Examples
+
+```ts title="typescript"
+const original = { name: "Ada", tags: ["js"] };
+const alias = original;
+alias.name = "Grace";
+original.name; // "Grace" — same reference
+
+const shallow = { ...original };
+shallow.tags.push("ts");
+original.tags; // ["js", "ts"] — nested ref shared
+
+const isolated = structuredClone(original);
+
+function sameUser(
+  a: { id: string },
+  b: { id: string },
+): boolean {
+  return a.id === b.id; // domain equality, not reference equality
+}
+
+export function withTag<T extends { tags: readonly string[] }>(
+  entity: T,
+  tag: string,
+): T {
+  return { ...entity, tags: [...entity.tags, tag] };
+}
+```
+
+Make copying and equality match domain meaning, not object identity by accident.
+
+## Bad vs Good Approach
+
+**Bad:** Mutate a shared config object imported by twenty modules; wonder why tests flake by order.
+
+**Good:** Freeze or deeply isolate shared config; pass copies across trust boundaries; define equality by IDs or value objects.
+
+## Real World Usage
+
+- React state updates that must not mutate previous state
+- Caching keyed by identity vs by structural key
+- DTO mapping layers that clone before enrichment
+- `Map`/`Set` for identity-based collections of objects
+
+## Common Mistakes
+
+- Using `JSON.parse(JSON.stringify(obj))` as a universal deep clone (loses types, functions, dates quirks)
+- Assuming spread deep-copies
+- Comparing arrays with `===` expecting content equality
+- Mutating function parameters that callers still hold
+- Storing mutable objects in sets/maps and mutating identity fields used for lookup elsewhere
+
+## Interview Questions
+
+1. What does it mean that objects are reference values?
+2. Why is `[] === []` false?
+3. What is the difference between shallow and deep copy?
+4. When is referential equality the correct equality?
+
+## Practical Exercises
+
+1. Demonstrate shared mutation through two bindings; then fix with a shallow copy where appropriate.
+2. Implement `shallowEqual` for plain objects with one-level comparison.
+3. Replace a risky in-place sort on a prop array with a copied sort.
+
+## Developer Notes
+
+- Immer and similar libraries exist because shared mutable trees are hard — understanding references makes those tools less magical.
+- TypeScript `readonly` / `Readonly<>` help encode ownership intent.
+- Next chapter tackles coercion between values — including object-to-primitive paths.
+
+## Summary
+
+Chapter 20 centers object values on reference semantics: shared mutation, identity equality, careful copying, and explicit ownership. Treat objects as shared graphs unless you deliberately isolate them.

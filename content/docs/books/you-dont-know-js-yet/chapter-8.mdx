@@ -1,0 +1,116 @@
+---
+title: "Chapter 8: Around the Global Scope"
+description: "Global scope in browsers and Node — window/globalThis, why globals exist, and how to stay globally aware without abusing them."
+---
+
+# Chapter 8: Around the Global Scope
+
+## Overview
+
+Global scope is the outermost bucket. It is useful for true cross-cutting ambient state and disastrous as a dumping ground. This chapter covers where global scope lives in browsers and Node, `globalThis`, and how to stay aware of globals without designing around them.
+
+## What You Should Learn
+
+- Why global scope exists and what belongs there
+- Differences between browser globals (`window`), workers, and Node
+- How `globalThis` provides a standard handle
+- Why modules reduced accidental global pollution
+- How to detect and eliminate unnecessary globals
+
+## Key Concepts
+
+### Why global scope?
+
+Some things are ambient by nature: `undefined`, standard constructors, platform objects. Applications occasionally need intentional globals (feature flags bootstrapped by a host page, embed contracts). Most application state does **not** belong there.
+
+### Where is the global scope?
+
+- Browser classic scripts: `window` is the global object
+- Modules: top-level `let`/`const`/`class` do **not** become `window` properties
+- Node: historically `global`; modules similarly keep top-level bindings module-private
+- Web Workers: no `window`; use worker global scope / `globalThis`
+
+### Global `this`
+
+In non-module sloppy scripts, bare `this` at top level can refer to the global object. In modules and strict functions, top-level/`this` behavior differs. Prefer `globalThis` when you truly need the global object.
+
+### Globally aware
+
+Know what your environment exposes. Do not invent `window.myApp = ...` for convenience. Pass dependencies explicitly (DI, factory parameters, context) so tests and SSR stay sane.
+
+## Important Lessons
+
+- Globals are coupling — minimize them
+- ES modules protect you from accidental global bindings
+- Use `globalThis` for portable global object access
+- Browser `window` assumptions break in workers and SSR
+- Prefer explicit parameters over ambient reads
+
+## Practical Examples
+
+```ts title="typescript"
+// Portable access when you truly need the global object
+function getGlobalStore<T>(key: string): T | undefined {
+  const g = globalThis as typeof globalThis & Record<string, T | undefined>;
+  return g[key];
+}
+
+// Better: explicit dependency instead of a global
+type Clock = { now: () => number };
+
+export function createSession(clock: Clock) {
+  const startedAt = clock.now();
+  return {
+    ageMs: () => clock.now() - startedAt,
+  };
+}
+
+// Testable without touching globalDate hacks
+createSession({ now: () => 1_700_000_000_000 });
+```
+
+Explicit `clock` beats `Date.now()` sprinkled everywhere when you need determinism — and beats `window.appClock` entirely.
+
+## Bad vs Good Approach
+
+**Bad:** `window.config`, `window.user`, `window.store` as the application architecture.
+
+**Good:** Module exports, React context / DI containers, and a rare, documented ambient bootstrap only when the host page requires it.
+
+## Real World Usage
+
+- Embedding scripts that must discover a host-provided callback
+- Feature-flag bootstraps injected by edge config into `globalThis`
+- SSR-safe code that never assumes `window`
+- Polyfill libraries that intentionally extend the global object (carefully)
+
+## Common Mistakes
+
+- Assuming `window` exists in Node or during SSR
+- Expecting module-level `const x` to appear on `window`
+- Using globals to share state between tests (order-dependent flakes)
+- Reading `this` at the top level for global access instead of `globalThis`
+- Creating globals “just for debugging” and shipping them
+
+## Interview Questions
+
+1. Do top-level `let` bindings in ES modules become properties of `window`?
+2. What problem does `globalThis` solve?
+3. Why are globals problematic for testing and SSR?
+4. When is an intentional global justified?
+
+## Practical Exercises
+
+1. Search a codebase for `window.` and classify each use as necessary or replaceable.
+2. Refactor one global config read into an injected parameter.
+3. Write a utility using `globalThis` that works in browser and Node.
+
+## Developer Notes
+
+- In Next.js and similar, `window` checks (`typeof window !== "undefined"`) are environment guards — still prefer not to stash app state there.
+- Lint for restricted globals in application code; allowlist platform APIs only.
+- Global scope is the end of the chain — not a shared whiteboard.
+
+## Summary
+
+Chapter 8 situates the outermost scope: useful for ambient platform bindings, dangerous as an app bus. Prefer modules and injection; use `globalThis` only when the environment contract truly requires it.

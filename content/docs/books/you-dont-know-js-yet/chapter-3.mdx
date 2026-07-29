@@ -1,0 +1,131 @@
+---
+title: "Chapter 3: Digging to the Roots of JS"
+description: "The deep roots of JavaScript — iteration, closure, this-binding, and prototypes — and why asking “why?” matters."
+---
+
+# Chapter 3: Digging to the Roots of JS
+
+## Overview
+
+Chapter 3 introduces the mechanisms that sit under everyday syntax: **iteration**, **closure**, **`this`**, and **prototypes**. These are not advanced trivia — they are the roots. Asking *why* JS behaves as it does turns surprises into predictable rules.
+
+## What You Should Learn
+
+- How iteration protocols (`Iterable` / `Iterator`) power `for...of`, spread, and destructuring
+- What closure is at a first-principles level
+- That `this` is a call-site binding, not a lexical owner by default
+- How prototypes link objects for property lookup
+- Why “why?” is the habit that produces real JS fluency
+
+## Key Concepts
+
+### Iteration
+
+Objects can implement iteration. Arrays, strings, Maps, Sets, and many DOM collections are iterable. `for...of`, `...spread`, and array destructuring consume the iterator protocol. Custom iterables unlock clean APIs for paging, streams of domain events, and lazy sequences.
+
+### Closure
+
+A function closes over variables from its outer lexical scopes. Those bindings stay alive as long as the function can be called. Closure enables private state, factories, partial application, and most async callbacks. Misunderstood closure causes stale-state bugs; understood closure is an encapsulation superpower.
+
+### The `this` keyword
+
+`this` is bound primarily by *how a function is called* (or by `bind` / arrow lexical capture). Method calls, constructors, explicit `call`/`apply`/`bind`, and arrows each follow rules. Guessing `this` from where a function was written (for non-arrows) is the classic mistake.
+
+### Prototypes
+
+Almost every object links to another via `[[Prototype]]`. Property reads walk that chain. This is the foundation of JS “inheritance,” delegation, and much of what `class` syntax desugars to. Prototypes are linkage, not class copies.
+
+### Asking “why?”
+
+Syntax sugar (`class`, optional chaining, async/await) sits on roots. When something breaks, ask which root is involved: scope/closure, `this`, prototype lookup, or type coercion (later pillar).
+
+## Important Lessons
+
+- Iteration is a protocol — you can implement it
+- Closure preserves access to lexical bindings, not “snapshots of values” by default
+- `this` follows binding rules at the call site (except arrows)
+- Prototypes explain shared behavior without classical inheritance copies
+- Mechanism-first debugging beats stack-overflow roulette
+
+## Practical Examples
+
+```ts title="typescript"
+// Closure: private state without classes
+function createWallet(initialCents: number) {
+  let balance = initialCents;
+
+  return {
+    getBalance: () => balance,
+    deposit(amount: number) {
+      if (amount <= 0) throw new Error("amount must be positive");
+      balance += amount;
+      return balance;
+    },
+  };
+}
+
+// this: call-site binding
+const user = {
+  name: "Ada",
+  greet(this: { name: string }) {
+    return `Hello, ${this.name}`;
+  },
+};
+
+user.greet(); // "Hello, Ada"
+const greet = user.greet;
+// greet(); // loses receiver — this is undefined in strict/TS noImplicitThis
+
+// Prototype linkage (conceptual)
+type Animal = { eat: () => string };
+const animalProto: Animal = { eat: () => "nom" };
+const dog = Object.create(animalProto) as Animal & { bark: () => string };
+dog.bark = () => "woof";
+dog.eat(); // found on prototype chain
+```
+
+Roots show up immediately in factories, method extraction, and shared behavior.
+
+## Bad vs Good Approach
+
+**Bad:** Memorize framework fixes (“wrap it in `useCallback`”) without knowing whether the bug is closure staleness, `this` loss, or prototype confusion.
+
+**Good:** Classify the bug under a root mechanism, write a minimal reproduction, then apply the framework-level fix with understanding.
+
+## Real World Usage
+
+- Building lazy pagination helpers with custom iterables
+- Encapsulating tokens/caches inside closure factories
+- Fixing “Cannot read properties of undefined” after extracting a method
+- Sharing behavior via prototypes or `class` with eyes open about linkage
+
+## Common Mistakes
+
+- Believing closure freezes primitive values automatically (it closes over bindings)
+- Passing `obj.method` as a callback and losing `this`
+- Confusing `__proto__` / `prototype` / `[[Prototype]]` terminology
+- Using `for...in` when `for...of` was intended (or vice versa)
+- Treating roots as “advanced” and postponing them forever
+
+## Interview Questions
+
+1. What does it mean for a function to close over a variable?
+2. How is `this` determined for a regular function vs an arrow function?
+3. What happens when you read a property that does not exist on an object but exists on its prototype?
+4. What protocol enables `for...of` to work on a custom object?
+
+## Practical Exercises
+
+1. Implement a simple `range(start, end)` iterable and consume it with `for...of`.
+2. Write a counter factory with closure; prove outer code cannot touch the internal `count`.
+3. Extract a method into a variable and fix the broken `this` three ways (`bind`, wrapper, arrow property).
+
+## Developer Notes
+
+- React’s stale closure bugs are Chapter 3 material wearing a framework costume.
+- Prefer explaining prototypes as **delegation links**, not as Java-style inheritance.
+- Keep asking “why did the engine do that?” — that habit is the real curriculum.
+
+## Summary
+
+Chapter 3 digs to the roots: iteration protocols, closure, `this` binding, and prototype linkage. The rest of the series deepens these roots into durable engineering judgment.

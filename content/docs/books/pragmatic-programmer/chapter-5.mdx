@@ -1,0 +1,165 @@
+---
+title: "Chapter 5: Bend, or Break"
+description: "Decoupling, event-driven reality, transformational programming, inheritance costs, and configuration — building software that flexes under change."
+---
+
+# Chapter 5: Bend, or Break
+
+## Overview
+
+Systems that cannot bend will break under change. This chapter focuses on decoupling, handling real-world event streams, preferring transformations, avoiding inheritance taxes, and externalizing configuration so behavior can change without recompilation.
+
+Flexibility is not endless abstraction — it is isolating what varies and keeping data flowing through clear shapes.
+
+## What You Should Learn
+
+- How coupling sneaks in through globals, singletons, and train wrecks
+- Why real systems are evented and temporal
+- How transformational (pipe-and-filter) designs simplify reasoning
+- Why inheritance often costs more than it saves
+- How configuration keeps decisions reversible
+
+## Key Concepts
+
+### Decoupling
+
+Tell, don’t ask — minimize digging into other objects’ guts (`a.getB().getC().do()`). Prefer passing what a collaborator needs. Watch temporal coupling (hidden order requirements) and avoid “shy” code that still reaches across the world via globals.
+
+### Juggling the real world
+
+Reality is concurrent and event-driven: messages arrive, users click, time passes. Design with events, queues, and explicit state machines when workflows are reactive — not only request/response happy paths.
+
+### Transforming programming
+
+Think in inputs → outputs. Pipelines of small transforms are easier to test than tangled mutators. Immutable data flowing through functions reduces surprise.
+
+### Inheritance tax
+
+Classical inheritance couples subclasses to parent details. Prefer composition, interfaces, and delegation. Inherit for genuine “is-a” shared behavior — not for reuse convenience.
+
+### Configuration
+
+Don’t bury environment-specific decisions in code. Externalize what varies: feature flags, endpoints, limits, copy. Validate config at startup; fail fast on missing critical values.
+
+## Important Lessons
+
+- Reduce what each module needs to know about others
+- Model events and time explicitly when the domain demands it
+- Prefer composable transformations over deep mutable object graphs
+- Composition usually beats inheritance for flexibility
+- Make tunable decisions configuration, not redeploys
+
+## Practical Examples
+
+```ts title="typescript"
+type Order = {
+  getCustomer(): {
+    getProfile(): { getEmail(): string };
+  };
+};
+
+// Train wreck / ask-don’t-tell coupling
+function sendInvoiceBad(order: Order, mailer: { send(to: string, body: string): void }): void {
+  const email = order.getCustomer().getProfile().getEmail().trim();
+  mailer.send(email, "<invoice/>");
+}
+
+// Tell / pass what you need — narrower dependency surface
+function sendInvoice(input: {
+  readonly customerEmail: string;
+  readonly invoiceHtml: string;
+  readonly send: (to: string, body: string) => Promise<void>;
+}): Promise<void> {
+  return input.send(input.customerEmail, input.invoiceHtml);
+}
+
+// Transformational pipeline
+type RawClick = { readonly userId: string; readonly path: string; readonly at: string };
+type EnrichedClick = RawClick & { readonly day: string };
+type ClickCount = { readonly day: string; readonly path: string; readonly count: number };
+
+const enrich =
+  (toDay: (iso: string) => string) =>
+  (click: RawClick): EnrichedClick => ({
+    ...click,
+    day: toDay(click.at),
+  });
+
+function countByDayAndPath(clicks: readonly EnrichedClick[]): ClickCount[] {
+  const map = new Map<string, number>();
+  for (const click of clicks) {
+    const key = `${click.day}|${click.path}`;
+    map.set(key, (map.get(key) ?? 0) + 1);
+  }
+  return [...map.entries()].map(([key, count]) => {
+    const [day, path] = key.split("|");
+    return { day, path, count };
+  });
+}
+
+// Composition over inheritance
+type Logger = { info(message: string): void };
+
+type AuditedRepository<T> = {
+  save(entity: T): Promise<void>;
+};
+
+function withAudit<T>(
+  repo: AuditedRepository<T>,
+  logger: Logger,
+): AuditedRepository<T> {
+  return {
+    async save(entity: T): Promise<void> {
+      logger.info("saving entity");
+      await repo.save(entity);
+      logger.info("saved entity");
+    },
+  };
+}
+```
+
+Pipelines and composition bend; deep hierarchies and train wrecks snap.
+
+## Bad vs Good Approach
+
+**Bad:** God objects, subclass trees for every variation, hardcoded endpoints, mutable shared blobs mutated by everyone.
+
+**Good:** Narrow interfaces, event handlers with explicit state, pure transforms, composed behaviors, config validated on boot.
+
+## Real World Usage
+
+- Replacing inheritance hierarchies with strategy maps or composition in UI/state
+- Event-driven workflows (orders, payments, notifications) with queues
+- ETL/analytics pipelines as pure transformation stages
+- 12-factor style config via environment and secrets managers
+
+## Common Mistakes
+
+- Decoupling theater: interfaces everywhere with only one implementation and no benefit
+- Event-driven spaghetti without ownership of state transitions
+- Inheritance for code reuse when the “is-a” story is false
+- Config files that are actually untested code in disguise
+- Passing entire objects when a few fields would do (accidental coupling)
+
+## Interview Questions
+
+1. What is temporal coupling, and how do you detect it?
+2. When is inheritance justified versus composition?
+3. How does transformational programming improve testability?
+4. What configuration belongs outside the binary, and what should stay code?
+
+## Practical Exercises
+
+1. Refactor one “train wreck” call chain into a function that receives only the data it needs.
+2. Express a small workflow as a pipeline of pure functions with a single impure edge (I/O).
+3. Move one hardcoded environment decision into validated configuration and document defaults.
+
+## Developer Notes
+
+- Flexibility has a complexity cost — bend where change is frequent.
+- Prefer immutable messages between stages; mutate only at well-marked boundaries.
+- In TypeScript, discriminated unions often replace brittle subclass trees cleanly.
+
+## Summary
+
+Chapter 5 teaches software that yields instead of shattering: decouple knowledge, respect events and time, transform data in stages, tax inheritance carefully, and configure what varies. Bend on purpose so production change does not break you.

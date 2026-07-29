@@ -1,0 +1,112 @@
+---
+title: "Introduction"
+description: "How to use this You Don't Know JS Yet handbook — a practical engineering guide to JavaScript’s real mechanisms: scope, closures, objects, prototypes, types, and coercion."
+---
+
+# Introduction
+
+## Overview
+
+This handbook turns Kyle Simpson’s *You Don’t Know JS Yet* (2nd Edition) into a working engineering reference. You will not memorize trivia — you will build a durable mental model of how JavaScript actually behaves: lexical scope, closures, `this`, prototypes, classes, types, and coercion.
+
+JavaScript rewards depth. Frameworks change; the language’s three pillars do not: **scope & closure**, **prototypes**, and **types & coercion**. Master those, and every API, framework quirk, and interview question becomes easier to reason about.
+
+## What You Should Learn
+
+- Why “knowing JS” means understanding mechanisms, not only syntax
+- How the series books connect: Get Started → Scope & Closures → Objects & Classes → Types & Grammar
+- How to read JS like a senior engineer: compiler passes, binding rules, and value semantics
+- How to practice with production-shaped TypeScript examples
+- How this handbook complements day-to-day reviews and debugging
+
+## Key Concepts
+
+### A language with real rules
+
+JavaScript is not “weird magic.” It has a specification (ECMAScript), compilation before execution, and consistent (if subtle) rules for scope, binding, and coercion. Confusion usually means incomplete mental models — not randomness.
+
+### Three pillars
+
+1. **Scope & Closure** — where variables live, how nested scopes look up names, and how functions remember their birth environment.
+2. **Prototypes (and classes)** — how objects link, how `this` binds, and how class syntax sits on top of prototypes.
+3. **Types & Coercion** — what values really are, how they convert, and how to use coercion deliberately instead of fearing it.
+
+### How to read this handbook
+
+Chapters 1–4 (*Get Started*) set the map. Chapters 5–12 (*Scope & Closures*) go deep on the first pillar. Chapters 13–17 (*Objects & Classes*) cover objects, `class`, `this`, and delegation. Chapters 18–21 (*Types & Grammar*) cover values and coercion. Read in order once; then jump by need.
+
+## Important Lessons
+
+- Prefer understanding *why* over memorizing *what*
+- Lexical scope is decided at write/compile time — not by call site
+- Closure is a feature for encapsulation, modules, and async — not a bug
+- `this` is a binding rule, not “the object that owns the method” folklore alone
+- Types are real; coercion is a tool when you control the rules
+- Write with the grain of JS instead of fighting it with accidental patterns
+
+## Practical Examples
+
+```ts title="typescript"
+// One small program already touches scope, closure, and this-binding.
+function createCounter(label: string) {
+  let count = 0;
+
+  return {
+    label,
+    increment(this: { label: string; increment: () => number }) {
+      count += 1;
+      return count;
+    },
+  };
+}
+
+const counter = createCounter("cart");
+counter.increment(); // 1 — closed-over `count`, method-style `this`
+```
+
+Even tiny examples encode the pillars this series teaches.
+
+## Bad vs Good Approach
+
+**Bad:** Treat JavaScript as “whatever the framework docs say,” copy patterns you cannot explain, and avoid topics like coercion or prototypes because they feel scary.
+
+**Good:** Learn the language’s own mechanisms — scope, prototypes, types — and apply them consistently so framework code becomes transparent instead of mysterious.
+
+## Real World Usage
+
+- Debugging “undefined is not a function” and stale closure bugs in React effects
+- Designing module boundaries and private state without leaking internals
+- Choosing between class hierarchies and composition/delegation
+- Writing correct equality and coercion logic at API boundaries
+- Mentoring teammates past cargo-cult JS into mechanism-level fluency
+
+## Common Mistakes
+
+- Learning only framework APIs and calling that “knowing JavaScript”
+- Assuming block scope, hoisting, and TDZ are trivia instead of daily tools
+- Treating `this` and arrow functions as interchangeable style choices
+- Banning coercion entirely instead of learning safe, intentional patterns
+- Skipping Get Started and jumping into advanced chapters without the map
+
+## Interview Questions
+
+1. What are the three pillars of JavaScript as framed by YDKJS?
+2. How does lexical scope differ from dynamic scope?
+3. What problem does closure solve in real applications?
+4. Why does understanding coercion matter at API boundaries?
+
+## Practical Exercises
+
+1. Pick a bug from your recent work and classify it under scope, prototypes/`this`, or types/coercion.
+2. Sketch the scope nest for a React component with a `useEffect` that closes over props.
+3. Write a one-page learning plan covering one pillar per week for the next three weeks.
+
+## Developer Notes
+
+- This handbook uses TypeScript examples for clarity and production habits; the underlying JS mechanisms are the same.
+- Kyle’s books reward slow reading. Prefer one solid mental model over skimming ten tutorials.
+- When docs and runtime disagree, the language specification (and careful experiments) win.
+
+## Summary
+
+*You Don’t Know JS Yet* is not a put-down — it is an invitation. This handbook walks the published 2nd-edition path so you can reason about JavaScript with confidence: first the map, then scope and closures, then objects and classes, then types and coercion.

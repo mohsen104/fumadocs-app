@@ -1,0 +1,147 @@
+---
+title: "Chapter 5: Functions"
+description: "Function declarations, multiple returns, errors, closures, variadic parameters, defer, panic, and recover — Go’s control of behavior and failure."
+---
+
+# Chapter 5: Functions
+
+## Overview
+
+Functions are Go’s primary unit of behavior. This chapter covers signatures, multiple return values, error handling, function values and closures, variadic parameters, `defer`, and the panic/recover mechanism.
+
+Idiomatic Go makes the happy path obvious and failures explicit.
+
+## What You Should Learn
+
+- How multiple return values encode results and errors
+- Why errors are values — and how to wrap/inspect them
+- How closures capture variables (and the classic loop-variable pitfall)
+- How `defer` schedules cleanup and when arguments are evaluated
+- When panic/recover is appropriate versus ordinary errors
+
+## Key Concepts
+
+### Declarations and multiple returns
+
+Functions can return several values. The conventional pattern is `(T, error)` with a nil error on success. Named result parameters exist but should stay rare and clear.
+
+### Errors
+
+`error` is an interface. Check errors immediately. Prefer wrapping with context (`fmt.Errorf("...: %w", err)`) so callers can use `errors.Is` / `errors.As`. Do not discard errors with `_` unless the reason is documented and safe.
+
+### Function values and anonymous functions
+
+Functions are first-class. Closures capture surrounding variables by reference. Be careful in goroutine loops: capture the loop variable explicitly (modern Go fixed per-iteration variables in 1.22+, but clarity still helps).
+
+### Variadic functions
+
+`func f(args ...T)` accepts a slice of `T`. Pass a slice with `f(s...)`.
+
+### Defer
+
+`defer` schedules a call to run when the surrounding function returns. Arguments are evaluated immediately; the call is delayed. Defer is ideal for `Close`, `Unlock`, and symmetric cleanup. Deferred calls run in LIFO order.
+
+### Panic and recover
+
+Panic unwinds the stack for truly exceptional failures (programmer bugs, unrecoverable corruption). Libraries should usually return errors. `recover` only works inside deferred functions and should be used sparingly (e.g., isolating a plugin boundary).
+
+## Important Lessons
+
+- Return errors; do not panic for expected failure modes
+- Defer cleanup next to acquisition
+- Wrap errors with operation context at each layer
+- Keep functions small enough that control flow stays obvious
+- Closures are powerful — document captured mutable state
+
+## Practical Examples
+
+```go title="golang"
+package files
+
+import (
+	"fmt"
+	"io"
+	"os"
+)
+
+func CopyFile(dst, src string) (err error) {
+	in, err := os.Open(src)
+	if err != nil {
+		return fmt.Errorf("open src: %w", err)
+	}
+	defer in.Close()
+
+	out, err := os.Create(dst)
+	if err != nil {
+		return fmt.Errorf("create dst: %w", err)
+	}
+	defer func() {
+		closeErr := out.Close()
+		if err == nil {
+			err = closeErr
+		}
+	}()
+
+	if _, err = io.Copy(out, in); err != nil {
+		return fmt.Errorf("copy: %w", err)
+	}
+	return nil
+}
+```
+
+```go title="golang"
+package calc
+
+// Variadic sum — idiomatic for optional trailing lists.
+func Sum(vals ...int) int {
+	total := 0
+	for _, v := range vals {
+		total += v
+	}
+	return total
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Panic on invalid user input; ignore errors; put `Unlock` far from `Lock` without defer; use recover as a general exception system.
+
+**Good:** Validate and return errors; defer cleanup; reserve panic for bugs; recover only at well-defined isolation boundaries.
+
+## Real World Usage
+
+- Resource management for files, HTTP bodies, DB rows, and mutexes
+- Middleware-style function values in HTTP stacks
+- Variadic helpers for options and logging fields
+- Process-level recover in worker pools to isolate panics
+
+## Common Mistakes
+
+- Evaluating deferred cleanup wrong (`defer f.Close()` is good; misunderstanding deferred args is not)
+- Returning before checking `err` from a prior call
+- Using panic for normal control flow
+- Capturing loop variables incorrectly in older Go versions / unclear code
+- Swallowing errors with `_`
+
+## Interview Questions
+
+1. When are deferred function arguments evaluated?
+2. How do you wrap and later inspect errors with `%w`?
+3. Difference between returning an error and calling panic?
+4. How do variadic parameters interact with existing slices?
+
+## Practical Exercises
+
+1. Rewrite a function that manually closes resources to use `defer`, preserving close errors.
+2. Implement `errors.Is`-friendly sentinel errors for a small package API.
+3. Write a filter higher-order function that takes `func(T) bool` and a slice.
+
+## Developer Notes
+
+- Prefer early returns to deep nesting — Go style is “happy path left-aligned.”
+- Named returns help in defer that mutates `err`, but overuse hurts readability.
+- `panic(nil)` / recover edge cases exist; do not rely on clever panic values.
+
+## Summary
+
+Chapter 5 makes Go’s behavioral model concrete: explicit errors, deferred cleanup, first-class functions, and a narrow panic/recover escape hatch. Production quality starts with how functions fail and clean up.

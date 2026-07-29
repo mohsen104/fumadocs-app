@@ -1,0 +1,129 @@
+---
+title: "Chapter 21: Coercing Values"
+description: "Intentional coercion in JavaScript — conversions, equality, truthiness, and safe patterns at API boundaries."
+---
+
+# Chapter 21: Coercing Values
+
+## Overview
+
+**Coercion** is converting a value from one type to another. JavaScript coerces often — sometimes helpfully, sometimes dangerously. This chapter teaches intentional coercion: know the rules, prefer explicit conversions at boundaries, and stop fearing `==` by understanding it (even if you still mostly use `===`).
+
+## What You Should Learn
+
+- Explicit vs implicit coercion
+- How `ToString`, `ToNumber`, and `ToBoolean` show up in operators
+- Why `===` is the default and when `==` is intentionally useful
+- Truthy/falsy lists and corner cases
+- Production patterns for parsing and normalizing inputs
+
+## Key Concepts
+
+### Explicit coercion
+
+`String(x)`, `Number(x)`, `Boolean(x)`, `!!x`, `+x`, `` `${x}` `` — visible intent. Prefer these at I/O boundaries so readers see the conversion.
+
+### Implicit coercion
+
+Operators trigger hidden conversions: `+` (string concat vs addition), relational comparisons, conditionals, `==`. Implicit isn’t evil; *unexamined* implicit is.
+
+### Equality
+
+- `===` / `!==` — no coercion
+- `==` / `!=` — coerce then compare (with a defined algorithm)
+
+Common safe-ish idiom: `x == null` matches `null` or `undefined` only. Still, many style guides prefer `x === null || x === undefined` or `x == null` as a documented exception.
+
+### Truthiness
+
+Falsy: `""`, `0`, `-0`, `0n`, `null`, `undefined`, `NaN`, `false`. Everything else is truthy — including `"0"`, `[]`, `{}`. Never use truthiness to validate arrays/objects without care.
+
+### Object to primitive
+
+Objects convert via `Symbol.toPrimitive`, `valueOf`, `toString`. Knowing this explains date math and strange `+obj` results.
+
+## Important Lessons
+
+- Coercion is a tool — aim it deliberately
+- Parse at the edge; keep core logic typed/normalized
+- Prefer `===` in app code; learn `==` so you can read the ecosystem
+- Don’t use truthiness for “non-empty array” checks
+- Document the few allowed coercive idioms in team conventions
+
+## Practical Examples
+
+```ts title="typescript"
+// Explicit edge parsing
+export function parsePort(raw: string | undefined, fallback = 3000): number {
+  if (raw == null || raw.trim() === "") return fallback;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid port: ${raw}`);
+  }
+  return port;
+}
+
+export function isPresent(value: string | null | undefined): value is string {
+  return value != null && value.trim() !== "";
+}
+
+// Truthiness traps
+if ([] ) {
+  // empty array is truthy!
+}
+
+function hasItems<T>(items: T[] | null | undefined): items is T[] {
+  return Array.isArray(items) && items.length > 0;
+}
+
+// Prefer strict equality in domain logic
+function isAdmin(role: string): boolean {
+  return role === "admin";
+}
+```
+
+Edge coercion + core strictness is the production pattern.
+
+## Bad vs Good Approach
+
+**Bad:** Scattered `==`, `+value`, and truthy checks with no convention; bugs when `""` / `0` / `[]` appear.
+
+**Good:** One parsing layer with explicit `Number`/`String`/`Boolean` and guards; interior code uses strict equality and precise predicates (`hasItems`, `isPresent`).
+
+## Real World Usage
+
+- Query params, env vars, and form fields entering a typed domain
+- Feature flags coerced from strings (`"true"`)
+- Normalizing API JSON that mixes numbers and numeric strings
+- Reading legacy code that relies on `== null`
+
+## Common Mistakes
+
+- `if (array)` to check emptiness
+- `Number("") === 0` surprises in parsers
+- Using `~indexOf` style tricks instead of readable predicates
+- Allowing implicit `+` concat bugs (`"id-" + 1 + 2`)
+- Banning all coercion while still parsing inputs somehow — usually by accident
+
+## Interview Questions
+
+1. What is the difference between `==` and `===`?
+2. List the falsy values in JavaScript.
+3. Why is an empty array truthy?
+4. How would you safely parse an integer from user input?
+
+## Practical Exercises
+
+1. Implement `parseBooleanFlag(raw: string): boolean` accepting only `"true"`/`"false"` (case-insensitive); reject other strings.
+2. Find three implicit coercions in a codebase; rewrite them as explicit conversions or strict checks.
+3. Write tests for `parsePort` covering `undefined`, `""`, `"0"`, `"3000"`, and `"nope"`.
+
+## Developer Notes
+
+- TypeScript reduces accidental coercion inside the type-checked core — boundaries remain JS runtime truth.
+- Kyle argues for *understanding* coercion rather than superstition. Your team can still prefer `===` everywhere after that understanding.
+- This completes the YDKJS Yet handbook path across the published pillars.
+
+## Summary
+
+Chapter 21 reframes coercion as intentional engineering: convert explicitly at edges, keep core comparisons strict and precise, and use truthiness only when the falsy set matches your domain. With types, objects, and scope mastered, you finally know JS — yet keep learning.

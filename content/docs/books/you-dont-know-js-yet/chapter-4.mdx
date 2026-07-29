@@ -1,0 +1,145 @@
+---
+title: "Chapter 4: The Bigger Picture"
+description: "The three pillars of JavaScript — scope & closure, prototypes, and types & coercion — and how to learn with the grain of the language."
+---
+
+# Chapter 4: The Bigger Picture
+
+## Overview
+
+Chapter 4 zooms out. Everything hard in JavaScript clusters under three pillars: **scope & closure**, **prototypes**, and **types & coercion**. Learning “with the grain” of these pillars — in a sensible order — is how you stop collecting disconnected tips and start building mastery.
+
+## What You Should Learn
+
+- The three pillars and what each explains in real bugs and designs
+- Why scope/closure comes first in the series learning path
+- How prototypes (and classes) form the second pillar
+- How types and coercion form the third pillar
+- How to study JS so each chapter compounds instead of resetting
+
+## Key Concepts
+
+### Pillar 1: Scope and Closure
+
+Where can a variable be accessed? How do nested scopes look up names? How do functions remember outer bindings? This pillar powers modules, private state, callbacks, hooks, and almost every non-trivial function design.
+
+### Pillar 2: Prototypes
+
+How do objects share behavior? How does property lookup walk `[[Prototype]]`? How do `class`, `new`, and `this` relate to that linkage? This pillar powers OOP-style code, delegation, and much of the standard library’s object model.
+
+### Pillar 3: Types and Coercion
+
+What kinds of values exist? How do operators and APIs convert between them? When is coercion a bug, and when is it an elegant tool? This pillar powers correct comparisons, API boundaries, and avoiding `NaN`/`undefined` landmines.
+
+### With the grain
+
+Fighting JS usually means importing mental models from other languages wholesale. Working with the grain means:
+
+- Lexical scope instead of wishing for dynamic scope
+- Delegation/prototypes instead of forcing classical inheritance copies
+- Intentional coercion instead of cargo-cult `===` without understanding
+
+### In order
+
+Get Started maps the territory. *Scope & Closures* deepens pillar 1. *Objects & Classes* deepens pillar 2. *Types & Grammar* deepens pillar 3. Skipping ahead is possible — compounding is better.
+
+## Important Lessons
+
+- Mastery is pillars, not feature checklists
+- Most “JS is weird” stories map to one pillar misunderstanding
+- Study order matters: scope → objects/`this` → types
+- Conventions should align with language mechanisms
+- Frameworks sit on pillars; they do not replace them
+
+## Practical Examples
+
+```ts title="typescript"
+// Pillar 1 — scope & closure: encapsulate auth token refresh
+function createAuthClient(getToken: () => Promise<string>) {
+  let cached: string | null = null;
+
+  return {
+    async fetch(url: string, init?: RequestInit) {
+      cached ??= await getToken();
+      const res = await fetch(url, {
+        ...init,
+        headers: { ...init?.headers, Authorization: `Bearer ${cached}` },
+      });
+      if (res.status === 401) {
+        cached = await getToken();
+        return fetch(url, {
+          ...init,
+          headers: { ...init?.headers, Authorization: `Bearer ${cached}` },
+        });
+      }
+      return res;
+    },
+  };
+}
+
+// Pillar 2 — prototypes / this: shared behavior via linkage
+class Repository<T extends { id: string }> {
+  constructor(private readonly items = new Map<string, T>()) {}
+
+  get(id: string) {
+    return this.items.get(id);
+  }
+
+  save(entity: T) {
+    this.items.set(entity.id, entity);
+    return entity;
+  }
+}
+
+// Pillar 3 — types & coercion: explicit edge conversion
+function toPage(raw: string | null): number {
+  const n = Number(raw ?? "1");
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+}
+```
+
+Production code constantly weaves all three pillars.
+
+## Bad vs Good Approach
+
+**Bad:** Collect random tips (“never use `==`”, “always use arrows”, “never use `class`”) without a pillar model to judge trade-offs.
+
+**Good:** Keep the three-pillar map on the wall. For each decision, ask which pillar you are operating in and what mechanism you are relying on.
+
+## Real World Usage
+
+- Onboarding plans that teach pillars before framework deep-dives
+- Architecture reviews that separate module boundaries (scope) from domain modeling (objects) from I/O parsing (types)
+- Debugging playbooks organized by pillar
+- Interview rubrics that test mechanism understanding, not trivia
+
+## Common Mistakes
+
+- Treating the pillars as academic — then drowning in framework mysteries
+- Learning only classes and never prototypes (or the reverse)
+- Banning coercion without learning safe patterns for form/query parsing
+- Studying chapters out of order and feeling permanently “behind”
+- Confusing style preferences with language laws
+
+## Interview Questions
+
+1. Name the three pillars of JavaScript from YDKJS and give one real bug for each.
+2. Why does the series emphasize scope and closure before classes?
+3. What does it mean to write JavaScript “with the grain”?
+4. How do frameworks relate to these pillars?
+
+## Practical Exercises
+
+1. Take three recent bugs; tag each with a pillar and write a one-sentence root cause.
+2. Draw a learning path for a junior: which pillar week-by-week, with one exercise each.
+3. In a PR review, leave one comment that cites a mechanism (closure / `this` / coercion) instead of only style.
+
+## Developer Notes
+
+- When stuck, return to this chapter’s map before opening another tutorial.
+- TypeScript strengthens pillar 3 visibility but does not remove runtime coercion at boundaries.
+- Senior engineers explain pillars simply; juniors drown in exceptions — practice the simple map first.
+
+## Summary
+
+Chapter 4 frames JavaScript as three pillars: scope & closure, prototypes, and types & coercion. The remaining chapters deepen each pillar so you can design, debug, and teach with the grain of the language.

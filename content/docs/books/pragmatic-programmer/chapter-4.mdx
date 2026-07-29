@@ -1,0 +1,157 @@
+---
+title: "Chapter 4: Pragmatic Paranoia"
+description: "Design by contract, crash early, assertions, resource balance, and not outrunning your headlights — defensive craft for unreliable realities."
+---
+
+# Chapter 4: Pragmatic Paranoia
+
+## Overview
+
+Paranoia here is healthy distrust: your code, callers, and environment will violate assumptions. This chapter teaches contracts, failing fast, assertions, careful resource management, and pacing work to what you can verify.
+
+Trust is earned with checks — not with comments that say “should never happen.”
+
+## What You Should Learn
+
+- How Design by Contract clarifies obligations between modules
+- Why crashing early beats corrupt continuation
+- Where assertions belong (and where they don’t)
+- How to balance resources so leaks and double-frees disappear
+- Why you should not outrun your headlights — take small verified steps
+
+## Key Concepts
+
+### Design by Contract (DbC)
+
+Every function has preconditions (what callers must guarantee), postconditions (what the function guarantees), and invariants (what remains true). Contracts make blame assignable: violated precondition → caller bug; violated postcondition → callee bug.
+
+### Dead programs tell no lies
+
+When your program detects an impossible state, do not limp along inventing fake data. Fail loudly in a controlled way. Continuing after corruption amplifies damage.
+
+### Assertive programming
+
+Use assertions to document and enforce beliefs that must be true. Assertions are not for user-facing validation — they catch programming errors. In production, decide explicitly how assertion failures surface (crash, report, degrade).
+
+### How to balance resources
+
+Allocate/release in the same scope when possible. Prefer patterns that make cleanup inevitable (`try/finally`, `using`, RAII-like ownership, AbortControllers). Finite resources (handles, connections, locks) need matching lifetimes.
+
+### Don’t outrun your headlights
+
+Only take steps you can verify. Huge speculative rewrites exceed your feedback range. Move in increments you can test, review, and reverse.
+
+## Important Lessons
+
+- Make contracts explicit — in types, tests, and runtime checks
+- Prefer early, loud failure over silent wrongness
+- Assertions guard developer assumptions, not end-user input
+- Every acquire needs a release path — including error paths
+- Keep change size within what you can observe and validate
+
+## Practical Examples
+
+```ts title="typescript"
+type Money = {
+  readonly cents: number;
+  readonly currency: "USD" | "EUR";
+};
+
+class InsufficientFundsError extends Error {
+  constructor() {
+    super("Insufficient funds");
+    this.name = "InsufficientFundsError";
+  }
+}
+
+class Wallet {
+  #balanceCents: number;
+
+  constructor(initial: Money) {
+    // Precondition: non-negative opening balance
+    if (initial.cents < 0) {
+      throw new RangeError("Wallet opening balance must be >= 0");
+    }
+    this.#balanceCents = initial.cents;
+  }
+
+  get balanceCents(): number {
+    return this.#balanceCents;
+  }
+
+  withdraw(amount: Money): void {
+    // Preconditions (contract with caller)
+    if (amount.cents <= 0) {
+      throw new RangeError("Withdraw amount must be positive");
+    }
+
+    if (amount.cents > this.#balanceCents) {
+      throw new InsufficientFundsError();
+    }
+
+    this.#balanceCents -= amount.cents;
+
+    // Postcondition / invariant
+    console.assert(this.#balanceCents >= 0, "balance invariant broken");
+  }
+}
+
+// Resource balance: always release
+async function withDbConnection<T>(
+  open: () => Promise<{ query: (sql: string) => Promise<unknown>; close: () => Promise<void> }>,
+  run: (conn: { query: (sql: string) => Promise<unknown> }) => Promise<T>,
+): Promise<T> {
+  const conn = await open();
+  try {
+    return await run(conn);
+  } finally {
+    await conn.close();
+  }
+}
+```
+
+Contracts + cleanup turn paranoia into reliable systems.
+
+## Bad vs Good Approach
+
+**Bad:** Catch all exceptions, return `null`, log nothing useful, keep running with half-initialized state.
+
+**Good:** Validate at boundaries, assert internal invariants, fail fast on impossible states, release resources on every path.
+
+## Real World Usage
+
+- API boundary validation (Zod/schema) vs internal assertions
+- Circuit breakers and fail-fast health checks in services
+- `await using` / `Disposable` patterns for handles in modern TypeScript/Node
+- Incremental migrations instead of big-bang cutovers you cannot roll back
+
+## Common Mistakes
+
+- Using assertions for normal user error handling (wrong tool)
+- Swallowing exceptions to “keep the UI working”
+- Acquiring locks/connections without a documented release strategy
+- Giant PRs that exceed review and test headlights
+- Assuming types alone enforce all runtime contracts
+
+## Interview Questions
+
+1. What are preconditions, postconditions, and invariants?
+2. Why might a pragmatic programmer prefer a crash over returning a default?
+3. How do you balance resources in async TypeScript code?
+4. What does “don’t outrun your headlights” mean for delivery strategy?
+
+## Practical Exercises
+
+1. Pick a core domain function. Write its contract in comments/types and enforce preconditions at runtime.
+2. Find a `try/catch` that hides failures. Replace it with explicit error types or controlled failure.
+3. Audit one module for resource lifetimes (files, sockets, subscriptions). Ensure every path cleans up.
+
+## Developer Notes
+
+- Paranoia is proportional to blast radius: money, security, and data integrity deserve more checks.
+- Fail-fast needs good observability — a crash without telemetry is just an outage.
+- Types express many contracts; remaining ones need tests and runtime validation at edges.
+
+## Summary
+
+Chapter 4 teaches constructive paranoia: define contracts, fail before lying, assert the impossible, balance resources, and move only as far as feedback allows. Distrust keeps systems honest.

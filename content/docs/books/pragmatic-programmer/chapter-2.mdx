@@ -1,0 +1,153 @@
+---
+title: "Chapter 2: A Pragmatic Approach"
+description: "DRY, orthogonality, reversibility, tracer bullets, prototypes, domain languages, and estimation — how pragmatists design for change."
+---
+
+# Chapter 2: A Pragmatic Approach
+
+## Overview
+
+This chapter turns philosophy into design habits. You learn to reduce duplication, keep concepts independent, preserve reversibility, fire tracer bullets for early feedback, prototype to learn, speak the domain’s language, and estimate with honesty.
+
+Great approaches are not about predicting the future perfectly — they are about staying adaptable when the future refuses to cooperate.
+
+## What You Should Learn
+
+- What DRY really means (knowledge, not just code lines)
+- How orthogonality limits the blast radius of change
+- Why reversibility should shape architecture decisions
+- When to use tracer bullets vs prototypes
+- How domain languages and estimation support delivery
+
+## Key Concepts
+
+### The essence of good design — ETC
+
+Easy to Change. Prefer designs where likely changes are localized. If a change forces edits across the system, the design is fighting you.
+
+### DRY — Don’t Repeat Yourself
+
+Duplication of *knowledge* is the enemy: the same business rule in UI, API, and database; the same constant in five modules; duplicated documentation that drifts. Not every similar-looking code block is knowledge duplication — sometimes duplication is cheaper than a wrong abstraction.
+
+### Orthogonality
+
+Orthogonal components do not encode each other’s secrets. Change one without surprising the other. Non-orthogonal systems amplify bugs and fear.
+
+### Reversibility
+
+Decisions feel final when they are embedded everywhere. Keep options open: adapters behind interfaces, configuration over hardcoding, feature flags, replaceable vendors.
+
+### Tracer bullets
+
+End-to-end thin slices that work for real — not production-complete, but wired through the stack. They validate architecture and give users something to react to early.
+
+### Prototypes and Post-it notes
+
+Prototypes are disposable learning tools. Expect to throw them away. Confusing a prototype with a foundation is how temporary hacks become permanent platforms.
+
+### Domain languages
+
+Express rules close to the domain. Internal DSLs, well-named APIs, and clear models reduce translation errors between experts and code.
+
+### Estimating
+
+Learn to estimate by decomposing, comparing to past work, and stating assumptions. Prefer ranges and confidence to false precision. Iterate estimates as you learn.
+
+## Important Lessons
+
+- Design so change is local (ETC)
+- Eliminate duplicated knowledge; don’t fetishize identical syntax
+- Keep modules independent (orthogonal)
+- Never paint yourself into irreversible corners casually
+- Use tracer bullets for feedback; prototypes for learning
+- Speak the language of the domain
+- Estimates are communication tools, not prophecies
+
+## Practical Examples
+
+```ts title="typescript"
+// Knowledge duplicated in two places — DRY violation
+function isAdultFromUi(birthYear: number): boolean {
+  return new Date().getFullYear() - birthYear >= 18;
+}
+
+function isAdultFromApi(birthYear: number): boolean {
+  return new Date().getFullYear() - birthYear >= 21; // silently drifted
+}
+
+// Single source of domain knowledge
+const AGE_OF_MAJORITY = 18;
+
+function isAdult(birthYear: number, now = new Date()): boolean {
+  return now.getFullYear() - birthYear >= AGE_OF_MAJORITY;
+}
+
+// Orthogonality: payment provider behind a narrow port
+type ChargeResult = { readonly transactionId: string };
+
+type PaymentGateway = {
+  charge(input: {
+    readonly customerId: string;
+    readonly amountCents: number;
+    readonly currency: "USD" | "EUR";
+  }): Promise<ChargeResult>;
+};
+
+class OrderService {
+  constructor(private readonly payments: PaymentGateway) {}
+
+  async checkout(customerId: string, amountCents: number): Promise<ChargeResult> {
+    return this.payments.charge({
+      customerId,
+      amountCents,
+      currency: "USD",
+    });
+  }
+}
+```
+
+`OrderService` stays reversible: swap Stripe for another provider without rewriting checkout.
+
+## Bad vs Good Approach
+
+**Bad:** Copy a pricing rule into frontend and backend, hardcode the payment SDK everywhere, build the full UI before validating the API shape.
+
+**Good:** Centralize domain rules, hide vendors behind ports, ship a tracer bullet (auth → API → DB → one screen) before polishing.
+
+## Real World Usage
+
+- Extracting shared validation schemas (e.g. Zod) used by client and server
+- Introducing anti-corruption layers around legacy systems
+- Spike prototypes for unfamiliar vendors, then rewrite cleanly
+- Estimation workshops that decompose stories and surface unknowns early
+
+## Common Mistakes
+
+- Creating premature abstractions “for DRY” that encode the wrong sameness
+- Building tracer bullets that are actually incomplete prototypes with no discard plan
+- Treating every architecture choice as permanent
+- Single-point estimates with fake confidence
+- Domain models that mirror database tables instead of business language
+
+## Interview Questions
+
+1. How is DRY different from “don’t copy-paste code”?
+2. Give an example of a non-orthogonal design and how you’d fix it.
+3. Tracer bullet vs prototype — when do you choose each?
+4. How would you estimate a feature you’ve never built before?
+
+## Practical Exercises
+
+1. Find duplicated knowledge (not just duplicated lines) in your project. Consolidate one rule behind a single module or schema.
+2. Draw a dependency sketch of a feature. Mark non-orthogonal couplings and propose one seam (interface/adapter).
+3. Ship a tracer bullet for a small end-to-end path; list what you learned that a design doc would have missed.
+
+## Developer Notes
+
+- A wrong shared abstraction is more expensive than localized duplication.
+- Reversibility has a cost — apply it where change is likely or expensive.
+- When estimating, separate “unknown research” from “known construction.”
+
+## Summary
+
+Chapter 2 is the pragmatic design toolkit: keep knowledge DRY, keep modules orthogonal, keep decisions reversible, learn fast with tracers and prototypes, model the domain clearly, and estimate as honest communication. Approach is how philosophy survives contact with changing requirements.

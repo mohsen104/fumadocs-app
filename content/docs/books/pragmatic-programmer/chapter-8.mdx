@@ -1,0 +1,129 @@
+---
+title: "Chapter 8: Before the Project"
+description: "Requirements pitfalls, impossible puzzles, collaboration, and sustainable agility — preparing so the project can succeed before coding starts."
+---
+
+# Chapter 8: Before the Project
+
+## Overview
+
+Many projects fail before the first commit: fuzzy requirements, unsolved constraints treated as coding tasks, weak collaboration, and “agile” theater without feedback. This chapter covers digging for real needs, attacking impossible problems strategically, working together effectively, and staying agile without becoming fragile.
+
+Preparation is not heavyweight bureaucracy — it is reducing the chance you build the wrong thing carefully.
+
+## What You Should Learn
+
+- How to escape the requirements pit
+- Techniques for solving “impossible” puzzles by changing the constraints
+- What effective collaboration looks like for engineers
+- How to practice agile principles without cargo-cult rituals
+- How to know when you know enough to start — and when you don’t
+
+## Key Concepts
+
+### The requirements pit
+
+Users ask for solutions, not problems. Your job is to dig: goals, context, success metrics, edge cases, and what “done” means. Requirements grow; manage them with feedback, not a frozen novel nobody reads.
+
+### Solving impossible puzzles
+
+When stuck, question constraints. Many “musts” are assumptions. Enumerate freedoms. Walk away briefly. Look for analogies. Split the problem. The breakthrough is often a reframing, not a cleverer loop.
+
+### Working together
+
+Listen actively. Pair when knowledge transfer or hard design needs bandwidth. Share context early. Disagree on ideas without making it personal. Make work visible.
+
+### The agilists’ creed / Agile not fragile
+
+Respond to change with working software and real feedback loops. Rituals without learning are fragile theater. Keep iterations short enough to steer; keep engineering practices strong enough that change is safe.
+
+## Important Lessons
+
+- Dig for the problem behind the requested feature
+- Treat requirements as a living conversation with feedback
+- Challenge constraints when the problem seems impossible
+- Collaborate with intention — communication is delivery infrastructure
+- Agility requires technical excellence; stickies alone don’t move code safely
+
+## Practical Examples
+
+```ts title="typescript"
+// Stakeholder ask: "Add a PDF export button on every screen"
+// Digging reveals the real requirement: auditors need a monthly archive
+
+type AuditExportRequest = {
+  readonly accountId: string;
+  readonly period: { readonly start: string; readonly end: string };
+  readonly format: "pdf" | "csv";
+};
+
+type AuditExportJob = {
+  readonly id: string;
+  readonly status: "queued" | "running" | "ready" | "failed";
+  readonly downloadUrl?: string;
+};
+
+// Better product shape: intentional export job, not a button everywhere
+interface AuditExportService {
+  enqueue(request: AuditExportRequest): Promise<AuditExportJob>;
+  getJob(id: string): Promise<AuditExportJob>;
+}
+
+// Encoding "done" as acceptance-oriented types helps the team align
+type AcceptanceCheck =
+  | { readonly type: "export_completes_within_minutes"; readonly maxMinutes: number }
+  | { readonly type: "includes_fields"; readonly fields: readonly string[] }
+  | { readonly type: "retains_days"; readonly days: number };
+
+const monthlyAuditAcceptance: readonly AcceptanceCheck[] = [
+  { type: "export_completes_within_minutes", maxMinutes: 15 },
+  { type: "includes_fields", fields: ["transactionId", "amount", "timestamp"] },
+  { type: "retains_days", days: 365 },
+];
+```
+
+Reframing the ask prevents a year of wrong UI work.
+
+## Bad vs Good Approach
+
+**Bad:** Build exactly what was typed in the ticket; discover in UAT that the business problem was different; call the process “agile” because you have a daily standup.
+
+**Good:** Interview for goals and constraints; spike the riskiest unknown; agree on acceptance examples; iterate with demos; keep the backlog easy to change.
+
+## Real World Usage
+
+- Requirement workshops that produce examples and counterexamples
+- Constraint-questioning sessions when a deadline is “impossible”
+- Pairing on domain discovery with a product expert
+- Lightweight chartering: goals, non-goals, risks, and feedback cadence
+
+## Common Mistakes
+
+- Gathering requirements once, then disappearing for months
+- Treating every stakeholder sentence as a literal specification
+- Starting coding to avoid uncomfortable clarification conversations
+- Agile rituals without deployable increments or user feedback
+- Skipping engineering practices (tests, CI) that make change cheap
+
+## Interview Questions
+
+1. How do you uncover the real requirement behind a feature request?
+2. What do you do when a problem seems impossible under current constraints?
+3. How does collaboration differ from simply dividing tickets?
+4. What makes an agile process fragile?
+
+## Practical Exercises
+
+1. Take one upcoming ticket. Write the problem statement, success metrics, non-goals, and three concrete acceptance examples.
+2. Pick a stuck technical problem. List every constraint; mark which are facts vs assumptions; challenge one assumption with a spike.
+3. Observe a team ceremony this week. Note one feedback loop that is real and one that is theater — propose a fix for the theater.
+
+## Developer Notes
+
+- “I’ll clarify later” usually means “I’ll guess now.”
+- Impossible schedules often hide scope and quality negotiations that nobody wants to own — make trade-offs explicit.
+- The best preparation still ends with shipping a thin slice; learning completes requirements.
+
+## Summary
+
+Chapter 8 prepares the ground: dig for real needs, reframe impossible puzzles, collaborate deliberately, and practice agility that can actually steer. Before the project is where many wins — and losses — are decided.

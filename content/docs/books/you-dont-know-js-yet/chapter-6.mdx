@@ -1,0 +1,114 @@
+---
+title: "Chapter 6: Illustrating Lexical Scope"
+description: "Mental models for lexical scope — nested buckets, conversations among scopes, and how lookup walks outward."
+---
+
+# Chapter 6: Illustrating Lexical Scope
+
+## Overview
+
+This chapter builds intuition. Lexical scope is nested containers (buckets/bubbles): identifiers are declared in a bucket; lookup starts in the current bucket and walks outward. Metaphors matter because they make shadowing, nesting, and “friends talking across scopes” memorable under pressure.
+
+## What You Should Learn
+
+- How to visualize nested scopes as containers
+- How an engine (conceptually) retrieves a variable by walking out
+- What nested functions/blocks look like as scope conversations
+- Why inner scopes can access outer bindings, but not vice versa
+- How to use the mental model while reading unfamiliar code
+
+## Key Concepts
+
+### Marbles and buckets
+
+Declarations place “marbles” (bindings) into “buckets” (scopes). Referencing a name looks for the marble in the current bucket, then the parent bucket, and so on to the global bucket.
+
+### Nested scope
+
+Each function creates a new bucket. Blocks (`let`/`const`) create buckets too. Nesting is hierarchical, not flat. Two sibling functions do not see each other’s local marbles.
+
+### A conversation among friends
+
+Think of Engine, Compiler, and Scope as collaborators: Compiler declares bindings into Scope; Engine asks Scope to resolve lookups at runtime. The point of the metaphor: lookup is a formal process, not magic.
+
+### Continue the conversation
+
+When you read code, narrate: “Who declared this? Which bucket am I in? Do I walk out?” That narration catches shadowing and accidental outer writes early.
+
+## Important Lessons
+
+- Lookup walks out, never into sibling or child scopes
+- Inner can read outer; outer cannot read inner
+- Metaphors are tools for recall during debugging
+- Same name in an inner bucket shadows the outer marble
+- Drawing scopes beats guessing
+
+## Practical Examples
+
+```ts title="typescript"
+const theme = "dark"; // global/module bucket
+
+function renderButton(label: string) {
+  const theme = "light"; // shadows outer theme in this bucket
+
+  function paint() {
+    // lookup: paint → renderButton → finds "light"
+    return `${label} (${theme})`;
+  }
+
+  return paint();
+}
+
+renderButton("Save"); // "Save (light)"
+
+function sibling() {
+  // cannot see renderButton's theme marble
+  return theme; // "dark" from module scope
+}
+```
+
+Sibling scopes are separate buckets under the same parent — not tunnels into each other.
+
+## Bad vs Good Approach
+
+**Bad:** Rename variables chaotically when nested functions behave unexpectedly.
+
+**Good:** Draw the buckets, mark each declaration, and follow the lookup path for the surprising identifier.
+
+## Real World Usage
+
+- Reading deeply nested React components and hooks
+- Reviewing utility modules with helper functions inside factories
+- Teaching juniors with diagrams instead of jargon dumps
+- Spotting accidental shadowing of props/state names
+
+## Common Mistakes
+
+- Assuming a parent can access a child’s `let` somehow
+- Forgetting that a same-named inner binding hides the outer one
+- Treating module scope as “not a scope”
+- Over-nesting functions until the bucket diagram becomes unreadable — a design smell
+- Skipping the diagram because “it’s obvious” — until it isn’t
+
+## Interview Questions
+
+1. Can an outer function access a variable declared in an inner function? Why?
+2. What is shadowing in lexical scope?
+3. How does identifier lookup walk nested scopes?
+4. Why don’t sibling function scopes share locals?
+
+## Practical Exercises
+
+1. Convert a nested function example into a labeled scope diagram on paper.
+2. Introduce intentional shadowing, predict the output, then remove the shadow.
+3. Refactor a 4-level nest into flatter helpers; compare readability of scope diagrams.
+
+## Developer Notes
+
+- If the metaphor feels childish, keep it anyway — crisis debugging needs recall, not elegance.
+- ESLint `no-shadow` can make accidental shadowing visible in CI.
+- The next chapter formalizes the chain and edge cases (function names, arrows).
+
+## Summary
+
+Chapter 6 makes lexical scope visual: nested buckets, outward lookup, and no peeking into children or siblings. That picture is the working memory model for every later scope topic.

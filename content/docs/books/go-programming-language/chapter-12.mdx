@@ -1,0 +1,146 @@
+---
+title: "Chapter 12: Reflection"
+description: "The reflect package — inspecting types and values at runtime, when reflection helps, and why it should stay rare."
+---
+
+# Chapter 12: Reflection
+
+## Overview
+
+Reflection inspects and manipulates values through `reflect.Type` and `reflect.Value` when static types are insufficient — typically for encoding, ORMs-lite, and generic helpers that predate (or complement) generics.
+
+Powerful and brittle: reflection trades compile-time safety for flexibility.
+
+## What You Should Learn
+
+- How `reflect.Type` and `reflect.Value` represent Go values at runtime
+- How to walk structs, read tags, and set fields safely
+- Why reflection is slower and harder to reason about
+- When to prefer interfaces, codegen, or generics instead
+- How stdlib packages like `encoding/json` use reflection under the hood
+
+## Key Concepts
+
+### Type and Value
+
+`reflect.TypeOf(x)` yields dynamic type information. `reflect.ValueOf(x)` wraps the value. Kinds (`Struct`, `Slice`, `Ptr`, …) classify the underlying shape.
+
+### Settability
+
+Not every `Value` can be set. You generally need a pointer to the value you intend to mutate (`reflect.ValueOf(&x).Elem()`). Misunderstanding settability causes panics.
+
+### Struct tags
+
+Tags (`json:"name"`) are accessible via reflection. Custom tags power validators and serializers. Keep tag vocabularies documented and consistent.
+
+### Interface bridge
+
+`Value.Interface()` returns an `any`. Type assertions recover concrete types. Crossing into reflection and back should happen at clear boundaries.
+
+### Limits and costs
+
+Reflection bypasses much of the compiler’s help. APIs that accept `any` and reflect internally need excellent documentation and tests. Generics (added after the book) reduce some historical reflection use cases — still, encoders remain reflection-heavy.
+
+## Important Lessons
+
+- Prefer static typing; use reflection at framework boundaries
+- Validate kinds before assuming struct/slice/ptr
+- Treat settability and pointer depth carefully
+- Cache reflected type metadata when used on hot paths
+- Document reflective APIs aggressively — callers cannot infer rules from signatures alone
+
+## Practical Examples
+
+```go title="golang"
+package dump
+
+import (
+	"fmt"
+	"reflect"
+)
+
+func PrintExportedFields(x any) {
+	v := reflect.ValueOf(x)
+	if v.Kind() == reflect.Pointer {
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		fmt.Println("not a struct")
+		return
+	}
+	t := v.Type()
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if f.PkgPath != "" { // unexported
+			continue
+		}
+		fmt.Printf("%s=%v tag=%q\n", f.Name, v.Field(i).Interface(), f.Tag.Get("json"))
+	}
+}
+```
+
+```go title="golang"
+package set
+
+import (
+	"fmt"
+	"reflect"
+)
+
+func SetString(ptr any, s string) error {
+	v := reflect.ValueOf(ptr)
+	if v.Kind() != reflect.Pointer || v.IsNil() {
+		return fmt.Errorf("need non-nil pointer")
+	}
+	e := v.Elem()
+	if !e.CanSet() || e.Kind() != reflect.String {
+		return fmt.Errorf("cannot set string")
+	}
+	e.SetString(s)
+	return nil
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Build business logic on reflection for “flexibility”; ignore panics from wrong kinds; mutate values without settability checks.
+
+**Good:** Confine reflection to serialization/validation helpers; check kinds; return errors instead of panicking when input shape is wrong.
+
+## Real World Usage
+
+- JSON/XML encoders and decoders
+- Config loaders mapping env/flags into structs via tags
+- Test helpers that compare deep structures
+- Plugin-like registries that inspect method sets
+
+## Common Mistakes
+
+- Calling `Set` on non-settable values
+- Forgetting to `Elem()` through pointers
+- Reflecting in tight loops without caching `Type`
+- Exposing reflective APIs that should be typed generics
+- Relying on field order or unexported access incorrectly
+
+## Interview Questions
+
+1. What is settability in `reflect.Value`?
+2. How do struct tags surface in reflection?
+3. When should you avoid reflection even if it “works”?
+4. How does `encoding/json` relate to reflection?
+
+## Practical Exercises
+
+1. Write a function that prints all `json` tags on a struct type.
+2. Implement a tiny `DecodeMap(m map[string]any, dst any) error` that sets matching exported fields.
+3. Benchmark a reflective helper vs a typed version of the same operation.
+
+## Developer Notes
+
+- Panic messages from reflect are harsh — validate early and wrap errors.
+- Generics handle many “container” cases better today; keep reflection for truly dynamic shapes.
+- Security note: reflecting over untrusted type graphs needs DoS awareness (depth limits).
+
+## Summary
+
+Chapter 12 demystifies reflection: runtime type inspection for flexible frameworks, used sparingly. Prefer static designs; isolate reflective code behind well-tested boundaries.

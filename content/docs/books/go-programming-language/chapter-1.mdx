@@ -1,0 +1,139 @@
+---
+title: "Chapter 1: Tutorial"
+description: "A rapid tour of Go through real programs — CLI args, text processing, HTTP clients and servers, and concurrent fetching."
+---
+
+# Chapter 1: Tutorial
+
+## Overview
+
+Chapter 1 is a working tour, not a language reference. Through short programs — Hello World, command-line tools, duplicate-line finders, GIF animation, URL fetchers, concurrent fetch, and a tiny web server — you meet packages, functions, loops, maps, goroutines, and the standard library in context.
+
+The goal is fluency with the shape of Go programs before diving into formal rules.
+
+## What You Should Learn
+
+- How a Go program is organized: `package`, `import`, `func main`
+- How to read stdin/files, build maps, and process text idiomatically
+- How `net/http` clients and servers feel in everyday Go
+- How a first concurrent program uses goroutines and channels
+- Why the tutorial style teaches by doing, not by listing keywords
+
+## Key Concepts
+
+### Packages and main
+
+Every file belongs to a package. Executable programs live in `package main` with `func main`. Imports are explicit; unused imports are compile errors — Go wants clean dependencies.
+
+### Command-line and I/O
+
+`os.Args`, `bufio.Scanner`, and `fmt` cover the basics of CLI tools. Go makes streaming line-oriented processing natural without ceremony.
+
+### Maps for counting and grouping
+
+The duplicate-lines examples introduce maps as the default associative structure: create with `make`, index, and range over keys.
+
+### First concurrency
+
+Fetching URLs concurrently shows goroutines (`go f()`) and channels for results. You do not need the full concurrency model yet — you need the intuition that concurrency is ordinary in Go.
+
+### A minimal web server
+
+`http.HandleFunc` and `ListenAndServe` demonstrate how little code a useful network service needs — and how errors terminate via `log.Fatal` at process boundaries.
+
+## Important Lessons
+
+- Prefer small, complete programs over isolated snippets when learning
+- Check errors at every I/O and network boundary
+- Use the stdlib first: `fmt`, `os`, `bufio`, `net/http`, `time`
+- Concurrency appears early because it is central to Go’s value
+- Compilation catches unused imports and many typos — lean on it
+
+## Practical Examples
+
+```go title="golang"
+package main
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"time"
+)
+
+// Concurrent fetch: each URL gets a goroutine; results return on a channel.
+func main() {
+	start := time.Now()
+	ch := make(chan string)
+	for _, url := range os.Args[1:] {
+		go fetch(url, ch)
+	}
+	for range os.Args[1:] {
+		fmt.Println(<-ch)
+	}
+	fmt.Printf("%.2fs elapsed\n", time.Since(start).Seconds())
+}
+
+func fetch(url string, ch chan<- string) {
+	start := time.Now()
+	resp, err := http.Get(url)
+	if err != nil {
+		ch <- fmt.Sprint(err)
+		return
+	}
+	nbytes, err := io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	if err != nil {
+		ch <- fmt.Sprintf("while reading %s: %v", url, err)
+		return
+	}
+	ch <- fmt.Sprintf("%.2fs  %7d  %s", time.Since(start).Seconds(), nbytes, url)
+}
+```
+
+The pattern — start workers, collect results — reappears throughout concurrent Go.
+
+## Bad vs Good Approach
+
+**Bad:** Skip the tutorial programs and jump to frameworks, copying patterns you cannot explain.
+
+**Good:** Type the examples, break them, fix the compile errors, and change one behavior at a time until the control flow is obvious.
+
+## Real World Usage
+
+- Writing internal CLIs for ops and data cleanup
+- Building health-check and smoke-test HTTP clients
+- Scaffolding a first microservice handler before adding frameworks
+- Teaching new hires the “Go shape” of programs in one afternoon
+
+## Common Mistakes
+
+- Forgetting to close response bodies (`resp.Body.Close`)
+- Ignoring `http.Get` / `ListenAndServe` errors
+- Assuming map iteration order is stable
+- Starting goroutines without a clear join/collection strategy
+- Treating the tutorial as “too basic” and missing lifetime habits
+
+## Interview Questions
+
+1. What must a Go executable package contain?
+2. How would you count duplicate lines across multiple files in Go?
+3. Sketch a concurrent URL fetcher and explain how results are gathered.
+4. Why does Go reject unused imports?
+
+## Practical Exercises
+
+1. Extend the duplicate-line program to print file names where each duplicate appears.
+2. Add a timeout to the concurrent fetcher using `context` or `http.Client.Timeout`.
+3. Build a web server that returns the number of requests served so far (use a mutex or atomic).
+
+## Developer Notes
+
+- Close resources where you open them; `defer` arrives formally in chapter 5 but the habit starts now.
+- Prefer `io.Copy` over manual buffer loops for stream plumbing.
+- The tutorial’s web and concurrency demos are intentionally small — production versions add context cancellation, structured logging, and metrics.
+
+## Summary
+
+Chapter 1 gives you muscle memory for Go programs: packages, I/O, maps, HTTP, and a first taste of concurrency. Everything later deepens these patterns rather than replacing them.

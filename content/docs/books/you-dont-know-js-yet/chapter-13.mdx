@@ -1,0 +1,125 @@
+---
+title: "Chapter 13: Object Foundations"
+description: "Objects as property containers — defining, accessing, assigning, deleting, and inspecting properties."
+---
+
+# Chapter 13: Object Foundations
+
+## Overview
+
+Starting *Objects & Classes*, this chapter treats objects as **collections of properties** — containers that map keys to values. You will define, access, assign, delete, and inspect properties with precision. Everything later (descriptors, prototypes, classes) builds on this foundation.
+
+## What You Should Learn
+
+- Objects as containers of properties (not classical “instances” by default)
+- How to define and access properties (dot vs bracket)
+- Assignment vs definition nuances at a foundational level
+- How `in`, `hasOwnProperty` / `Object.hasOwn`, and key listing differ
+- When temporary objects and object literals are the right tool
+
+## Key Concepts
+
+### Objects as containers
+
+An object holds properties. Methods are properties whose values are functions. Thinking “container of properties” prevents projecting Java/C# instance myths onto JS too early.
+
+### Defining and accessing
+
+- Dot access: `user.name` when the key is a valid identifier
+- Bracket access: `user[key]` for computed keys or special characters
+- Keys are strings or symbols (array indexes are string keys under the hood)
+
+### Assigning and deleting
+
+Assignment sets a property (or fails under certain descriptor constraints — next chapter). `delete` removes an own property. Deleting often surprises; prefer immutable updates (`{ ...obj, name }` patterns) in app state.
+
+### Determining contents
+
+- `"name" in obj` — own or inherited
+- `Object.hasOwn(obj, "name")` — own only (prefer over inherited `hasOwnProperty` calls)
+- `Object.keys` / `Object.entries` — enumerable own string keys
+
+### Temporary containers
+
+Object literals are perfect for grouping arguments, option bags, and short-lived records. Don’t build class hierarchies for one-off bags of fields.
+
+## Important Lessons
+
+- Start with properties, not classes
+- Prefer `Object.hasOwn` for own-key checks
+- Bracket notation unlocks computed keys
+- `in` sees the prototype chain — know when that matters
+- Prefer copying/updating over `delete` in reactive state
+
+## Practical Examples
+
+```ts title="typescript"
+type User = {
+  id: string;
+  name: string;
+  email?: string;
+};
+
+const user: User = {
+  id: "u_1",
+  name: "Ada",
+};
+
+user.email = "ada@example.com";
+
+const field = "name" as const;
+user[field]; // bracket with computed key
+
+Object.hasOwn(user, "email"); // true
+"toString" in user; // true — inherited
+Object.hasOwn(user, "toString"); // false
+
+// Prefer update copies for app state
+const renamed: User = { ...user, name: "Ada Lovelace" };
+```
+
+Foundations stay simple; discipline around own vs inherited keys prevents subtle bugs.
+
+## Bad vs Good Approach
+
+**Bad:** Use `for...in` without filtering, assume all keys are own, and mutate shared objects everywhere.
+
+**Good:** Know own vs inherited, prefer `Object.entries`/`Object.hasOwn`, and choose mutation vs copy based on ownership rules in your architecture.
+
+## Real World Usage
+
+- Option objects for function parameters
+- Normalized entity maps in client stores
+- Feature flags keyed by string
+- API JSON payloads typed as structural objects
+
+## Common Mistakes
+
+- Using `in` when you meant “own property”
+- Calling `obj.hasOwnProperty` on objects that shadow it (use `Object.hasOwn`)
+- Forgetting that numeric keys become strings
+- Overusing classes for simple records
+- Deleting properties in deeply observed state systems unexpectedly
+
+## Interview Questions
+
+1. What is the difference between `"key" in obj` and `Object.hasOwn(obj, "key")`?
+2. When do you need bracket notation instead of dot access?
+3. Are object keys only strings?
+4. Why might `delete` be problematic in UI state?
+
+## Practical Exercises
+
+1. Write helpers `ownKeys` and `hasOwn` wrappers and use them in a small dictionary type.
+2. Implement `pick(obj, keys)` and `omit(obj, keys)` without mutating the input.
+3. Compare `for...in` vs `Object.keys` on an object with a custom prototype.
+
+## Developer Notes
+
+- TypeScript structural typing maps cleanly to “objects as property bags.”
+- Symbol keys are invisible to `Object.keys` — know your enumeration APIs.
+- Next chapter adds descriptors and the prototype chain behind these operations.
+
+## Summary
+
+Chapter 13 establishes objects as property containers with clear rules for access, assignment, and inspection. Master these basics before descriptors, classes, and delegation.

@@ -1,0 +1,115 @@
+---
+title: "Chapter 5: What's the Scope?"
+description: "Lexical scope fundamentals — compilation, nested scopes, and why JS scope is decided by where you write code."
+---
+
+# Chapter 5: What's the Scope?
+
+## Overview
+
+Starting *Scope & Closures*, this chapter defines **scope**: the set of rules for storing and looking up variables by identifier. JavaScript uses **lexical scope** — determined by where you write nested functions/blocks — not by where you call them. Engines compile before running; scope is largely fixed in that compile phase.
+
+## What You Should Learn
+
+- What scope is and why every program needs it
+- How JS compilation (parse → compile → execute) relates to scope
+- What “compiler speak” means: LHS vs RHS lookups
+- Why runtime scope hacks (`eval`, `with`) are harmful
+- The definition of lexical (static) scope
+
+## Key Concepts
+
+### Compiled vs interpreted (practical view)
+
+Engines parse source into an AST, create scope structures, then execute. Syntax errors fail early. Identifier declarations are processed before statements run. This is why hoisting/TDZ exist as concepts — declarations are planned before execution walks the code.
+
+### Compiler speak: LHS and RHS
+
+- **RHS** (right-hand side): look up a value to read it (`console.log(x)`)
+- **LHS** (left-hand side): find a target to assign into (`x = 2`)
+
+Failed RHS looks throw `ReferenceError`. Failed LHS in non-strict mode may create an accidental global; strict mode forbids that. Thinking in LHS/RHS clarifies error messages and accidental globals.
+
+### Cheating lexical scope
+
+`eval(...)` and `with` can modify or obscure scope at runtime. They defeat optimizations and readability. Modern code (and modules) avoid them entirely.
+
+### Lexical scope
+
+Lexical scope means nesting is author-time structure. An inner function can see outer bindings because it was *written* inside that nest — not because it was *called* from there.
+
+## Important Lessons
+
+- Scope is a set of lookup rules, not a vague “visibility”
+- Lexical nesting is fixed by source structure
+- Compilation explains declaration processing before execution
+- Strict mode + modules prevent accidental global creation
+- Avoid `eval` / `with` — they fight the language model
+
+## Practical Examples
+
+```ts title="typescript"
+function outer() {
+  const userId = "u_1"; // lexical binding in outer scope
+
+  function inner() {
+    // RHS lookup of userId walks out to outer
+    return `user:${userId}`;
+  }
+
+  return inner;
+}
+
+const fn = outer();
+fn(); // "user:u_1" — still sees outer binding (closure preview)
+
+// LHS vs RHS
+let count = 0; // LHS target created by declaration, then assigned
+count = count + 1; // LHS: count; RHS: count
+```
+
+Scope answers “where does this identifier resolve?” before closure answers “how long does it live?”
+
+## Bad vs Good Approach
+
+**Bad:** Debug variable issues by randomly renaming identifiers or sprinkling `console.log` without drawing the scope nest.
+
+**Good:** Sketch nested scopes, mark declarations, and trace each identifier lookup outward until it resolves or fails.
+
+## Real World Usage
+
+- Reasoning about shadowing bugs in nested helpers
+- Understanding why a callback still sees a loop variable (later chapters)
+- Enforcing module boundaries so lookups cannot reach private bindings
+- Explaining `ReferenceError` vs `TypeError` precisely in reviews
+
+## Common Mistakes
+
+- Confusing lexical scope with dynamic scope (`this` is a different mechanism)
+- Assuming assignment creates a local binding (it does not — declarations do)
+- Using `eval` to “inject” variables into a function
+- Ignoring strict mode and shipping accidental globals
+- Treating compile-time scope as optional trivia
+
+## Interview Questions
+
+1. What is lexical scope?
+2. What is the difference between an LHS and RHS identifier lookup?
+3. Why are `eval` and `with` discouraged?
+4. When does a failed variable lookup become a `ReferenceError`?
+
+## Practical Exercises
+
+1. Draw scope bubbles for a file with two nested functions and one block.
+2. Predict LHS/RHS for each identifier in a 10-line snippet, then verify.
+3. Enable lint rules that forbid `eval` and undeclared globals; fix violations.
+
+## Developer Notes
+
+- If you learned “scope = curly braces,” refine it: functions, blocks, and modules each create scopes with different historical rules.
+- TypeScript’s scope analysis mirrors JS lexical rules — trust the compiler’s “cannot find name” signals.
+- Next chapters illustrate and chain these lookups; this chapter is the definition.
+
+## Summary
+
+Chapter 5 defines lexical scope as author-time nesting processed during compilation. With LHS/RHS lookups and a ban on runtime scope cheating, you have the foundation for the rest of *Scope & Closures*.

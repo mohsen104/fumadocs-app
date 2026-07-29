@@ -1,0 +1,123 @@
+---
+title: "Chapter 18: Primitive Values"
+description: "JavaScript primitive values — strings, numbers, bigint, booleans, symbols, null, and undefined — and how they differ from objects."
+---
+
+# Chapter 18: Primitive Values
+
+## Overview
+
+Starting *Types & Grammar*, this chapter catalogs **primitive values**: `string`, `number`, `bigint`, `boolean`, `symbol`, `null`, and `undefined`. Primitives are immutable foundational values. Confusing them with objects (or with their temporary wrappers) causes equality and mutation bugs.
+
+## What You Should Learn
+
+- The full set of primitive types and their roles
+- Why primitives are immutable and compared by value
+- How `typeof` behaves (including the famous `typeof null` quirk)
+- When `undefined` vs `null` is the right empty signal
+- How symbols create unique keys
+
+## Key Concepts
+
+### The primitive set
+
+- **string** — text
+- **number** — IEEE-754 double-precision floats (including `NaN`, `Infinity`)
+- **bigint** — arbitrary precision integers
+- **boolean** — `true` / `false`
+- **symbol** — unique identity tokens, often as meta/property keys
+- **null** — intentional empty object reference / empty value
+- **undefined** — uninitialized / missing value
+
+### Immutability
+
+You cannot mutate a primitive in place; operations produce new values. `const s = "a"; s[0] = "b"` does nothing useful. That immutability is why sharing string/number props is safe compared to sharing objects.
+
+### `typeof` and quirks
+
+`typeof null === "object"` is a historical bug that will not be fixed. `typeof` is still useful for many primitives; prefer dedicated checks for arrays (`Array.isArray`) and null (`=== null`).
+
+### Empty values
+
+Use `undefined` for “not provided”; use `null` for “explicitly empty” in APIs that need the distinction. Pick a convention and keep it — mixing randomly is worse than either choice.
+
+## Important Lessons
+
+- Primitives ≠ objects
+- Numbers are floats — watch precision
+- `NaN` is a number and never equals itself with `===`
+- Prefer `Number.isNaN` / `Number.isFinite`
+- Symbols are for uniqueness and meta-programming keys
+
+## Practical Examples
+
+```ts title="typescript"
+const id: string = "u_1";
+const qty: number = 3;
+const huge: bigint = 10n ** 20n;
+const ok: boolean = true;
+const secret = Symbol("secret");
+
+typeof id; // "string"
+typeof null; // "object" — quirk
+typeof secret; // "symbol"
+
+function isMissing(value: unknown): value is undefined | null {
+  return value === undefined || value === null;
+}
+
+// Safe number checks
+function parseQuantity(raw: string): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) {
+    throw new Error(`Invalid quantity: ${raw}`);
+  }
+  return n;
+}
+```
+
+Explicit checks beat wishful `typeof` alone at boundaries.
+
+## Bad vs Good Approach
+
+**Bad:** Treat all values as mutable bags; use `== null` checks inconsistently; ignore float precision for money.
+
+**Good:** Know primitives by name; store money as integer cents (`number` carefully) or decimal libraries; standardize nullish conventions.
+
+## Real World Usage
+
+- Query string and form parsing into primitives
+- Feature-flag booleans and enum-like string unions
+- Symbol keys for library internals on host objects
+- Distinguishing missing optional props (`undefined`) from JSON `null`
+
+## Common Mistakes
+
+- Using `typeof` to detect arrays or null reliably
+- Comparing floats for equality without tolerances or integer scaling
+- Assuming `undefined` never appears in JSON (it doesn’t — keys are omitted or null)
+- Creating many `Symbol("x")` expecting them to equal each other (descriptions don’t identity-match)
+- Mutating string APIs expectations from other languages
+
+## Interview Questions
+
+1. List JavaScript’s primitive types.
+2. Why is `typeof null === "object"`?
+3. How do you reliably check for `NaN`?
+4. What problem do symbols solve?
+
+## Practical Exercises
+
+1. Write a `JsonPrimitive` type guard covering string/number/boolean/null.
+2. Demonstrate float error with `0.1 + 0.2` and fix money math with integer cents.
+3. Use a symbol as a non-enumerable metadata key on an object.
+
+## Developer Notes
+
+- TypeScript’s `null` vs `undefined` options (`strictNullChecks`) encode this chapter in the type system — keep them on.
+- Next chapter covers primitive behaviors (coercion-related operations, boxing).
+- Prefer domain types (`UserId`, branded strings) over raw primitives at scale.
+
+## Summary
+
+Chapter 18 defines the primitive value set and the habits that keep them safe: immutability, careful empties, honest number checks, and symbols for unique keys. Objects come next — after primitives are solid.

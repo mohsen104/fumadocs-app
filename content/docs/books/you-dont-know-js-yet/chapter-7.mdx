@@ -1,0 +1,130 @@
+---
+title: "Chapter 7: The Scope Chain"
+description: "How the scope chain works — lookup, shadowing, function name scope, and arrow functions’ lexical this."
+---
+
+# Chapter 7: The Scope Chain
+
+## Overview
+
+The **scope chain** is the linked nest of scopes from the current position out to global/module scope. Lookup is mostly conceptual walking of that chain. This chapter covers shadowing, function name scopes, and how arrow functions relate to lexical lookup (especially `this`).
+
+## What You Should Learn
+
+- What “scope chain” means operationally
+- How shadowing hides outer bindings
+- How named function expressions create a special name binding
+- How arrow functions inherit lexical `this` (and why that is not the same as scope for variables)
+- When to stop climbing the chain (resolved vs `ReferenceError`)
+
+## Key Concepts
+
+### Lookup is (mostly) conceptual
+
+Engines optimize aggressively; you still reason as if lookup walks outward. That model predicts behavior correctly for application code.
+
+### Shadowing
+
+An inner declaration of the same name prevents access to the outer binding via that identifier. To use both, pick different names — shadowing is not a feature to lean on casually.
+
+### Function name scope
+
+A named function expression’s name is bound inside the function itself (for recursion/debugging), not necessarily in the outer scope the same way a function declaration is. Know the difference when reading stack traces and recursive helpers.
+
+### Arrow functions
+
+Arrows do not have their own `this` (or `arguments`); they lexically capture `this` from the enclosing scope. Variable scope for arrows still follows normal lexical rules. Do not use arrows as methods when you need dynamic `this`.
+
+### Backing out
+
+Once resolved, lookup stops. Ambiguity is resolved by nearest binding. Design names so the nearest binding is the one you mean.
+
+## Important Lessons
+
+- Nearest binding wins — name carefully
+- Shadowing is easy; un-shadowing is not
+- Named function expressions help recursion and stack traces
+- Arrows fix `this` lexically — wrong for dynamic method receivers
+- Scope chain for variables ≠ `this` binding rules (related but distinct)
+
+## Practical Examples
+
+```ts title="typescript"
+const value = "outer";
+
+function example() {
+  const value = "inner"; // shadows module-level value
+  return value;
+}
+
+example(); // "inner"
+
+// Named function expression: name is available inside for recursion
+const factorial = function fact(n: number): number {
+  if (n <= 1) return 1;
+  return n * fact(n - 1);
+};
+
+// Arrow lexical this
+const service = {
+  name: "Billing",
+  // BAD as method if you need this.name from the object:
+  // label: () => this.name,
+  label(this: { name: string }) {
+    return this.name;
+  },
+  delayedLabel(this: { name: string }) {
+    const self = this;
+    setTimeout(() => {
+      // arrow sees self/this from delayedLabel's lexical this
+      console.log(self.name);
+    }, 0);
+  },
+};
+```
+
+Use arrows for callbacks that should preserve the outer `this`; use methods when the receiver matters.
+
+## Bad vs Good Approach
+
+**Bad:** Mix shadowed names (`data`, `data`, `data`) across three nests and debug with print statements for an hour.
+
+**Good:** Unique, intention-revealing names per scope level; enable `no-shadow`; reserve arrows for lexical-`this` callbacks.
+
+## Real World Usage
+
+- Fixing React class/component method callbacks with arrows or `bind`
+- Writing recursive parsers with named function expressions
+- Cleaning shadowed `props` / `state` / `config` names in nested helpers
+- Reading minified stacks where function names still help (dev builds)
+
+## Common Mistakes
+
+- Using arrow functions as object methods and wondering why `this` is wrong
+- Shadowing imports with locals accidentally
+- Assuming function expression names leak to outer scope like declarations
+- Thinking scope chain lookup can “skip” a shadowed binding
+- Confusing variable scope chain with prototype chain (different chains!)
+
+## Interview Questions
+
+1. What is shadowing, and how do you access an outer binding when shadowed?
+2. How does a named function expression’s name scoping differ from a function declaration?
+3. Why are arrow functions popular for nested callbacks?
+4. How is the scope chain different from the prototype chain?
+
+## Practical Exercises
+
+1. Write a nested example with intentional shadowing; refactor names to eliminate it.
+2. Implement recursion two ways: named function expression vs inner declaration.
+3. Break a method with an arrow, then fix it with a concise method definition.
+
+## Developer Notes
+
+- Prototype chain lookups happen on objects; scope chain lookups happen on identifiers. Mixing the metaphors causes lasting confusion.
+- TypeScript `noImplicitThis` catches many arrow/method mistakes early.
+- Prefer clarity over clever reuse of the same identifier across nests.
+
+## Summary
+
+Chapter 7 formalizes the scope chain: outward lookup, shadowing, function name scopes, and arrows’ lexical `this`. Keep variable scope and `this` binding mentally distinct even when arrows connect them.

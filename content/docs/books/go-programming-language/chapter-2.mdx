@@ -1,0 +1,146 @@
+---
+title: "Chapter 2: Program Structure"
+description: "Names, declarations, variables, assignments, type declarations, packages, files, and scope — the structural rules of Go programs."
+---
+
+# Chapter 2: Program Structure
+
+## Overview
+
+This chapter defines how Go programs are built from names, declarations, and scopes. You learn what may be named, how variables and types are introduced, how packages split across files, and how visibility (`Exported` vs `unexported`) works.
+
+Structure here is not bureaucracy — it is how Go keeps large codebases navigable.
+
+## What You Should Learn
+
+- Naming rules and the exported/unexported convention
+- `var`, short declaration (`:=`), and when each fits
+- Assignment forms, including tuple assignment and blank identifier
+- How `type` declarations create distinct named types
+- Package layout across files and lexical scope rules
+
+## Key Concepts
+
+### Names and visibility
+
+Names are case-sensitive. A name starting with an uppercase letter is exported from its package; lowercase names are package-private. This is Go’s access control — no `public`/`private` keywords.
+
+### Declarations
+
+Go has four primary declaration kinds: `const`, `type`, `var`, and `func`. Package-level declarations may appear in any order. Local declarations use blocks for scope.
+
+### Variables and zero values
+
+Every variable has a well-defined zero value (`0`, `false`, `""`, `nil`). Designing around useful zero values reduces constructors and nil checks.
+
+### Short variable declaration
+
+`:=` declares at least one new variable in the current function scope. Redeclaring an existing name in the same block with `:=` is a common source of subtle bugs (especially with `err`).
+
+### Type declarations
+
+`type Celsius float64` creates a distinct type, not an alias (pre-1.9 aliases aside). Conversion between related underlying types is explicit — Go prefers clarity over silent mixing.
+
+### Packages, files, and scope
+
+A package is a directory of files sharing the same package name. Scope nests: universe → package → file (imports) → function → block. Understanding shadowing prevents “why is my err always nil?” bugs.
+
+## Important Lessons
+
+- Exported API surface is a naming decision — treat capitals as public contracts
+- Prefer useful zero values over mandatory constructors when possible
+- Be deliberate with `:=` vs `=` around `err`
+- Named types document intent and prevent accidental mixing (e.g., currencies, temperatures)
+- Keep packages cohesive; files within a package share visibility
+
+## Practical Examples
+
+```go title="golang"
+package tempconv
+
+type Celsius float64
+type Fahrenheit float64
+
+const AbsoluteZeroC Celsius = -273.15
+
+func CToF(c Celsius) Fahrenheit {
+	return Fahrenheit(c*9/5 + 32)
+}
+
+func FToC(f Fahrenheit) Celsius {
+	return Celsius((f - 32) * 5 / 9)
+}
+
+// Bad: mixing named types without conversion fails to compile — that is a feature.
+// var c Celsius = 100
+// var f Fahrenheit = c // compile error
+```
+
+Named types turn domain mistakes into compile errors.
+
+```go title="golang"
+package service
+
+import "fmt"
+
+func load() error {
+	var err error
+	if true {
+		// Shadows outer err — a classic scope bug.
+		err := fmt.Errorf("inner failure")
+		_ = err
+	}
+	return err // nil!
+}
+
+func loadClean() error {
+	if true {
+		return fmt.Errorf("inner failure")
+	}
+	return nil
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Export everything “just in case,” use `:=` everywhere without noticing shadows, and dump unrelated helpers into one package.
+
+**Good:** Export a minimal API, keep helper names lowercase, and group by responsibility so package boundaries document architecture.
+
+## Real World Usage
+
+- Designing public SDK packages versus internal implementation packages
+- Preventing unit mix-ups with named numeric types
+- Organizing large services into `cmd/`, `internal/`, and domain packages
+- Code review checks for accidental export and shadowed `err`
+
+## Common Mistakes
+
+- Accidental export (`Helper` instead of `helper`) expanding the public API
+- Shadowing `err` with `:=` inside `if`/`for` blocks
+- Confusing assignment `=` with short declaration `:=`
+- Putting multiple unrelated packages’ worth of code in one directory
+- Assuming declaration order matters at package level (it usually does not)
+
+## Interview Questions
+
+1. How does Go encode public vs private without access modifiers?
+2. What is the zero value, and why does it matter for API design?
+3. When does `:=` redeclare versus assign?
+4. Why create a named type over using a raw `float64`?
+
+## Practical Exercises
+
+1. Refactor a package to unexport everything not needed by other packages.
+2. Find and fix one shadowed `err` in a real codebase (or introduce and catch it in a kata).
+3. Introduce named types for two domain quantities that should never mix.
+
+## Developer Notes
+
+- `gofmt` and `goimports` encode structure — do not fight them.
+- Prefer `var x T` when the zero value is intentional and clear; use `:=` for local initialization from expressions.
+- File-level import scope means two files in one package can import different sets — still keep the package coherent.
+
+## Summary
+
+Chapter 2 establishes Go’s structural grammar: names, visibility, declarations, zero values, types, packages, and scope. Clean structure here prevents entire classes of API and shadowing bugs later.

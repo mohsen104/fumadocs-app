@@ -1,0 +1,150 @@
+---
+title: "Chapter 9: Concurrency with Shared Variables"
+description: "Mutexes, memory visibility, race conditions, sync primitives, and when shared-memory concurrency is the right tool."
+---
+
+# Chapter 9: Concurrency with Shared Variables
+
+## Overview
+
+Not every concurrent problem fits channels. This chapter covers shared-memory concurrency: race conditions, mutual exclusion with `sync.Mutex`/`RWMutex`, memory visibility, once initialization, and practical patterns for protecting state.
+
+Channels communicate; mutexes protect. Strong Go engineers know both.
+
+## What You Should Learn
+
+- What a data race is and why the race detector matters
+- How mutexes establish critical sections and happens-before relationships
+- When `RWMutex`, `WaitGroup`, `Once`, and atomics are appropriate
+- How to avoid copying locks and releasing incorrectly
+- How to choose between channel designs and mutex-guarded state
+
+## Key Concepts
+
+### Race conditions
+
+Concurrent reads/writes to shared memory without synchronization are data races — undefined behavior. Detect them with `go test -race` / `go run -race`.
+
+### Mutexes
+
+`sync.Mutex` provides exclusive access. Lock around the entire invariant, not only a single field. Prefer `defer Unlock()` immediately after `Lock()`. Never copy a mutex value.
+
+### RWMutex
+
+Allows concurrent readers or one writer. Helps read-heavy workloads, but do not assume it is always faster — measure, and avoid holding locks across slow I/O.
+
+### Memory model and visibility
+
+Synchronization events establish visibility. Without sync, one goroutine’s writes may never be observed by another. Do not invent lock-free protocols without deep expertise.
+
+### Other sync tools
+
+- `WaitGroup` — wait for a set of goroutines
+- `Once` — one-time initialization
+- `sync.Map` — specialized concurrent map cases (not a default map replacement)
+- `atomic` — low-level counters/flags with strict discipline
+
+### Goroutines vs threads
+
+Understand that goroutines are scheduled by Go’s runtime; blocking syscalls and the scheduler interact with concurrency performance, but correctness still starts with clear ownership and sync.
+
+## Important Lessons
+
+- No shared mutable state without a synchronization strategy
+- Keep critical sections small and purposeful
+- Run the race detector in CI
+- Do not copy structs containing mutexes
+- Prefer channels for ownership transfer; mutexes for shared structures
+
+## Practical Examples
+
+```go title="golang"
+package bank
+
+import "sync"
+
+type Account struct {
+	mu      sync.Mutex
+	balance int
+}
+
+func (a *Account) Deposit(amount int) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.balance += amount
+}
+
+func (a *Account) Balance() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.balance
+}
+```
+
+```go title="golang"
+package cache
+
+import "sync"
+
+type Cache struct {
+	mu    sync.RWMutex
+	items map[string]string
+}
+
+func (c *Cache) Get(k string) (string, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	v, ok := c.items[k]
+	return v, ok
+}
+
+func (c *Cache) Set(k, v string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.items[k] = v
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Share a map across goroutines with no lock; “it works on my machine”; ignore race detector findings as flaky.
+
+**Good:** Guard shared maps/slices with a mutex (or confine them to one goroutine); treat race reports as release blockers.
+
+## Real World Usage
+
+- In-memory caches and rate limiters
+- Metrics counters and shared service state
+- Coordinating worker lifecycle with `WaitGroup`
+- Lazy config initialization with `sync.Once`
+
+## Common Mistakes
+
+- Locking only on write but reading concurrently without sync
+- Holding locks while calling slow or user-provided functions (deadlock risk)
+- Forgetting `Unlock` on error paths without `defer`
+- Embedding mutex and exporting the struct by value
+- Using atomics for complex invariants that need a mutex
+
+## Interview Questions
+
+1. What is a data race, and how do you detect one in Go?
+2. When would you choose a mutex over a channel?
+3. Why must you avoid copying a `sync.Mutex`?
+4. What does `sync.Once` guarantee?
+
+## Practical Exercises
+
+1. Introduce a deliberate race in a counter and catch it with `-race`; then fix it.
+2. Implement a thread-safe LRU (or simple map cache) with `RWMutex`.
+3. Refactor a channel-based counter to a mutex version and compare clarity for that problem.
+
+## Developer Notes
+
+- Confine state to one goroutine when possible — zero shared memory is the easiest concurrency.
+- Document lock ordering if multiple mutexes are required.
+- `context` cancellation still matters when shared workers wait on conditions.
+
+## Summary
+
+Chapter 9 completes concurrency with shared-variable techniques: mutexes, sync primitives, and race awareness. Use shared memory deliberately — and verify with the race detector.

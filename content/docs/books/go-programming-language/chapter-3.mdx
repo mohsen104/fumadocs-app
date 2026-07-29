@@ -1,0 +1,130 @@
+---
+title: "Chapter 3: Basic Data Types"
+description: "Integers, floats, complex numbers, booleans, strings, and constants — Go’s foundational value types and how to use them safely."
+---
+
+# Chapter 3: Basic Data Types
+
+## Overview
+
+This chapter covers Go’s primitive building blocks: integer sizes and overflow, floating-point pitfalls, booleans, UTF-8 strings and runes, and typed versus untyped constants. Precision and representation matter — especially at system boundaries.
+
+## What You Should Learn
+
+- How integer widths and signedness affect overflow and conversion
+- Why floating-point comparison needs care
+- How Go strings relate to bytes, runes, and UTF-8
+- How `const` and iota support readable enumerations
+- When to prefer explicit conversions over convenience casts
+
+## Key Concepts
+
+### Integers
+
+Go offers signed and unsigned integers of fixed widths (`int8`…`int64`, `uint…`) plus architecture-dependent `int`/`uint`. Conversions between integer types are explicit. Overflow wraps silently for unsigned and in two’s-complement fashion for signed — do not assume panic.
+
+### Floating-point and complex
+
+`float32`/`float64` follow IEEE-754. Equality on computed floats is fragile; prefer tolerances or integer cents for money. Complex types exist for specialized domains.
+
+### Booleans
+
+`bool` is not an integer. There is no implicit truthiness of numbers or strings — conditions must be boolean expressions.
+
+### Strings
+
+A `string` is an immutable sequence of bytes, conventionally UTF-8. Ranging a string yields runes (Unicode code points). Indexing yields bytes. `len(s)` is byte length, not character count. The `unicode/utf8` and `strings` packages are everyday tools.
+
+### Constants
+
+Constants can be typed or untyped. Untyped constants have arbitrary precision until used in a context. `iota` generates related constants in a `const` block — ideal for enums-like sets without a separate enum keyword.
+
+## Important Lessons
+
+- Prefer `int` for general counts unless a fixed width is required by protocol or storage
+- Never use floats for currency; use integers of the smallest unit
+- Treat strings as UTF-8 byte sequences; decode runes deliberately
+- Use `iota` for compact related constants; name the zero value meaningfully
+- Explicit conversions document intent and prevent accidental truncation
+
+## Practical Examples
+
+```go title="golang"
+package text
+
+import (
+	"fmt"
+	"unicode/utf8"
+)
+
+func describe(s string) {
+	fmt.Printf("bytes=%d runes=%d\n", len(s), utf8.RuneCountInString(s))
+	for i, r := range s {
+		fmt.Printf("%d: %c U+%04X\n", i, r, r)
+	}
+}
+
+// Constants with iota — start unknown at 0 for useful zero values when appropriate.
+type Level int
+
+const (
+	LevelUnknown Level = iota
+	LevelInfo
+	LevelWarn
+	LevelError
+)
+```
+
+```go title="golang"
+package money
+
+// Bad: float dollars invite rounding bugs.
+func addBad(a, b float64) float64 { return a + b }
+
+// Good: store cents as int64.
+func addCents(a, b int64) int64 { return a + b }
+```
+
+## Bad vs Good Approach
+
+**Bad:** Index strings assuming one byte per character; compare floats with `==`; use `float64` for money.
+
+**Good:** Range for runes, compare floats with tolerance or exact integer math, and pick numeric types that match the domain’s precision rules.
+
+## Real World Usage
+
+- Parsing binary protocols with fixed-width integers
+- Validating and normalizing Unicode user input
+- Defining status/enum constants with `iota`
+- Avoiding currency and measurement bugs in billing systems
+
+## Common Mistakes
+
+- Confusing byte index with rune index
+- Truncating on integer conversion without checks
+- Using `int` where a wire format needs `uint32`/`int64`
+- Relying on float equality in tests
+- Forgetting that `string` immutability means concatenation allocates
+
+## Interview Questions
+
+1. What does `len(s)` return for a UTF-8 string with multi-byte characters?
+2. Why are integer conversions explicit in Go?
+3. How does `iota` work in a const block?
+4. How would you store and compare monetary amounts in Go?
+
+## Practical Exercises
+
+1. Write a function that returns the number of runes, bytes, and grapheme clusters is optional stretch — start with runes vs bytes.
+2. Implement a safe `int64` conversion from `int` that errors on overflow for your architecture assumptions.
+3. Model HTTP status class constants with `iota` and a `String()` method.
+
+## Developer Notes
+
+- Prefer `strconv` over `fmt` for high-volume numeric parsing.
+- `string([]byte)` and `[]byte(string)` copy; be mindful in hot paths.
+- Untyped constants are a superpower for APIs that accept multiple numeric kinds without forcing callers to cast.
+
+## Summary
+
+Chapter 3 grounds you in Go’s scalars: integers, floats, bools, UTF-8 strings, and constants. Correct representation choices here prevent silent data corruption later.

@@ -1,0 +1,155 @@
+---
+title: "Chapter 6: Concurrency"
+description: "Temporal coupling, shared state hazards, actors/processes, and blackboards — designing for concurrent reality without corrupting state."
+---
+
+# Chapter 6: Concurrency
+
+## Overview
+
+Modern software is concurrent whether you admit it or not: async I/O, parallel requests, background jobs, multi-core CPUs, distributed services. This chapter focuses on breaking temporal assumptions, treating shared mutable state as a bug factory, and using isolation patterns (actors, processes, blackboards) to keep systems sane.
+
+Concurrency is not only about speed — it is about correctness under overlapping time.
+
+## What You Should Learn
+
+- How temporal coupling creates fragile ordering bugs
+- Why shared mutable state is the root of many Heisenbugs
+- How actors and processes isolate state and communicate by messages
+- When blackboard-style collaboration helps independent agents coordinate
+- How to reason about concurrency in TypeScript/Node and beyond
+
+## Key Concepts
+
+### Breaking temporal coupling
+
+If module A must run before B “because that’s how it works,” you have temporal coupling. Make order explicit (pipelines, events with causality, dependency injection of ready collaborators) or eliminate the need for a fixed order.
+
+### Shared state is incorrect state
+
+Whenever two execution contexts can mutate the same memory without coordination, you invite races. Prefer: immutability, copies, message passing, single-owner state, atomic operations, or well-scoped locks — in that rough preference order for maintainability.
+
+### Actors and processes
+
+Actors encapsulate state and process messages one at a time. Processes/workers isolate memory. You scale by adding actors, not by sprinkling locks through a shared graph.
+
+### Blackboards
+
+Independent workers post partial results to a shared knowledge space; others react when enough information exists. Useful for opportunistic collaboration where a strict pipeline is too rigid — still needs clear ownership and lifecycle rules.
+
+## Important Lessons
+
+- Time is part of your design; name and model it
+- Minimize shared mutable state ruthlessly
+- Prefer isolation + messages over locks when you can
+- Make concurrent workflows observable (who waited, who raced)
+- Test concurrency with stress, deterministic schedules when possible, and clear invariants
+
+## Practical Examples
+
+```ts title="typescript"
+// Shared mutable state — race-prone
+let remainingSeats = 1;
+
+async function bookSeatBad(): Promise<boolean> {
+  if (remainingSeats > 0) {
+    await delay(10); // another request sneaks in here
+    remainingSeats -= 1;
+    return true;
+  }
+  return false;
+}
+
+// Single-owner actor: serialize access via a queue
+type SeatMessage =
+  | { readonly type: "book"; readonly reply: (ok: boolean) => void }
+  | { readonly type: "available"; readonly reply: (n: number) => void };
+
+function createSeatActor(initialSeats: number) {
+  let seats = initialSeats;
+  const queue: SeatMessage[] = [];
+  let working = false;
+
+  async function pump(): Promise<void> {
+    if (working) return;
+    working = true;
+    while (queue.length > 0) {
+      const msg = queue.shift()!;
+      switch (msg.type) {
+        case "book": {
+          if (seats > 0) {
+            seats -= 1;
+            msg.reply(true);
+          } else {
+            msg.reply(false);
+          }
+          break;
+        }
+        case "available":
+          msg.reply(seats);
+          break;
+      }
+    }
+    working = false;
+  }
+
+  return {
+    book(): Promise<boolean> {
+      return new Promise<boolean>((resolve) => {
+        queue.push({ type: "book", reply: resolve });
+        void pump();
+      });
+    },
+  };
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+```
+
+Serialization at the boundary beats ad-hoc shared counters.
+
+## Bad vs Good Approach
+
+**Bad:** Global caches mutated from every request; “it works on my machine” with one user; locking everything with coarse mutexes until deadlocks appear.
+
+**Good:** Own state in one place, communicate with immutable messages, use DB transactions/atomic ops for cross-process truth, design APIs that do not assume call order accidentally.
+
+## Real World Usage
+
+- Job queues and workers instead of in-process shared arrays
+- WebSocket/session actors per connection
+- Redux-style single writers or server-side aggregates with optimistic concurrency versions
+- Kafka/event logs as coordination without shared memory
+
+## Common Mistakes
+
+- Assuming `async/await` makes code single-threaded-safe for shared objects (it doesn’t pause the world)
+- Fixing races with random sleeps
+- Overusing locks instead of redesigning ownership
+- Ignoring idempotency in retries under concurrency
+- Testing only the sequential happy path
+
+## Interview Questions
+
+1. What is temporal coupling in concurrent systems?
+2. Why is shared mutable state dangerous even in Node’s single-threaded model?
+3. How do actors differ from threads sharing memory?
+4. When would you choose a blackboard architecture?
+
+## Practical Exercises
+
+1. Find a shared in-memory structure in your app. Document who mutates it and under what concurrency. Propose an ownership model.
+2. Implement a tiny actor (message queue + single processor) for a resource that currently uses a shared variable.
+3. Add an invariant test or stress script that tries to create a race on a critical booking/inventory path.
+
+## Developer Notes
+
+- In TypeScript frontends, concurrent React updates and shared refs create the same class of bugs — ownership still matters.
+- Distributed concurrency needs idempotency keys, versioning, and exactly-once *effects* strategies — not wishful thinking.
+- Start by eliminating shared state before introducing clever lock-free structures.
+
+## Summary
+
+Chapter 6 faces concurrent reality head-on: break hidden time assumptions, treat shared mutable state as hazardous, isolate with actors/processes, and coordinate carefully. Correctness under overlap is a design problem, not a later optimization.

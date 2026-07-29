@@ -1,0 +1,117 @@
+---
+title: "Chapter 19: Primitive Behaviors"
+description: "How primitives behave — boxing, coercion corners, string/number operations, and safe everyday patterns."
+---
+
+# Chapter 19: Primitive Behaviors
+
+## Overview
+
+Primitives look simple until operators, methods, and wrapping appear. This chapter covers **primitive behaviors**: temporary object wrappers (boxing), method access on primitives, and everyday string/number/boolean behaviors you must predict under pressure.
+
+## What You Should Learn
+
+- How property access on primitives triggers temporary boxing
+- Why wrapper objects (`new String`) are almost never what you want
+- Behavioral pitfalls of `number` (`NaN`, `-0`, precision)
+- Practical string and boolean patterns
+- How to keep primitive operations explicit and safe
+
+## Key Concepts
+
+### Boxing
+
+`"hello".toUpperCase()` works because the engine temporarily coerces the primitive to a `String` object, calls the method, then discards the wrapper. That is why primitives seem to “have methods” without being objects.
+
+### Wrapper objects
+
+`new String("x")` creates a real object. It is truthy even when empty, breaks `===` with primitives, and confuses APIs. Never use `new String` / `new Number` / `new Boolean` in application code.
+
+### Number behaviors
+
+- `NaN` contaminates math
+- `Object.is(x, NaN)` / `Number.isNaN`
+- `-0` exists; `Object.is(-0, 0)` is `false`
+- Prefer integers for money/indexes when possible
+
+### String and boolean behaviors
+
+Strings are immutable sequences; concatenation and template literals create new strings. Booleans are simple; truthiness of non-booleans is a coercion topic (Chapter 21) — keep them separate mentally.
+
+## Important Lessons
+
+- Rely on auto-boxing for methods; never construct wrappers
+- Keep numeric edge cases explicit in domain code
+- Prefer template literals for readable string composition
+- Don’t use object wrappers to “add methods” to primitives — use functions
+- `Object.is` for same-value equality when `===` is not enough (`NaN`, `-0`)
+
+## Practical Examples
+
+```ts title="typescript"
+"ada".toUpperCase(); // "ADA" — temporary boxing
+
+const bad = new String("ada");
+bad === "ada"; // false — object vs primitive
+
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+function almostEqual(a: number, b: number, epsilon = Number.EPSILON): boolean {
+  return Math.abs(a - b) <= epsilon;
+}
+
+function isNonNegativeInt(n: number): boolean {
+  return Number.isInteger(n) && n >= 0;
+}
+
+Object.is(Number.NaN, Number.NaN); // true
+Number.NaN === Number.NaN; // false
+```
+
+Small helpers beat scattering edge-case knowledge across call sites.
+
+## Bad vs Good Approach
+
+**Bad:** `new Boolean(false)` in a condition (always truthy object) and silent float comparisons for currency.
+
+**Good:** Primitive booleans/numbers only; integer cents; `Number.is*` guards; pure helper functions for string normalization.
+
+## Real World Usage
+
+- Email/username normalization pipelines
+- Pagination integers validated at the edge
+- Analytics counters careful with `NaN` from bad parses
+- Polyfills and libraries that must handle `-0` / `NaN` correctly
+
+## Common Mistakes
+
+- Constructing wrapper objects
+- Using `parseInt` without radix / without following with `Number.isFinite`
+- Checking `NaN` with `===`
+- Mutating string logic as if strings were character arrays you can write into
+- Treating auto-boxing as permission to attach properties to primitives (they vanish)
+
+## Interview Questions
+
+1. Why can you call methods on string primitives?
+2. Why is `new Boolean(false)` a dangerous pattern?
+3. How do `===` and `Object.is` differ for `NaN` and `-0`?
+4. What does immutability of strings imply for concatenation in hot loops?
+
+## Practical Exercises
+
+1. Prove that assigning a property onto a string primitive does not stick.
+2. Write `assertInt(n)` and use it at an API boundary.
+3. Compare `+s`, `Number(s)`, and `parseInt(s, 10)` for `"08"`, `""`, and `"1px"`.
+
+## Developer Notes
+
+- Performance: engines optimize primitive paths well; wrapper objects are lose-lose.
+- TypeScript largely prevents wrapper object types if you avoid `String`/`Number` object types — prefer lowercase primitives in typings.
+- Chapter 21 will go deeper on coercive comparisons; this chapter stays on behaviors of the values themselves.
+
+## Summary
+
+Chapter 19 explains how primitives act: auto-boxing for methods, no wrapper constructors, careful numeric edges, and immutable strings. Predictable primitive behavior is the prerequisite for intentional coercion.
