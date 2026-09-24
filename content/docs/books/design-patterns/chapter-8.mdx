@@ -1,0 +1,140 @@
+---
+title: "Chapter 8: Adapter"
+description: "Convert one interface into another clients expect — wrap the awkward dependency without rewriting callers."
+---
+
+# Chapter 8: Adapter
+
+## Overview
+
+**Adapter** (Wrapper) converts the interface of a class into another interface clients expect. It lets incompatible types work together — especially when integrating third-party libraries or legacy modules you cannot change.
+
+## What You Should Learn
+
+- Class adapters versus object adapters
+- When to adapt vs rewrite vs anti-corrupt with a facade
+- How adapters protect your domain from vendor churn
+- TypeScript idioms for wrapping foreign APIs
+
+## Key Concepts
+
+### Intent
+
+Convert the interface of a class into another interface clients expect. Adapter lets classes work together that couldn’t otherwise because of incompatible interfaces.
+
+### Participants
+
+- **Target** — domain interface clients use
+- **Client** — collaborates with objects matching Target
+- **Adaptee** — existing interface that needs adapting
+- **Adapter** — implements Target and translates to Adaptee
+
+### Variants
+
+- **Object adapter** — composition: adapter holds an adaptee instance (preferred in TS)
+- **Class adapter** — inheritance from adaptee + target (multiple inheritance; rare/awkward in TS)
+
+### Applicability
+
+- You want to use an existing class whose interface does not match
+- You need a reusable bridge between unrelated hierarchies
+- You must wrap many subclasses — object adapters can adapt any of them via the adaptee interface
+
+### Consequences
+
+- Lets you reuse existing code without forcing clients to change
+- Object adapters can adapt whole hierarchies
+- Introduces an extra hop of translation
+- Over-adapting can hide that the vendor API is simply wrong for your needs
+
+## Important Lessons
+
+- Adapters belong at the boundary of your system
+- Keep Target shaped like *your* domain, not like the vendor
+- Prefer object adapters and explicit mapping functions
+- Do not leak adaptee types through the Target interface
+
+## Practical Examples
+
+```ts title="typescript"
+// Third-party SDK you cannot change
+class StripeClient {
+  createCharge(cents: number, customerToken: string): Promise<{ id: string }> {
+    return Promise.resolve({ id: `ch_${customerToken}_${cents}` });
+  }
+}
+
+// Domain target
+type PaymentGateway = {
+  readonly charge: (input: {
+    readonly amountDollars: number;
+    readonly customerId: string;
+  }) => Promise<{ readonly transactionId: string }>;
+};
+
+// Object Adapter
+class StripePaymentAdapter implements PaymentGateway {
+  constructor(private readonly stripe: StripeClient) {}
+
+  async charge(input: {
+    readonly amountDollars: number;
+    readonly customerId: string;
+  }) {
+    const result = await this.stripe.createCharge(
+      Math.round(input.amountDollars * 100),
+      input.customerId,
+    );
+    return { transactionId: result.id };
+  }
+}
+
+async function enrollAndCharge(
+  gateway: PaymentGateway,
+  customerId: string,
+): Promise<void> {
+  await gateway.charge({ amountDollars: 49, customerId });
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Domain services call `stripe.createCharge` directly with cents and tokens.
+
+**Good:** Domain depends on `PaymentGateway`; only the adapter knows Stripe.
+
+## Real World Usage
+
+- Wrapping analytics, auth, email, storage SDKs
+- Migrating from library A to B behind a stable port
+- Normalizing browser APIs for SSR-safe interfaces
+- Legacy SOAP/XML clients behind modern TypeScript ports
+
+## Common Mistakes
+
+- “Adapter” that still returns vendor DTOs unchanged
+- Giant adapters that become Facades with business rules mixed in
+- Adapting inside every feature instead of once at the edge
+- Class-adapter inheritance that couples you forever to the adaptee
+
+## Interview Questions
+
+1. Object adapter vs class adapter — which and why in TypeScript?
+2. How does Adapter differ from Facade?
+3. How does Adapter differ from Bridge?
+4. Where should adapters live in a feature-based architecture?
+
+## Practical Exercises
+
+1. Wrap `localStorage` behind a `KeyValueStore` target with an in-memory adapter for tests.
+2. Introduce a payment port and move one direct SDK call behind an adapter.
+3. Write mapping tests: vendor payload → domain type and back where needed.
+
+## Developer Notes
+
+- Related: Bridge (separate hierarchy abstractions), Decorator (same interface, added behavior), Facade (simplify a subsystem), Proxy (control access).
+- Hexagonal / ports-and-adapters architecture is Adapter at scale.
+- Keep adapters thin — mapping and protocol only.
+
+## Summary
+
+Adapter makes an existing interface usable by translating it into the Target your clients already understand. Put adapters on the boundary, keep them thin, and let the domain stay vendor-agnostic.

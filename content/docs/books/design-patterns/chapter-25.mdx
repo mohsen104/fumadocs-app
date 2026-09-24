@@ -1,0 +1,150 @@
+---
+title: "Chapter 25: Visitor"
+description: "Represent an operation to be performed on elements of an object structure — add operations without changing the classes."
+---
+
+# Chapter 25: Visitor
+
+## Overview
+
+**Visitor** represents an operation to be performed on the elements of an object structure. You can define a new operation without changing the classes of the elements on which it operates — powerful for compilers and document tools, awkward when element types change often.
+
+## What You Should Learn
+
+- Double dispatch via `accept` / `visitX`
+- When Visitor helps vs when it hurts
+- TypeScript alternatives (discriminated unions + `switch`)
+- Relation to Interpreter and Iterator
+
+## Key Concepts
+
+### Intent
+
+Represent an operation to be performed on the elements of an object structure. Visitor lets you define a new operation without changing the classes of the elements on which it operates.
+
+### Participants
+
+- **Visitor** — declares `visitConcreteElement` for each element type
+- **ConcreteVisitor** — implements operations
+- **Element** — defines `accept(visitor)`
+- **ConcreteElement** — implements `accept` by calling the right `visit` method
+- **ObjectStructure** — enumerates elements; may be Composite
+
+### Applicability
+
+- An object structure contains many classes with differing interfaces, and you want operations that depend on concrete classes
+- Many distinct operations need to be performed and you want to avoid polluting element classes
+- The element class hierarchy is stable; operations change often
+
+### Consequences
+
+- Makes adding new *operations* easy
+- Makes adding new *element types* hard (every visitor breaks)
+- Visits can accumulate state across the structure
+- Breaking encapsulation — visitors often need element internals
+- Double dispatch can feel heavy in TypeScript
+
+## Important Lessons
+
+- Visitor trades element extensibility for operation extensibility
+- Prefer discriminated unions for closed ASTs in TypeScript
+- Keep `accept` boring — one line forwarding to the visitor
+- Do not use Visitor to paper over a missing common interface
+
+## Practical Examples
+
+```ts title="typescript"
+// Classical Visitor sketch
+type ShapeVisitor = {
+  visitCircle(circle: Circle): void;
+  visitRect(rect: Rect): void;
+};
+
+interface Shape {
+  accept(visitor: ShapeVisitor): void;
+}
+
+class Circle implements Shape {
+  constructor(readonly radius: number) {}
+  accept(visitor: ShapeVisitor): void {
+    visitor.visitCircle(this);
+  }
+}
+
+class Rect implements Shape {
+  constructor(
+    readonly width: number,
+    readonly height: number,
+  ) {}
+  accept(visitor: ShapeVisitor): void {
+    visitor.visitRect(this);
+  }
+}
+
+class AreaVisitor implements ShapeVisitor {
+  total = 0;
+  visitCircle(circle: Circle): void {
+    this.total += Math.PI * circle.radius ** 2;
+  }
+  visitRect(rect: Rect): void {
+    this.total += rect.width * rect.height;
+  }
+}
+
+// TypeScript-native alternative for closed sets
+type ShapeUnion =
+  | { readonly type: "circle"; readonly radius: number }
+  | { readonly type: "rect"; readonly width: number; readonly height: number };
+
+function area(shape: ShapeUnion): number {
+  switch (shape.type) {
+    case "circle":
+      return Math.PI * shape.radius ** 2;
+    case "rect":
+      return shape.width * shape.height;
+  }
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Add `area()`, `serialize()`, `draw()` to every element class until the hierarchy is unreadable — *or* introduce Visitor when a union `switch` would do.
+
+**Good:** Use Visitor when element types are stable and operations proliferate; use unions when the set is closed and local.
+
+## Real World Usage
+
+- Compilers (type check, codegen, pretty-print over AST)
+- Document exporters over glyph trees
+- Static analysis passes
+- Serialization of heterogeneous graphs
+
+## Common Mistakes
+
+- Applying Visitor to frequently changing domain models
+- Visitors that require public fields everywhere (encapsulation collapse)
+- Forgetting new element types break all visitors
+- Overbuilding double dispatch when one function per operation is enough
+
+## Interview Questions
+
+1. What extensibility trade-off does Visitor make?
+2. What is double dispatch here?
+3. When are discriminated unions better in TypeScript?
+4. How does Visitor relate to Iterator and Composite?
+
+## Practical Exercises
+
+1. Implement `accept`/`visit` for an exam node tree with a scoring visitor and a TOC visitor.
+2. Rewrite the same operations with a discriminated union; compare churn when adding a node type vs an operation.
+3. Add a validating visitor that collects errors without mutating nodes.
+
+## Developer Notes
+
+- Related: Composite, Interpreter, Iterator.
+- `ts-pattern` or exhaustive `switch` helps replace classical Visitor safely.
+- If you need both easy new types *and* easy new operations, look at other approaches (expression problem) — no free lunch.
+
+## Summary
+
+Visitor adds operations across a stable object structure without modifying element classes. Reach for it when operations proliferate; prefer TypeScript unions for small closed ASTs — and respect the extensibility trade-off either way.

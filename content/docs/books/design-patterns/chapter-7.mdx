@@ -1,0 +1,125 @@
+---
+title: "Chapter 7: Singleton"
+description: "Ensure a class has one instance and provide a global access point — and know when that is a design smell."
+---
+
+# Chapter 7: Singleton
+
+## Overview
+
+**Singleton** ensures a class has only one instance and provides a global access point to it. It is the most abused pattern in the catalog: sometimes you need one logger or config; often you need testable dependency injection instead of a hidden global.
+
+## What You Should Learn
+
+- The classical intent and implementation pitfalls
+- Threading/async concerns (less relevant in single-threaded JS, still real in workers)
+- Why Singletons hurt tests and replaceability
+- Healthier alternatives in TypeScript apps
+
+## Key Concepts
+
+### Intent
+
+Ensure a class only has one instance, and provide a global point of access to it.
+
+### Participants
+
+- **Singleton** — defines a static accessor (`getInstance`), owns the unique instance, and restricts construction
+
+### Applicability
+
+- Exactly one instance must be available to clients
+- The single instance should be extensible by subclassing, and clients should use the subclass without changing code
+
+### Consequences
+
+- Controlled access to the sole instance
+- Reduced namespace pollution versus raw globals
+- Permits refinement via subclassing (classical claim)
+- Introduces global state — hidden dependencies, harder tests, harder concurrency reasoning
+
+## Important Lessons
+
+- “Only one in production” ≠ “must be a Singleton type”
+- Prefer composition roots: create once, inject everywhere
+- Module-level exports in ES modules are already singleton-scoped per runtime
+- Laziness and reset hooks matter for tests
+
+## Practical Examples
+
+```ts title="typescript"
+// Classical Singleton (use sparingly)
+class AppConfig {
+  private static instance: AppConfig | undefined;
+  readonly apiBaseUrl: string;
+
+  private constructor(apiBaseUrl: string) {
+    this.apiBaseUrl = apiBaseUrl;
+  }
+
+  static getInstance(): AppConfig {
+    if (!AppConfig.instance) {
+      AppConfig.instance = new AppConfig(process.env.API_BASE_URL ?? "/api");
+    }
+    return AppConfig.instance;
+  }
+
+  /** @internal test helper */
+  static resetForTests(): void {
+    AppConfig.instance = undefined;
+  }
+}
+
+// Prefer: create once at the edge, inject
+type Config = { readonly apiBaseUrl: string };
+
+function createConfig(env: NodeJS.ProcessEnv): Config {
+  return { apiBaseUrl: env.API_BASE_URL ?? "/api" };
+}
+
+function fetchUsers(config: Config): Promise<Response> {
+  return fetch(`${config.apiBaseUrl}/users`);
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** `Database.getInstance().query(...)` inside every feature function — invisible coupling, unmockable in unit tests.
+
+**Good:** Pass a `db` collaborator (or use a DI container / React context) created once in `main` / layout providers.
+
+## Real World Usage
+
+- Process-wide caches, metric registries, or feature-flag clients when the platform already expects one
+- Truly unique hardware or window resources (rare in web apps)
+- Acknowledgement that an ES module export *is* a singleton for that module graph
+
+## Common Mistakes
+
+- Singleton as a trophy for “I know patterns”
+- Mutable global singleton state shared across requests in server runtimes (Next.js caution)
+- No reset path — tests leak state between cases
+- Using Singleton to hide that the design needs an interface
+
+## Interview Questions
+
+1. What problem does Singleton claim to solve?
+2. Why do Singletons complicate unit testing?
+3. How do ES modules relate to Singleton lifetime?
+4. What alternatives preserve “one instance” without global access?
+
+## Practical Exercises
+
+1. Find a `getInstance()` in your codebase and replace one call site with injection.
+2. Write a test that fails because of leaked singleton state; then add a reset or remove the singleton.
+3. Document whether your logger is a Singleton by type or merely by composition-root choice.
+
+## Developer Notes
+
+- Related: Abstract Factory / Builder / Prototype sometimes implemented as a single shared instance — still prefer injection of that instance.
+- In serverless/edge, “singleton” may be per-isolate and surprise you — avoid request-scoped data on module globals.
+- If you must use one, keep it immutable after init.
+
+## Summary
+
+Singleton guarantees a unique instance with global access. Prefer creating once and injecting. Reserve the pattern for rare cases where a true single resource and global access are intentional — and document the trade-off.

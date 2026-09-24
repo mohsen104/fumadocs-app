@@ -1,0 +1,138 @@
+---
+title: "Chapter 16: Command"
+description: "Encapsulate a request as an object — queue it, log it, and support undo/redo."
+---
+
+# Chapter 16: Command
+
+## Overview
+
+**Command** encapsulates a request as an object, thereby letting you parameterize clients with different requests, queue or log requests, and support undoable operations. Editors, wizards, and job queues lean on this pattern heavily.
+
+## What You Should Learn
+
+- Command, Receiver, Invoker collaboration
+- Undo/redo with mementos or inverse operations
+- Macro commands
+- Mapping to Redux-style actions and job systems
+
+## Key Concepts
+
+### Intent
+
+Encapsulate a request as an object, thereby letting you parameterize clients with different requests, queue or log requests, and support undoable operations.
+
+### Participants
+
+- **Command** — declares `execute` (and often `undo`)
+- **ConcreteCommand** — binds a Receiver to an action
+- **Client** — creates commands and sets receivers
+- **Invoker** — asks the command to carry out the request
+- **Receiver** — knows how to perform the work
+
+### Applicability
+
+- Parameterize objects by an action to perform
+- Specify, queue, and execute requests at different times
+- Support undo / redo / transactional behavior
+- Support logging and callback structures
+- Structure a system around high-level operations built on primitives (macros)
+
+### Consequences
+
+- Decouples invoker from receiver
+- Commands are first-class objects (store, pass, compose)
+- Easy to add new commands without changing existing classes
+- Can lead to many small command types
+
+## Important Lessons
+
+- Undo needs either inverse operations or stored before-state (Memento)
+- Keep commands focused; fat commands become services
+- MacroCommand composes child commands
+- Idempotency matters when commands are retried from queues
+
+## Practical Examples
+
+```ts title="typescript"
+type Command = {
+  readonly execute: () => void;
+  readonly undo: () => void;
+};
+
+type Document = { text: string };
+
+function insertText(doc: Document, index: number, chunk: string): Command {
+  return {
+    execute() {
+      doc.text = doc.text.slice(0, index) + chunk + doc.text.slice(index);
+    },
+    undo() {
+      doc.text =
+        doc.text.slice(0, index) + doc.text.slice(index + chunk.length);
+    },
+  };
+}
+
+class EditorInvoker {
+  private readonly history: Command[] = [];
+
+  run(cmd: Command): void {
+    cmd.execute();
+    this.history.push(cmd);
+  }
+
+  undo(): void {
+    const cmd = this.history.pop();
+    cmd?.undo();
+  }
+}
+
+const doc: Document = { text: "Hello" };
+const invoker = new EditorInvoker();
+invoker.run(insertText(doc, 5, " World"));
+invoker.undo();
+```
+
+## Bad vs Good Approach
+
+**Bad:** UI buttons call deeply into domain mutators with no history or audit trail.
+
+**Good:** UI creates commands; invoker executes and records them for undo/audit.
+
+## Real World Usage
+
+- Text/graphic editors with undo stacks
+- Transaction scripts and unit-of-work batches
+- Job/queue payloads as serialized commands
+- Wizard “finish” macros applying multiple steps
+
+## Common Mistakes
+
+- Commands that undo incorrectly after intervening edits
+- Storing non-serializable closures when you need durable queues
+- Anemic receivers with all logic jammed into commands (or the opposite extreme)
+- Missing failure handling for partial macro execution
+
+## Interview Questions
+
+1. How do Command objects enable undo?
+2. What are Invoker and Receiver roles?
+3. How do macros work?
+4. How does this relate to CQRS or Redux actions?
+
+## Practical Exercises
+
+1. Implement undo/redo (two stacks) for three document operations.
+2. Build a MacroCommand that enrolls a user and sends email; define failure policy.
+3. Serialize a command to JSON and replay it (explicit data, not closures).
+
+## Developer Notes
+
+- Related: Memento, Composite (macros), Prototype (copy commands), Strategy (similar structure, different intent).
+- Prefer plain data commands + handlers for distributed systems.
+- In React, intentional action objects + reducers echo Command ideas.
+
+## Summary
+
+Command turns requests into objects you can execute, queue, log, and reverse. Use it when timing, history, or parameterization of actions matter — and design undo as carefully as execute.

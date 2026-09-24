@@ -1,0 +1,133 @@
+---
+title: "Chapter 1: Introduction to Design Patterns"
+description: "What design patterns are, how to describe and select them, and how the catalog is organized."
+---
+
+# Chapter 1: Introduction to Design Patterns
+
+## Overview
+
+This chapter defines the vocabulary of the catalog: what a pattern is, how to describe one, how to choose among candidates, and how creational, structural, and behavioral families differ. Everything later assumes this shared frame.
+
+## What You Should Learn
+
+- The elements of a pattern description (intent, motivation, structure, consequences)
+- How design principles (interfaces, composition, encapsulation of variation) drive pattern use
+- How to select a pattern from a problem, not from a fashion
+- How the rest of the handbook is organized
+
+## Key Concepts
+
+### Reusable object-oriented design
+
+Experienced designers reuse solutions. Patterns capture those solutions so less experienced engineers can apply proven structure without rediscovering it under deadline pressure.
+
+### Pattern description template
+
+Useful entries share a shape:
+
+- **Intent** — what problem it addresses in one sentence
+- **Motivation** — a concrete scenario
+- **Applicability** — when to reach for it
+- **Structure / participants** — who collaborates
+- **Collaborations & consequences** — how it works and what you trade
+- **Implementation notes** — language-specific pitfalls
+- **Related patterns** — neighbors in the catalog
+
+### Program to an interface, not an implementation
+
+Clients depend on abstractions (TypeScript `interface` / type contracts), not concrete classes. Patterns introduce those abstractions where variation is expected.
+
+### Favor object composition over class inheritance
+
+Inheritance is static and white-box. Composition is dynamic and black-box. Many patterns replace deep hierarchies with collaborators you can swap at runtime or in tests.
+
+### Encapsulate the concept that varies
+
+Find what changes (algorithm, product family, request handling) and isolate it behind a stable boundary. Patterns are named ways to do that isolation.
+
+### How to select a pattern
+
+1. Scan intents for a match to your pain.
+2. Study consequences — especially complexity cost.
+3. Look at related patterns so you do not pick a cousin by mistake.
+4. Prefer the simplest structure that keeps tomorrow’s change cheap.
+
+## Important Lessons
+
+- Patterns are communication tools as much as code structures
+- A pattern without a real variation point is accidental complexity
+- Inheritance, interfaces, and delegation appear repeatedly for a reason
+- Knowing the catalog helps you refactor toward clarity
+- TypeScript offers unions and modules — still map them to classic intents
+
+## Practical Examples
+
+```ts title="typescript"
+// Variation: notification channel. Encapsulate behind an interface.
+type Notifier = {
+  readonly send: (userId: string, message: string) => Promise<void>;
+};
+
+class EmailNotifier implements Notifier {
+  async send(userId: string, message: string): Promise<void> {
+    await emailProvider.send(userId, message);
+  }
+}
+
+class SmsNotifier implements Notifier {
+  async send(userId: string, message: string): Promise<void> {
+    await smsProvider.send(userId, message);
+  }
+}
+
+// Client programs to Notifier — Strategy / Bridge-adjacent shape
+async function notifyExamReady(
+  notifier: Notifier,
+  userId: string,
+): Promise<void> {
+  await notifier.send(userId, "Your exam results are ready.");
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** “We need an Abstract Factory Singleton Proxy Mediator for the login form.”
+
+**Good:** “Login has two auth providers and we need to swap them in tests — a Strategy (or simple interface + DI) is enough.”
+
+## Real World Usage
+
+- Kickoff design sessions with “what varies?” before drawing boxes
+- Onboarding: teach pattern names so reviews stay short
+- Legacy rescue: recognize emergent patterns and complete them deliberately
+
+## Common Mistakes
+
+- Learning UML diagrams without learning applicability and consequences
+- Forcing classical class hierarchies where functions and closures suffice
+- Using patterns to impress instead of to reduce coupling
+- Ignoring framework facilities that already implement the pattern
+
+## Interview Questions
+
+1. List the main sections you expect in a pattern description.
+2. Explain “program to an interface” with a TypeScript example.
+3. Why might composition be preferable to inheritance for reuse?
+4. How would you choose between Strategy and Template Method?
+
+## Practical Exercises
+
+1. Take one messy module. Write “what varies” in one sentence. Name a candidate pattern.
+2. Rewrite a deep inheritance tree into composition for one collaborator.
+3. Build a cheat sheet: problem symptom → pattern family → 2 candidate patterns.
+
+## Developer Notes
+
+- In TypeScript, `interface` + dependency injection often replaces abstract class factories.
+- Discriminated unions can replace some Visitor / Interpreter ceremony for closed sets of variants.
+- Still learn the classical forms — they appear in libraries, interviews, and older codebases.
+
+## Summary
+
+Design patterns name proven ways to encapsulate variation while keeping clients stable. Master the description template, the guiding principles, and the selection process — then the catalog chapters become a toolbox instead of trivia.

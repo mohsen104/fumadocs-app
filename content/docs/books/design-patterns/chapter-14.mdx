@@ -1,0 +1,155 @@
+---
+title: "Chapter 14: Proxy"
+description: "Provide a surrogate that controls access to another object — lazy load, protect, remote, or log."
+---
+
+# Chapter 14: Proxy
+
+## Overview
+
+**Proxy** provides a placeholder or surrogate for another object to control access to it. Common flavors: virtual (lazy), protection (auth), remote (network stub), and smart reference (counting, locking, logging).
+
+## What You Should Learn
+
+- Proxy variants and when each applies
+- How Proxy differs from Decorator and Adapter
+- Lazy initialization patterns in TypeScript
+- Cost of an extra level of indirection
+
+## Key Concepts
+
+### Intent
+
+Provide a surrogate or placeholder for another object to control access to it.
+
+### Participants
+
+- **Subject** — common interface for RealSubject and Proxy
+- **RealSubject** — the real object the proxy represents
+- **Proxy** — implements Subject; holds reference/creation logic for RealSubject; controls access
+
+### Common kinds
+
+- **Virtual proxy** — create expensive objects on demand
+- **Protection proxy** — enforce permissions
+- **Remote proxy** — local representative of a remote object
+- **Smart reference** — extra actions on access (counting, locking, caching)
+
+### Applicability
+
+- A more versatile or sophisticated reference to an object than a simple pointer/reference is needed
+- Local representation of remote objects
+- Lazy creation of expensive objects
+- Access control and housekeeping around the real object
+
+### Consequences
+
+- Introduces a level of indirection with controllable side effects
+- Can hide the fact that an object lives elsewhere or is not yet created
+- Overuse adds latency and complexity
+
+## Important Lessons
+
+- Proxy *controls access*; Decorator *adds responsibilities* — similar structure, different intent
+- Keep Subject interfaces honest so clients can swap proxy/real
+- Lazy proxies must be thread/async-safe about double creation
+- Protection proxies belong near authorization policy, not buried in domain math
+
+## Practical Examples
+
+```ts title="typescript"
+type Image = {
+  readonly draw: () => void;
+};
+
+class RealImage implements Image {
+  constructor(private readonly filename: string) {
+    // expensive load
+  }
+
+  draw(): void {
+    surface.blit(this.filename);
+  }
+}
+
+class ImageProxy implements Image {
+  private real: RealImage | undefined;
+
+  constructor(private readonly filename: string) {}
+
+  draw(): void {
+    if (!this.real) {
+      this.real = new RealImage(this.filename);
+    }
+    this.real.draw();
+  }
+}
+
+type Document = { readonly images: readonly Image[] };
+
+const doc: Document = {
+  images: [new ImageProxy("cover.png"), new ImageProxy("diagram.png")],
+};
+```
+
+```ts title="typescript"
+// Protection proxy sketch
+type ExamAdminService = {
+  readonly publishResults: (examId: string) => Promise<void>;
+};
+
+function protectAdmin(
+  inner: ExamAdminService,
+  canPublish: () => boolean,
+): ExamAdminService {
+  return {
+    async publishResults(examId) {
+      if (!canPublish()) throw new Error("Forbidden");
+      await inner.publishResults(examId);
+    },
+  };
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Every caller manually checks permissions and lazy-loads resources with copy-pasted code.
+
+**Good:** Callers use the Subject; proxy enforces policy and lifecycle once.
+
+## Real World Usage
+
+- Lazy-loading images, ORM entities, and feature modules
+- API client stubs (remote proxy)
+- Authorization wrappers around admin operations
+- `Object.defineProperty` / ES proxies for instrumentation (related idea)
+
+## Common Mistakes
+
+- Proxy that changes the Subject contract
+- Doing heavy work in the proxy beyond access control/lifecycle
+- Confusing Proxy with Facade (subsystem simplification) or Decorator (feature stacking)
+- Leaking `RealSubject` to clients
+
+## Interview Questions
+
+1. Name three kinds of Proxy and one use case each.
+2. Proxy vs Decorator — intent difference?
+3. How would you implement a virtual proxy safely with async loading?
+4. Where do protection proxies belong in a layered app?
+
+## Practical Exercises
+
+1. Build a virtual proxy around an expensive report generator.
+2. Add a protection proxy that checks a permission function before mutating.
+3. Compare a hand-written proxy vs a Decorator that only logs — articulate the intent gap.
+
+## Developer Notes
+
+- Related: Adapter, Decorator, Flyweight.
+- Next.js `dynamic()` and React `lazy` are virtual-proxy cousins for modules/components.
+- Avoid proxying everything — indirection tax adds up.
+
+## Summary
+
+Proxy stands in for a real subject to control creation, access, or location. Match the proxy kind to the problem, keep the Subject stable, and prefer clear intent over clever wrappers.

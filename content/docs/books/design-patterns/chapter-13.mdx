@@ -1,0 +1,146 @@
+---
+title: "Chapter 13: Flyweight"
+description: "Share fine-grained objects efficiently by separating intrinsic shared state from extrinsic context."
+---
+
+# Chapter 13: Flyweight
+
+## Overview
+
+**Flyweight** supports huge numbers of fine-grained objects by sharing common intrinsic state and passing extrinsic state into operations. Character glyphs in a document editor are the textbook case; similar ideas appear in icon caches and pooled game entities.
+
+## What You Should Learn
+
+- Intrinsic vs extrinsic state
+- How factories manage shared flyweights
+- When sharing pays off versus when it complicates code
+- Memory vs complexity trade-offs
+
+## Key Concepts
+
+### Intent
+
+Use sharing to support large numbers of fine-grained objects efficiently.
+
+### Participants
+
+- **Flyweight** — interface through which flyweights can receive extrinsic state
+- **ConcreteFlyweight** — stores intrinsic state; shareable
+- **UnsharedConcreteFlyweight** — optional non-shared objects in the hierarchy
+- **FlyweightFactory** — creates and manages flyweight instances
+- **Client** — stores extrinsic state; passes it to flyweight operations
+
+### Intrinsic vs extrinsic
+
+- **Intrinsic** — shareable, independent of context (glyph shape for `'A'`)
+- **Extrinsic** — context-specific (position, color); supplied by the client per call
+
+### Applicability
+
+- An application uses a large number of objects
+- Storage costs are high because of sheer quantity
+- Most object state can be made extrinsic
+- Many groups of objects can be replaced by few shared objects once extrinsic state is removed
+- Identity of the object is not important to the application
+
+### Consequences
+
+- Storage savings can be dramatic
+- Computational cost may rise (recomputing/extrinsic passing)
+- Clients must manage extrinsic state carefully
+- Sharing complicates identity and mutability
+
+## Important Lessons
+
+- Flyweight is an optimization pattern with a clear cost model
+- Shared flyweights should be immutable intrinsic data
+- Factories memoize by key (`char`, `iconName`, `tileType`)
+- Do not invent Flyweight before measuring memory pressure
+
+## Practical Examples
+
+```ts title="typescript"
+type GlyphFlyweight = {
+  readonly char: string;
+  readonly draw: (x: number, y: number, color: string) => void;
+};
+
+class GlyphFactory {
+  private readonly cache = new Map<string, GlyphFlyweight>();
+
+  get(char: string): GlyphFlyweight {
+    const existing = this.cache.get(char);
+    if (existing) return existing;
+
+    const flyweight: GlyphFlyweight = {
+      char,
+      draw(x, y, color) {
+        // intrinsic: char; extrinsic: x, y, color
+        surface.paint(char, x, y, color);
+      },
+    };
+    this.cache.set(char, flyweight);
+    return flyweight;
+  }
+}
+
+type PlacedChar = {
+  readonly glyph: GlyphFlyweight;
+  readonly x: number;
+  readonly y: number;
+  readonly color: string;
+};
+
+const factory = new GlyphFactory();
+const line: PlacedChar[] = [
+  { glyph: factory.get("H"), x: 0, y: 0, color: "#111" },
+  { glyph: factory.get("i"), x: 8, y: 0, color: "#111" },
+];
+
+for (const placed of line) {
+  placed.glyph.draw(placed.x, placed.y, placed.color);
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** One heavyweight object per character including font tables and metrics copied thousands of times.
+
+**Good:** One shared glyph per character; document stores positions and styles extrinsically.
+
+## Real World Usage
+
+- Text editors and terminal renderers
+- Map tiles / particle systems / game prefabs
+- Icon and avatar template caching
+- Style tokens shared across design-system nodes
+
+## Common Mistakes
+
+- Mutating shared intrinsic state (corrupts all users)
+- Calling everything a Flyweight without sharing
+- Forcing extrinsic state management when object counts are small
+- Using object identity for logic when instances are shared
+
+## Interview Questions
+
+1. Define intrinsic vs extrinsic state with an example.
+2. What role does the FlyweightFactory play?
+3. When is Flyweight the wrong optimization?
+4. How does Flyweight relate to Composite in a document editor?
+
+## Practical Exercises
+
+1. Build a factory that shares style objects keyed by `{font,size,weight}`.
+2. Measure memory before/after sharing in a synthetic 100k node tree.
+3. Find a cache in your app that is already a Flyweight; document intrinsic keys.
+
+## Developer Notes
+
+- Related: Composite, State, Strategy (sometimes flyweight strategies), Singleton (factory often unique).
+- `Map` memoization is the usual TypeScript implementation.
+- In React, careful memoization of heavy immutable props is a cousin idea — not identical.
+
+## Summary
+
+Flyweight shares intrinsic state across many contextual uses so fine-grained objects stay affordable. Measure first, keep shared state immutable, and let clients own extrinsic context.

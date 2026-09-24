@@ -7,7 +7,8 @@
     "effective-typescript",
     "refactoring",
     "pragmatic-programmer",
-    "you-dont-know-js-yet"
+    "you-dont-know-js-yet",
+    "design-patterns"
   ],
   "defaultOpen": true
 }

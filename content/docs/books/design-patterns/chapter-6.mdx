@@ -1,0 +1,130 @@
+---
+title: "Chapter 6: Prototype"
+description: "Create new objects by cloning a prototypical instance instead of relying on brittle constructors."
+---
+
+# Chapter 6: Prototype
+
+## Overview
+
+**Prototype** creates objects by copying a prototypical instance. When construction is expensive, varied, or driven by runtime configuration, cloning a configured example beats wiring constructors everywhere.
+
+## What You Should Learn
+
+- When cloning beats `new` + reconfiguration
+- Shallow versus deep copy pitfalls
+- Prototype registries as catalogs of examples
+- TypeScript cloning strategies (`structuredClone`, custom `clone`)
+
+## Key Concepts
+
+### Intent
+
+Specify the kinds of objects to create using a prototypical instance, and create new objects by copying this prototype.
+
+### Participants
+
+- **Prototype** — declares `clone()`
+- **ConcretePrototype** — implements cloning
+- **Client** — asks a prototype to clone itself
+- **Prototype Manager** (optional) — registry of named prototypes
+
+### Applicability
+
+- Classes to instantiate are specified at runtime
+- You want to avoid building a factory class hierarchy parallel to products
+- Instances have few different combinations of state; cloning is cheaper than constructing
+
+### Consequences
+
+- Hides concrete product classes from clients
+- Adding products needs no new creator classes — register another prototype
+- Cloning can be subtle (graphs, identity, shared mutable state)
+- Every prototype must implement a sound copy
+
+## Important Lessons
+
+- Prototype is about *copying configured instances*
+- Decide shallow vs deep copy explicitly — bugs hide here
+- Registries turn prototypes into a data-driven factory
+- Prefer immutable prototypes when sharing is intentional
+
+## Practical Examples
+
+```ts title="typescript"
+type Shape = {
+  readonly id: string;
+  readonly kind: "circle" | "rect";
+  readonly x: number;
+  readonly y: number;
+  clone(id: string): Shape;
+};
+
+function createCircle(id: string, x: number, y: number, radius: number): Shape & { radius: number } {
+  return {
+    id,
+    kind: "circle",
+    x,
+    y,
+    radius,
+    clone(newId) {
+      return createCircle(newId, this.x, this.y, this.radius);
+    },
+  };
+}
+
+const library = new Map<string, Shape>();
+library.set("default-circle", createCircle("proto-circle", 0, 0, 10));
+
+function spawn(name: string, id: string): Shape {
+  const proto = library.get(name);
+  if (!proto) throw new Error(`Unknown prototype: ${name}`);
+  return proto.clone(id);
+}
+
+const c1 = spawn("default-circle", "c1");
+const c2 = spawn("default-circle", "c2");
+```
+
+## Bad vs Good Approach
+
+**Bad:** Giant switch constructing every shape variant with duplicated defaults.
+
+**Good:** Seed a registry with configured prototypes; spawn by name and tweak afterward if needed.
+
+## Real World Usage
+
+- Graphic editors (clone stamped shapes)
+- Game entities and prefab systems
+- Cloning complex config graphs for per-tenant overrides
+- Reducing cost of expensive setup (parsed grammars, warmed caches) via copy-on-write designs
+
+## Common Mistakes
+
+- Accidental shared mutable state after shallow clone
+- Forgetting identity fields (`id`) that must be unique per clone
+- Using Prototype where a simple factory function is clearer
+- Circular references without a cloning plan
+
+## Interview Questions
+
+1. When is Prototype preferable to Factory Method?
+2. What goes wrong with shallow copies of object graphs?
+3. What is a prototype registry?
+4. How would you clone in TypeScript safely?
+
+## Practical Exercises
+
+1. Implement `clone()` for a nested exam question tree; prove originals are untouched.
+2. Build a registry of three email templates and spawn personalized copies.
+3. Compare `structuredClone` vs hand-written clone for a type with `Date` and `Map`.
+
+## Developer Notes
+
+- Related: Abstract Factory, Composite, Decorator (often clone decorated graphs carefully).
+- Immer and immutable update libraries are spiritual cousins for state trees.
+- Avoid `JSON.parse(JSON.stringify(x))` for cloning domain objects with methods or special types.
+
+## Summary
+
+Prototype creates new instances by copying exemplars, which simplifies dynamic product sets and expensive construction. Master cloning semantics and registries — the pattern fails when copies share mutable guts by accident.

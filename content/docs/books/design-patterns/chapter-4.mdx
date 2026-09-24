@@ -1,0 +1,149 @@
+---
+title: "Chapter 4: Builder"
+description: "Construct complex objects step by step and keep the same construction process reusable."
+---
+
+# Chapter 4: Builder
+
+## Overview
+
+**Builder** separates the construction of a complex object from its representation so the same construction steps can create different representations. Think query builders, report directors, or multi-step exam paper assembly.
+
+## What You Should Learn
+
+- When telescoping constructors and huge option bags become unreadable
+- How Director + Builder collaborate
+- How fluent builders differ from classical GoF Builder
+- Trade-offs versus Abstract Factory and Factory Method
+
+## Key Concepts
+
+### Intent
+
+Separate the construction of a complex object from its representation so that the same construction process can create different representations.
+
+### Participants
+
+- **Builder** — abstract steps (`buildHeader`, `buildBody`, …)
+- **ConcreteBuilder** — implements steps and provides `getResult()`
+- **Director** — orders the steps (optional but clarifying)
+- **Product** — the complex object under construction
+
+### Applicability
+
+- Construction algorithm should be independent of parts and assembly
+- The construction process must allow different representations
+- You need fine control over construction that a single constructor cannot express safely
+
+### Consequences
+
+- Isolates code for construction and representation
+- Lets you vary the product’s internal structure
+- Construction process is more controlled and visible
+- May require a rigid interface of build steps
+
+## Important Lessons
+
+- Builder shines for *complex, multi-step* products
+- Directors encode recipes; builders encode representation details
+- Fluent APIs are a popular TypeScript idiom of the same idea
+- Validate invariants in `build()` / `getResult()`, not halfway through silent partial states
+
+## Practical Examples
+
+```ts title="typescript"
+type ExamPaper = {
+  readonly title: string;
+  readonly sections: readonly { title: string; questionIds: readonly string[] }[];
+  readonly timeLimitMinutes: number;
+};
+
+type ExamPaperBuilder = {
+  setTitle(title: string): ExamPaperBuilder;
+  addSection(title: string, questionIds: readonly string[]): ExamPaperBuilder;
+  setTimeLimit(minutes: number): ExamPaperBuilder;
+  build(): ExamPaper;
+};
+
+function createExamPaperBuilder(): ExamPaperBuilder {
+  let title = "";
+  const sections: { title: string; questionIds: readonly string[] }[] = [];
+  let timeLimitMinutes = 60;
+
+  const builder: ExamPaperBuilder = {
+    setTitle(next) {
+      title = next;
+      return builder;
+    },
+    addSection(sectionTitle, questionIds) {
+      sections.push({ title: sectionTitle, questionIds });
+      return builder;
+    },
+    setTimeLimit(minutes) {
+      timeLimitMinutes = minutes;
+      return builder;
+    },
+    build() {
+      if (!title) throw new Error("Exam title is required");
+      if (sections.length === 0) throw new Error("At least one section required");
+      return {
+        title,
+        sections: [...sections],
+        timeLimitMinutes,
+      };
+    },
+  };
+
+  return builder;
+}
+
+const midterm = createExamPaperBuilder()
+  .setTitle("Algorithms Midterm")
+  .addSection("Warm-up", ["q1", "q2"])
+  .addSection("Graphs", ["q3", "q4", "q5"])
+  .setTimeLimit(90)
+  .build();
+```
+
+## Bad vs Good Approach
+
+**Bad:** A constructor with twelve parameters and three boolean flags nobody remembers.
+
+**Good:** Named build steps, validation at the end, immutable product returned once.
+
+## Real World Usage
+
+- SQL/query builders and HTTP request builders
+- PDF/report generation with multiple output formats
+- Test data builders (`UserBuilder`) for readable fixtures
+- Multi-format export (JSON vs CSV) sharing one director recipe
+
+## Common Mistakes
+
+- Builder for trivial objects (overkill)
+- Mutable products that keep changing after `build()`
+- Skipping validation so callers receive illegal partial graphs
+- Confusing Builder with Abstract Factory (families vs stepwise assembly)
+
+## Interview Questions
+
+1. What problem does Builder solve that telescoping constructors do not?
+2. What is the Director’s role?
+3. How do fluent builders relate to the classical pattern?
+4. When is Abstract Factory a better fit?
+
+## Practical Exercises
+
+1. Replace a wide options object in your codebase with a builder that validates required fields.
+2. Write two concrete builders (Markdown report vs HTML report) driven by one director.
+3. Add a test that asserts `build()` throws when a required step is skipped.
+
+## Developer Notes
+
+- Prefer immutable products; clone builder state if reuse is needed.
+- Related: Abstract Factory (families), Prototype (clone finished products), Facade (simpler entry for clients).
+- In domain-driven design, builders often live near aggregate roots.
+
+## Summary
+
+Builder constructs complex products step by step with a reusable process and clear validation points. Reach for it when assembly is multi-stage and representations diverge; keep simple factories for simple objects.

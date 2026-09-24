@@ -1,0 +1,169 @@
+---
+title: "Chapter 19: Mediator"
+description: "Define an object that encapsulates how a set of objects interact — loosen chaotic many-to-many coupling."
+---
+
+# Chapter 19: Mediator
+
+## Overview
+
+**Mediator** defines an object that encapsulates how a set of colleagues interact. Instead of every widget talking to every other widget, colleagues talk only to the mediator — dialogs, chat rooms, and workflow hubs use this shape.
+
+## What You Should Learn
+
+- Replacing tangled interaction graphs with a hub
+- Colleague vs mediator responsibilities
+- Difference from Facade and Observer
+- Risks of a god mediator
+
+## Key Concepts
+
+### Intent
+
+Define an object that encapsulates how a set of objects interact. Mediator promotes loose coupling by keeping objects from referring to each other explicitly, and it lets you vary their interaction independently.
+
+### Participants
+
+- **Mediator** — interface for colleague communication
+- **ConcreteMediator** — knows colleagues; implements coordination
+- **Colleague** — knows its mediator; communicates through it instead of peers
+
+### Applicability
+
+- A set of objects communicate in well-defined but complex ways
+- Reusing an object is hard because it refers to many others
+- Behavior distributed between several classes should be customizable without many subclasses
+
+### Consequences
+
+- Limits subclassing (protocols change in the mediator)
+- Decouples colleagues
+- Simplifies object protocols (one-to-many replace many-to-many)
+- Abstracts how objects cooperate
+- Centralizes control — can become complex itself
+
+## Important Lessons
+
+- Mediator is about *interaction policy*, not just convenience wrappers
+- Colleagues should not hold references to each other
+- Split mediators when the hub grows into a god object
+- UI dialogs are the classic teaching example; workflows are the modern one
+
+## Practical Examples
+
+```ts title="typescript"
+type Mediator = {
+  readonly notify: (sender: Colleague, event: string) => void;
+};
+
+interface Colleague {
+  readonly setMediator: (m: Mediator) => void;
+}
+
+class ExamFormMediator implements Mediator {
+  constructor(
+    private readonly titleInput: TextField,
+    private readonly durationInput: NumberField,
+    private readonly submitButton: Button,
+  ) {
+    titleInput.setMediator(this);
+    durationInput.setMediator(this);
+    submitButton.setMediator(this);
+  }
+
+  notify(sender: Colleague, event: string): void {
+    if (sender === this.titleInput && event === "change") {
+      this.submitButton.setEnabled(this.titleInput.value.trim().length > 0);
+    }
+    if (sender === this.submitButton && event === "click") {
+      publishExam({
+        title: this.titleInput.value,
+        durationMinutes: this.durationInput.value,
+      });
+    }
+  }
+}
+
+class TextField implements Colleague {
+  value = "";
+  private mediator: Mediator | undefined;
+
+  setMediator(m: Mediator): void {
+    this.mediator = m;
+  }
+
+  change(next: string): void {
+    this.value = next;
+    this.mediator?.notify(this, "change");
+  }
+}
+
+class NumberField implements Colleague {
+  value = 60;
+  private mediator: Mediator | undefined;
+  setMediator(m: Mediator): void {
+    this.mediator = m;
+  }
+}
+
+class Button implements Colleague {
+  private enabled = false;
+  private mediator: Mediator | undefined;
+
+  setMediator(m: Mediator): void {
+    this.mediator = m;
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+  }
+
+  click(): void {
+    if (!this.enabled) return;
+    this.mediator?.notify(this, "click");
+  }
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Each control imports and mutates five siblings directly.
+
+**Good:** Controls emit events to a mediator that owns the interaction rules.
+
+## Real World Usage
+
+- Complex forms and multi-step wizards
+- Air traffic–style coordination services
+- Chat room / presence hubs
+- Microservice orchestration “conductor” components (careful with scope)
+
+## Common Mistakes
+
+- Mediator that also owns persistence, auth, and rendering (god object)
+- Colleagues still secretly calling each other
+- Using Mediator when Observer on a shared store is simpler
+- Confusing Mediator with Facade (subsystem API vs peer coordination)
+
+## Interview Questions
+
+1. What coupling graph does Mediator replace?
+2. Mediator vs Observer?
+3. Mediator vs Facade?
+4. How do you keep a mediator from becoming a god class?
+
+## Practical Exercises
+
+1. Refactor a form where three fields enable/disable each other into a mediator.
+2. Split an oversized mediator into two use-case mediators.
+3. Draw before/after dependency graphs for a feature you know.
+
+## Developer Notes
+
+- Related: Observer (colleagues may observe mediator events), Facade.
+- Redux/store patterns sometimes play a mediator-like role for UI state.
+- Prefer explicit event names and typed payloads.
+
+## Summary
+
+Mediator centralizes chaotic peer interactions so colleagues stay reusable and focused. Keep the hub about coordination policy — and split it when it starts owning the world.

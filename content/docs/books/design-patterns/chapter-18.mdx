@@ -1,0 +1,138 @@
+---
+title: "Chapter 18: Iterator"
+description: "Provide a way to access elements of an aggregate sequentially without exposing its representation."
+---
+
+# Chapter 18: Iterator
+
+## Overview
+
+**Iterator** provides sequential access to aggregate elements without exposing underlying representation. Arrays, trees, and custom collections can all offer a uniform traversal story — in TypeScript, often via `Iterable` / `Iterator` protocols.
+
+## What You Should Learn
+
+- External vs internal iterators
+- How iterators support multiple simultaneous traversals
+- Mapping GoF Iterator to JS iteration protocols
+- Polymorphic iteration over Composite structures
+
+## Key Concepts
+
+### Intent
+
+Provide a way to access the elements of an aggregate object sequentially without exposing its underlying representation.
+
+### Participants
+
+- **Iterator** — interface for traversal (`first` / `next` / `isDone` / `currentItem`, or `next()`)
+- **ConcreteIterator** — implements traversal for a concrete aggregate
+- **Aggregate** — defines an interface for creating an iterator
+- **ConcreteAggregate** — implements creation of its concrete iterator
+
+### Applicability
+
+- Access aggregate contents without exposing internals
+- Support multiple traversals of aggregates
+- Provide a uniform interface for traversing different structures (polymorphic iteration)
+
+### Consequences
+
+- Supports variations in traversal (preorder, postorder, filtered)
+- Simplifies the Aggregate interface
+- More than one traversal can be pending on an aggregate
+- Iterators may break if the collection mutates during traversal (fail-fast policies vary)
+
+## Important Lessons
+
+- Prefer language iteration protocols when they fit
+- Decide mutation policy during iteration
+- Internal iterators (`forEach`) vs external (`for…of`) trade control
+- Tree iterators often need explicit stacks
+
+## Practical Examples
+
+```ts title="typescript"
+type ExamNode = {
+  readonly title: string;
+  readonly children?: readonly ExamNode[];
+};
+
+function* walkPreOrder(node: ExamNode): Generator<ExamNode> {
+  yield node;
+  for (const child of node.children ?? []) {
+    yield* walkPreOrder(child);
+  }
+}
+
+const exam: ExamNode = {
+  title: "Final",
+  children: [
+    { title: "MCQ", children: [{ title: "Q1" }, { title: "Q2" }] },
+    { title: "Essay", children: [{ title: "Q3" }] },
+  ],
+};
+
+const titles = [...walkPreOrder(exam)].map((n) => n.title);
+// ["Final", "MCQ", "Q1", "Q2", "Essay", "Q3"]
+```
+
+```ts title="typescript"
+// Custom Iterable aggregate
+class PageWindow implements Iterable<number> {
+  constructor(
+    private readonly start: number,
+    private readonly end: number,
+  ) {}
+
+  *[Symbol.iterator](): Iterator<number> {
+    for (let i = this.start; i <= this.end; i++) yield i;
+  }
+}
+
+for (const page of new PageWindow(1, 3)) {
+  // 1, 2, 3
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Clients dig into `node.children[i].children[j]` and duplicate traversal everywhere.
+
+**Good:** Aggregates expose iterators; algorithms consume sequences.
+
+## Real World Usage
+
+- Database cursors and paginated APIs
+- DOM/`querySelectorAll` style walks
+- Graph/tree analytics
+- Streaming parsers
+
+## Common Mistakes
+
+- Exposing internal arrays “temporarily” and calling it encapsulation
+- Mutating collections while iterating without a defined policy
+- Building a heavy classical Iterator class when a generator suffices
+- Forgetting that iterators can be lazy (side effects timing surprises)
+
+## Interview Questions
+
+1. What does Iterator hide from clients?
+2. External vs internal iteration — trade-offs?
+3. How do JS iterables relate to the GoF pattern?
+4. How would you iterate a Composite safely?
+
+## Practical Exercises
+
+1. Implement preorder and postorder generators for an exam tree.
+2. Make a custom collection `Iterable` and consume it with `for…of`.
+3. Add a filtered iterator that yields only leaf nodes.
+
+## Developer Notes
+
+- Related: Composite, Visitor, Factory Method (createIterator).
+- Prefer `Generator` for readability in TypeScript handbooks and apps.
+- React lists are not iterators — but deriving view models from walks is common.
+
+## Summary
+
+Iterator walks aggregates without leaking structure. Use language protocols and generators first; fall back to explicit iterator objects when you need richer traversal control.

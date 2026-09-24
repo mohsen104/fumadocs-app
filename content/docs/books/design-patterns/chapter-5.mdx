@@ -1,0 +1,139 @@
+---
+title: "Chapter 5: Factory Method"
+description: "Defer instantiation to subclasses — or to injectable creator functions — so clients depend on product abstractions."
+---
+
+# Chapter 5: Factory Method
+
+## Overview
+
+**Factory Method** defines an interface for creating an object but lets subclasses decide which class to instantiate. In TypeScript you often express the same idea with an overridable creator method or an injected factory function.
+
+## What You Should Learn
+
+- How creators decouple from concrete products
+- The classic inheritance-based form versus functional forms
+- When Factory Method is enough without Abstract Factory
+- Connection to Template Method
+
+## Key Concepts
+
+### Intent
+
+Define an interface for creating an object, but let subclasses decide which class to instantiate. Factory Method lets a class defer instantiation to subclasses.
+
+### Participants
+
+- **Product** — interface of objects the factory method creates
+- **ConcreteProduct** — implements Product
+- **Creator** — declares factory method; may contain logic that uses the product
+- **ConcreteCreator** — overrides factory method to return a ConcreteProduct
+
+### Applicability
+
+- A class cannot anticipate the class of objects it must create
+- A class wants subclasses to specify products
+- You want to localize knowledge of helper classes to a small set of creators
+
+### Consequences
+
+- Eliminates need to bind application classes to specific product classes
+- Provides hooks for subclasses
+- Can connect parallel class hierarchies
+- Requires a Creator subclass per product family member (classical form)
+
+## Important Lessons
+
+- Factory Method is often a single hook inside a larger algorithm (Template Method)
+- Prefer composition (inject a `() => Product`) when inheritance hierarchies hurt
+- Naming: `createX` / `makeX` signals intentional construction seams
+- Do not confuse with Abstract Factory’s multi-product families
+
+## Practical Examples
+
+```ts title="typescript"
+type DialogButton = { readonly render: () => string; readonly onClick: () => void };
+
+// Creator with Factory Method
+abstract class Dialog {
+  // Factory Method — subclasses decide the concrete button
+  protected abstract createButton(): DialogButton;
+
+  render(): string {
+    const ok = this.createButton();
+    return `<dialog>${ok.render()}</dialog>`;
+  }
+
+  confirm(): void {
+    this.createButton().onClick();
+  }
+}
+
+class WebDialog extends Dialog {
+  protected createButton(): DialogButton {
+    return {
+      render: () => "<button>OK</button>",
+      onClick: () => console.info("web ok"),
+    };
+  }
+}
+
+class MobileDialog extends Dialog {
+  protected createButton(): DialogButton {
+    return {
+      render: () => "<Pressable>OK</Pressable>",
+      onClick: () => console.info("mobile ok"),
+    };
+  }
+}
+
+// Functional equivalent often preferred in TS apps
+type ButtonFactory = () => DialogButton;
+
+function renderDialog(createButton: ButtonFactory): string {
+  return `<dialog>${createButton().render()}</dialog>`;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Base class hard-codes `new WebButton()` and subclasses fight it with overrides and flags.
+
+**Good:** Base algorithm calls `createButton()`; each platform supplies its product.
+
+## Real World Usage
+
+- Framework extension points (plugins return their product)
+- Logging, serialization, or repository creators per environment
+- UI toolkits where controls differ by platform
+- Test subclasses that create fakes
+
+## Common Mistakes
+
+- Creating a “factory class” that is really just a switch — name the seam honestly
+- Deep creator hierarchies for one-line construction
+- Returning concrete types from the factory method (breaks the point)
+- Using Factory Method when a plain parameter already varies the behavior
+
+## Interview Questions
+
+1. How does Factory Method differ from Abstract Factory?
+2. How does it relate to Template Method?
+3. Show a TypeScript version without abstract classes.
+4. What parallel class hierarchies mean in this pattern?
+
+## Practical Exercises
+
+1. Extract `createRepository()` from a service base class for `Memory` vs `Postgres` products.
+2. Replace an inheritance creator with an injected factory function; keep tests green.
+3. Document one framework API you use that is already a Factory Method.
+
+## Developer Notes
+
+- Related: Abstract Factory, Template Method, Prototype.
+- Next.js and NestJS providers are often Factory Method / Abstract Factory at the framework edge.
+- Keep factory methods focused; fat creators become god objects.
+
+## Summary
+
+Factory Method defers concrete instantiation to subclasses or injected creators so algorithms stay on abstractions. Use it for extension hooks; graduate to Abstract Factory when whole product families must stay consistent.

@@ -1,0 +1,129 @@
+---
+title: "Chapter 26: Conclusion"
+description: "How to select patterns, combine them, and grow a shared design vocabulary without dogma."
+---
+
+# Chapter 26: Conclusion
+
+## Overview
+
+The catalog is not a checklist for every module. It is a shared language for recurring design problems: construction, structure, and behavior under change. This closing chapter ties selection, composition, and professional judgment together.
+
+## What You Should Learn
+
+- A practical way to choose patterns under real constraints
+- How patterns collaborate in working designs
+- What to study next beyond the Gang of Four
+- How to use pattern vocabulary in reviews without cargo-culting
+
+## Key Concepts
+
+### Start from forces, not fashion
+
+Ask: What varies? What must stay stable? What is expensive to change today? Pattern names come *after* those answers.
+
+### Selection checklist
+
+1. Name the pain in one sentence.
+2. Identify the family (creational / structural / behavioral).
+3. Compare 2–3 candidate intents and consequences.
+4. Prefer the smallest structure that isolates the variation.
+5. Confirm you can test the seam.
+
+### Patterns collaborate
+
+Real systems combine patterns: Abstract Factory creating Strategies; Composite walked by Iterator/Visitor; Commands storing Mementos; Decorators around Proxies. Learn relationships, not only solos.
+
+### Refactoring toward patterns
+
+You rarely start with the perfect pattern. Ship a simple design; when duplication and conditionals hurt, refactor toward the named structure with tests as a harness (*Refactoring* handbook pairs well here).
+
+### Beyond the GoF
+
+Architecture patterns (hexagonal, event-driven), concurrency patterns, and enterprise integration patterns extend the idea of named solutions. The GoF catalog remains the foundation for object collaboration.
+
+## Important Lessons
+
+- Vocabulary speeds design conversations
+- Every pattern has a complexity cost
+- TypeScript idioms (unions, modules, functions) can realize classical intents with less ceremony
+- Knowing when *not* to apply a pattern is mastery
+- Documentation of seams beats undocumented cleverness
+
+## Practical Examples
+
+```ts title="typescript"
+// A small “pattern story” at a composition root
+type Notifier = { readonly send: (userId: string, msg: string) => Promise<void> };
+type NotifierFactory = { readonly create: () => Notifier };
+
+const emailFactory: NotifierFactory = {
+  create: () => ({
+    send: async (userId, msg) => emailProvider.send(userId, msg),
+  }),
+};
+
+// Decorator for cross-cutting concerns
+function withLogging(inner: Notifier): Notifier {
+  return {
+    async send(userId, msg) {
+      console.info("notify", userId);
+      await inner.send(userId, msg);
+    },
+  };
+}
+
+// Facade for a use case
+async function publishExamResults(
+  factory: NotifierFactory,
+  userId: string,
+): Promise<void> {
+  const notifier = withLogging(factory.create());
+  await notifier.send(userId, "Results published");
+}
+```
+
+Abstract Factory (family hook) + Decorator (logging) + Facade (use case) — combined deliberately at the edge.
+
+## Bad vs Good Approach
+
+**Bad:** “We must use ten patterns so the architecture looks serious.”
+
+**Good:** “We isolated payment variation with Strategy, wrapped the SDK with Adapter, and exposed one Facade to the UI.”
+
+## Real World Usage
+
+- Design reviews with precise pattern language
+- Onboarding maps: “here is our Adapter boundary”
+- Refactor plans: smell → candidate pattern → incremental PR series
+- Interview storytelling: forces, options, chosen pattern, trade-offs
+
+## Common Mistakes
+
+- Pattern soup without measured variation
+- Ignoring framework features that already implement the pattern
+- Copying UML blindly into TypeScript class theater
+- Treating the catalog as closed — contexts evolve
+
+## Interview Questions
+
+1. Walk through how you would choose a pattern for a real bug or feature.
+2. Give an example of two patterns working together.
+3. Which GoF pattern do you avoid most often, and why?
+4. How do TypeScript unions change your use of Visitor/Interpreter?
+
+## Practical Exercises
+
+1. Audit one feature module: list seams and name patterns you already use unknowingly.
+2. Write a one-page team guide: “patterns we use / patterns we avoid.”
+3. Take a messy conditional; refactor toward Strategy or State with tests; record the diff size and clarity gain.
+
+## Developer Notes
+
+- Re-read Chapter 1’s principles when a design review stalls.
+- Pair with *Refactoring*, *Clean Code*, and *Effective TypeScript* for daily practice.
+- Prefer boring code with one sharp seam over a showcase of every catalog entry.
+
+## Summary
+
+Design Patterns give you names, structures, and trade-offs for recurring object-oriented problems. Master the catalog as a toolbox: select from forces, combine with care, refactor toward clarity, and keep TypeScript idioms honest. The goal is changeable software — not pattern count.

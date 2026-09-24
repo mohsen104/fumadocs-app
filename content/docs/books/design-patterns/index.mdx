@@ -1,0 +1,120 @@
+---
+title: "Introduction"
+description: "How to use this Design Patterns handbook — a practical catalog of reusable object-oriented solutions in modern TypeScript."
+---
+
+# Introduction
+
+## Overview
+
+This handbook turns *Design Patterns: Elements of Reusable Object-Oriented Software* by Erich Gamma, Richard Helm, Ralph Johnson, and John Vlissides (the “Gang of Four”) into a working engineering guide. You will not memorize UML for exams — you will recognize recurring design problems and apply named solutions with clear trade-offs.
+
+The classic catalog has twenty-three patterns in three families: **creational**, **structural**, and **behavioral**. Here each pattern is explained with modern TypeScript so you can use it in Next.js services, React architecture, and domain modules tomorrow.
+
+## What You Should Learn
+
+- What a design pattern is — and what it is not
+- How the three pattern families solve different kinds of change
+- How to read intent, structure, participants, and consequences
+- How this handbook maps to the original book’s path
+
+## Key Concepts
+
+### A pattern is a named solution to a recurring problem
+
+A design pattern captures intent, when to use it, the collaborating types, and the trade-offs. The name becomes shared vocabulary in design reviews: “use a Strategy here” beats a ten-minute whiteboard of anonymous callbacks.
+
+### Favor composition and stable abstractions
+
+The book’s recurring theme: program to interfaces, prefer object composition over brittle inheritance trees, and localize what varies. Patterns are tools for those principles — not decorations.
+
+### Catalog, not religion
+
+Every pattern has a cost: more types, more indirection, more ceremony. Apply a pattern when the variation it isolates is real and painful — not because it looks “enterprise.”
+
+## Important Lessons
+
+- Patterns communicate design intent to teammates
+- Creational patterns control *how* objects come into existence
+- Structural patterns compose classes and objects into larger structures
+- Behavioral patterns distribute responsibility and control flow
+- Refactoring often discovers a pattern after the need appears
+- Know when *not* to use a pattern
+
+## Practical Examples
+
+```ts title="typescript"
+// Without shared vocabulary: anonymous “switch on type” everywhere
+type PaymentKind = "card" | "wallet" | "invoice";
+
+function charge(kind: PaymentKind, amount: number): void {
+  switch (kind) {
+    case "card":
+      /* stripe */
+      break;
+    case "wallet":
+      /* apple pay */
+      break;
+    case "invoice":
+      /* net-30 */
+      break;
+  }
+}
+
+// With Strategy vocabulary: each algorithm is a named collaborator
+type PaymentStrategy = {
+  readonly charge: (amount: number) => Promise<void>;
+};
+
+async function checkout(
+  strategy: PaymentStrategy,
+  amount: number,
+): Promise<void> {
+  await strategy.charge(amount);
+}
+```
+
+The second shape is not “more code for sport” — it localizes payment variation behind a stable client.
+
+## Bad vs Good Approach
+
+**Bad:** Sprinkle Singleton, Factory, and Observer into every module because a blog said “clean architecture needs patterns.”
+
+**Good:** Start from the pain (hard-to-test construction, exploding conditionals, tight coupling). Name the pain. Pick the smallest pattern that isolates it. Keep the rest boring.
+
+## Real World Usage
+
+- Designing plugin points for exams, grading engines, or notification channels
+- Decoupling UI frameworks from domain rules
+- Making construction and configuration testable
+- Code review language: smell → pattern → trade-off
+
+## Common Mistakes
+
+- Treating patterns as goals instead of responses to change
+- Copying C++/Smalltalk examples without adapting to TypeScript idioms (unions, modules, functions)
+- Overusing inheritance where composition or discriminated unions suffice
+- Ignoring consequences: every abstraction is a maintenance surface
+
+## Interview Questions
+
+1. What problem does a design pattern solve that a random helper function does not?
+2. How do creational, structural, and behavioral patterns differ?
+3. Why is “program to an interface” central to the catalog?
+4. When should you refuse to introduce a pattern?
+
+## Practical Exercises
+
+1. List five painful variation points in your current feature. Map each to a candidate pattern family.
+2. In a PR review, replace one vague design comment with a pattern name and a one-line consequence.
+3. Find one Singleton-like global in your app and document why it exists — or plan an extraction.
+
+## Developer Notes
+
+- Pair this handbook with *Refactoring* (introduce patterns via small steps) and *Clean Code* (naming and size discipline).
+- TypeScript interfaces, discriminated unions, and modules often replace classical abstract classes — same intent, lighter syntax.
+- Framework hooks (React context, DI containers) are sometimes pattern instances; name them so the team shares the model.
+
+## Summary
+
+This handbook is a map of the Gang of Four catalog for modern TypeScript teams. Read Chapter 1 for mindset, Chapter 2 for a worked design story, then work through creational, structural, and behavioral patterns as a toolbox. Revisit entries when a design review exposes a recurring pain — patterns earn their place when they make change cheaper.

@@ -1,0 +1,134 @@
+---
+title: "Chapter 17: Interpreter"
+description: "Given a language, define a representation for its grammar along with an interpreter that uses the representation."
+---
+
+# Chapter 17: Interpreter
+
+## Overview
+
+**Interpreter** defines a representation for a simple language’s grammar and an interpreter that uses that representation to interpret sentences. Rule engines, search filters, and tiny DSLs are typical homes — not general-purpose language implementation.
+
+## What You Should Learn
+
+- When a mini-language beats configuration flags
+- Abstract syntax trees as Composite structures
+- Context objects for interpretation state
+- Why parser generators often replace hand-rolled Interpreters
+
+## Key Concepts
+
+### Intent
+
+Given a language, define a representation for its grammar along with an interpreter that uses the representation to interpret sentences in the language.
+
+### Participants
+
+- **AbstractExpression** — `interpret(context)`
+- **TerminalExpression** — leaves of the grammar
+- **NonterminalExpression** — composites of subexpressions
+- **Context** — global information for the interpreter
+- **Client** — builds the AST and invokes `interpret`
+
+### Applicability
+
+- The grammar is simple
+- Efficiency is not a critical concern
+- You want to interpret sentences frequently and the grammar is stable enough to encode in classes/types
+
+### Consequences
+
+- Easy to change and extend the grammar (add expression classes)
+- Implementing the grammar can be tedious for complex languages
+- Complex grammars are better handled with parser tools
+- Interpreting ASTs can be slow without optimization
+
+## Important Lessons
+
+- Interpreter is Composite + recursive evaluation
+- Keep the language small; otherwise use a real parser
+- Context carries variables/bindings — do not hide globals inside expressions
+- TypeScript discriminated unions make ASTs ergonomic
+
+## Practical Examples
+
+```ts title="typescript"
+type Context = { readonly vars: Readonly<Record<string, number>> };
+
+type Expr =
+  | { readonly type: "num"; readonly value: number }
+  | { readonly type: "var"; readonly name: string }
+  | { readonly type: "add"; readonly left: Expr; readonly right: Expr }
+  | { readonly type: "mul"; readonly left: Expr; readonly right: Expr };
+
+function interpret(expr: Expr, ctx: Context): number {
+  switch (expr.type) {
+    case "num":
+      return expr.value;
+    case "var": {
+      const value = ctx.vars[expr.name];
+      if (value === undefined) throw new Error(`Unknown var ${expr.name}`);
+      return value;
+    }
+    case "add":
+      return interpret(expr.left, ctx) + interpret(expr.right, ctx);
+    case "mul":
+      return interpret(expr.left, ctx) * interpret(expr.right, ctx);
+  }
+}
+
+const scoreExpr: Expr = {
+  type: "add",
+  left: { type: "var", name: "base" },
+  right: {
+    type: "mul",
+    left: { type: "var", name: "bonus" },
+    right: { type: "num", value: 2 },
+  },
+};
+
+const score = interpret(scoreExpr, { vars: { base: 70, bonus: 5 } }); // 80
+```
+
+## Bad vs Good Approach
+
+**Bad:** Encode business rules as nested `if`/`else` that only one person understands.
+
+**Good:** Represent rules as data (AST), interpret them, persist/version them.
+
+## Real World Usage
+
+- Search query DSLs and filter builders
+- Feature-flag / segmentation rule engines
+- Spreadsheet-like formula evaluators
+- Simple config languages for grading rubrics
+
+## Common Mistakes
+
+- Building a full programming language by accident
+- No validation/security for user-supplied expressions
+- Mutable context shared unsafely across interpretations
+- Skipping a clear grammar definition before coding classes
+
+## Interview Questions
+
+1. When is Interpreter appropriate vs a general parser?
+2. How does Interpreter relate to Composite and Visitor?
+3. What belongs in Context?
+4. How would you unit-test an AST interpreter?
+
+## Practical Exercises
+
+1. Extend the sample AST with `min` / `max` nodes for grading rules.
+2. Add a pretty-printer (another walk) beside `interpret`.
+3. Persist expressions as JSON and reload them safely with validation (Zod).
+
+## Developer Notes
+
+- Related: Composite, Flyweight (share terminal symbols), Visitor (separate operations from nodes), Iterator.
+- Prefer Zod/JSON schemas for persisted expressions.
+- For rich languages, use PEG/parser libraries; keep Interpreter for the evaluation layer.
+
+## Summary
+
+Interpreter turns a small grammar into an evaluable structure. Use it for modest DSLs and rule engines; graduate to proper parsers when the language stops being small.

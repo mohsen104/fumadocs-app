@@ -1,0 +1,135 @@
+---
+title: "Chapter 11: Decorator"
+description: "Attach additional responsibilities to an object dynamically without exploding subclasses."
+---
+
+# Chapter 11: Decorator
+
+## Overview
+
+**Decorator** attaches additional responsibilities to an object dynamically. Nested wrappers add behavior while preserving the original interface — logging, retries, caching, borders, auth checks.
+
+## What You Should Learn
+
+- How decorators differ from inheritance and from Proxy
+- Stacking decorators and order sensitivity
+- Transparent wrapping of the Component interface
+- TypeScript decorator syntax vs the design pattern (they are not the same thing)
+
+## Key Concepts
+
+### Intent
+
+Attach additional responsibilities to an object dynamically. Decorators provide a flexible alternative to subclassing for extending functionality.
+
+### Participants
+
+- **Component** — common interface for objects that can have responsibilities added
+- **ConcreteComponent** — the core object
+- **Decorator** — holds a component; conforms to Component; forwards requests
+- **ConcreteDecorator** — adds responsibilities before/after forwarding
+
+### Applicability
+
+- Add responsibilities dynamically and transparently
+- Responsibilities can be withdrawn
+- Extension by subclassing is impractical (too many combinations)
+
+### Consequences
+
+- More flexible than static inheritance
+- Avoids feature-laden classes high in the hierarchy
+- Decorator and component are not identical (identity/object equality caveats)
+- Lots of little objects can complicate debugging
+
+## Important Lessons
+
+- Decorators preserve the interface; they change collaboration, not the type clients see
+- Order of wrapping matters (`retry(log(http))` ≠ `log(retry(http))`)
+- Prefer small focused decorators over god wrappers
+- Language `@decorator` syntax ≠ GoF Decorator pattern
+
+## Practical Examples
+
+```ts title="typescript"
+type HttpClient = {
+  readonly get: (url: string) => Promise<string>;
+};
+
+const baseClient: HttpClient = {
+  async get(url) {
+    const res = await fetch(url);
+    return res.text();
+  },
+};
+
+function withLogging(inner: HttpClient): HttpClient {
+  return {
+    async get(url) {
+      console.info("GET", url);
+      return inner.get(url);
+    },
+  };
+}
+
+function withRetry(inner: HttpClient, attempts = 3): HttpClient {
+  return {
+    async get(url) {
+      let lastError: unknown;
+      for (let i = 0; i < attempts; i++) {
+        try {
+          return await inner.get(url);
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      throw lastError;
+    },
+  };
+}
+
+const client = withLogging(withRetry(baseClient));
+```
+
+## Bad vs Good Approach
+
+**Bad:** `LoggedRetryCachedAuthHttpClient` subclass for every combination.
+
+**Good:** Compose small wrappers around a core client.
+
+## Real World Usage
+
+- Middleware pipelines (HTTP, Express/Nest interceptors)
+- UI embellishments (scroll, border) over widgets
+- Caching/authorization layers over repositories
+- Stream/crypto wrappers over I/O
+
+## Common Mistakes
+
+- Breaking the Component interface in a “decorator”
+- Relying on object identity of the inner instance
+- Deep decorator stacks nobody can configure
+- Confusing Proxy (control access) with Decorator (add behavior)
+
+## Interview Questions
+
+1. How does Decorator avoid subclass explosion?
+2. Decorator vs Proxy vs Adapter?
+3. Why can identity checks fail with decorators?
+4. Give a real middleware stack as Decorators.
+
+## Practical Exercises
+
+1. Add `withCache` around a repository interface.
+2. Reorder logging and retry; write a test that shows behavioral difference.
+3. Refactor a fat subclass into two decorators.
+
+## Developer Notes
+
+- Related: Adapter, Composite, Strategy, Proxy.
+- Functional `withX(inner)` factories are idiomatic TypeScript Decorators.
+- Keep wrappers stateless when possible; document shared mutable caches carefully.
+
+## Summary
+
+Decorator extends behavior by wrapping objects that share an interface. Stack small wrappers to compose features; keep the component contract intact and watch wrap order.

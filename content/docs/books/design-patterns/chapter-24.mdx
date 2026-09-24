@@ -1,0 +1,153 @@
+---
+title: "Chapter 24: Template Method"
+description: "Define the skeleton of an algorithm in a method, deferring some steps to subclasses or hooks."
+---
+
+# Chapter 24: Template Method
+
+## Overview
+
+**Template Method** defines the skeleton of an algorithm in an operation, deferring some steps to subclasses. It lets you reuse the invariant structure of a workflow while customizing the steps that vary — data importers, test fixtures, and report pipelines use it constantly.
+
+## What You Should Learn
+
+- Invariant algorithm structure vs variable steps
+- Hook methods versus abstract steps
+- Hollywood Principle (“don’t call us, we’ll call you”)
+- Composition alternatives to inheritance-based templates
+
+## Key Concepts
+
+### Intent
+
+Define the skeleton of an algorithm in an operation, deferring some steps to subclasses. Template Method lets subclasses redefine certain steps of an algorithm without changing the algorithm’s structure.
+
+### Participants
+
+- **AbstractClass** — defines primitive operations and the template method that calls them
+- **ConcreteClass** — implements the primitive operations
+
+### Applicability
+
+- Implement the invariant parts of an algorithm once
+- Common behavior among subclasses should be factored to avoid duplication
+- Control subclass extensions — template calls hooks at specific points
+
+### Consequences
+
+- Fundamental technique for code reuse via inheritance
+- Leads to an inverted control structure (framework calls your code)
+- Important to declare which steps are required vs optional hooks
+- Inheritance coupling can be heavy — prefer composition when steps are many
+
+## Important Lessons
+
+- Name template methods after the algorithm (`buildReport`, `runImport`)
+- Keep primitive steps small and intentional
+- Document hooks that default to no-ops
+- Factory Method is often a step inside a Template Method
+
+## Practical Examples
+
+```ts title="typescript"
+abstract class DataImporter {
+  // Template Method — final structure
+  run(filePath: string): void {
+    const raw = this.read(filePath);
+    const rows = this.parse(raw);
+    const valid = this.validate(rows);
+    this.persist(valid);
+    this.onComplete(valid.length);
+  }
+
+  protected abstract read(filePath: string): string;
+  protected abstract parse(raw: string): unknown[];
+  protected abstract persist(rows: unknown[]): void;
+
+  // Hook — optional
+  protected validate(rows: unknown[]): unknown[] {
+    return rows;
+  }
+
+  protected onComplete(_count: number): void {
+    // no-op hook
+  }
+}
+
+class CsvUserImporter extends DataImporter {
+  protected read(filePath: string): string {
+    return fsRead(filePath);
+  }
+
+  protected parse(raw: string): unknown[] {
+    return raw.split("\n").map((line) => ({ email: line.trim() }));
+  }
+
+  protected persist(rows: unknown[]): void {
+    db.insertUsers(rows);
+  }
+
+  protected override onComplete(count: number): void {
+    console.info(`Imported ${count} users`);
+  }
+}
+```
+
+```ts title="typescript"
+// Composition form — inject steps instead of subclassing
+type ImportSteps<T> = {
+  readonly read: (path: string) => string;
+  readonly parse: (raw: string) => T[];
+  readonly persist: (rows: T[]) => void;
+  readonly onComplete?: (count: number) => void;
+};
+
+function runImport<T>(path: string, steps: ImportSteps<T>): void {
+  const rows = steps.parse(steps.read(path));
+  steps.persist(rows);
+  steps.onComplete?.(rows.length);
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Copy-paste the same import pipeline into CSV and JSON classes with tiny differences.
+
+**Good:** One template (or one orchestrating function) with replaceable steps.
+
+## Real World Usage
+
+- Framework lifecycle methods (`setUp` / `test` / `tearDown`)
+- Build/deploy pipelines with customizable stages
+- Document generation and ETL jobs
+- Game loops with overridable hooks
+
+## Common Mistakes
+
+- Template methods that allow subclasses to break the algorithm by overriding everything
+- Deep inheritance trees of templates
+- Hidden side effects in hooks that callers cannot see
+- Using Template Method when Strategy for one step would be enough
+
+## Interview Questions
+
+1. What is the Hollywood Principle in this pattern?
+2. Template Method vs Strategy?
+3. What is a hook method?
+4. How does Factory Method appear inside templates?
+
+## Practical Exercises
+
+1. Extract a report-generation template with `fetch → shape → render` steps.
+2. Convert an inheritance template to a `steps` object; compare testability.
+3. Add an optional `onError` hook with documented default behavior.
+
+## Developer Notes
+
+- Related: Factory Method, Strategy, Call Super anti-pattern (avoid requiring fragile super calls).
+- Prefer `readonly` orchestration functions in modern TS codebases when inheritance is not required.
+- Mark template methods as non-overrideable when the language allows (`final` mindset).
+
+## Summary
+
+Template Method freezes algorithm structure and opens specific steps for customization. Use inheritance or injected step objects — keep the skeleton obvious and the hooks intentional.

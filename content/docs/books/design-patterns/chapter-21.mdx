@@ -1,0 +1,135 @@
+---
+title: "Chapter 21: Observer"
+description: "Define a one-to-many dependency so dependents are notified of state changes automatically."
+---
+
+# Chapter 21: Observer
+
+## Overview
+
+**Observer** defines a one-to-many dependency between objects so that when one object changes state, all dependents are notified and updated automatically. Pub/sub, event emitters, React subscriptions, and domain events all echo this pattern.
+
+## What You Should Learn
+
+- Subject/Observer collaboration and push vs pull models
+- Avoiding update storms and lapsed listeners
+- How Observer differs from Mediator
+- Type-safe event maps in TypeScript
+
+## Key Concepts
+
+### Intent
+
+Define a one-to-many dependency between objects so that when one object changes state, all its dependents are notified and updated automatically.
+
+### Participants
+
+- **Subject** — knows observers; provides attach/detach/notify
+- **ConcreteSubject** — stores state of interest; notifies on change
+- **Observer** — update interface for objects that should be notified
+- **ConcreteObserver** — keeps a reference to ConcreteSubject; stores derived state; implements update
+
+### Applicability
+
+- An abstraction has two aspects, one dependent on the other
+- A change to one object requires changing others, and you do not know how many
+- An object should notify others without making assumptions about who they are
+
+### Consequences
+
+- Abstract coupling between Subject and Observer
+- Support for broadcast communication
+- Unexpected updates — observers may be costly or re-entrant
+- Dangling references if observers forget to unsubscribe
+
+## Important Lessons
+
+- Prefer pull models when observers need different slices of state
+- Document whether notifications are sync or async
+- Always provide unsubscribe; prevent memory leaks
+- Guard against cascading updates and cycles
+
+## Practical Examples
+
+```ts title="typescript"
+type Observer<T> = {
+  readonly update: (value: T) => void;
+};
+
+class Subject<T> {
+  private readonly observers = new Set<Observer<T>>();
+  private value: T;
+
+  constructor(initial: T) {
+    this.value = initial;
+  }
+
+  attach(observer: Observer<T>): () => void {
+    this.observers.add(observer);
+    return () => this.observers.delete(observer);
+  }
+
+  setState(next: T): void {
+    this.value = next;
+    for (const observer of this.observers) observer.update(next);
+  }
+
+  getState(): T {
+    return this.value;
+  }
+}
+
+const examStatus = new Subject<"draft" | "published">("draft");
+
+const unsubscribe = examStatus.attach({
+  update(status) {
+    console.info("status changed:", status);
+  },
+});
+
+examStatus.setState("published");
+unsubscribe();
+```
+
+## Bad vs Good Approach
+
+**Bad:** Subject reaches into concrete UI widgets and mutates them by name.
+
+**Good:** Subject broadcasts; observers decide how to react; unsubscribe on teardown.
+
+## Real World Usage
+
+- UI frameworks and state stores
+- Domain events (`ExamPublished`) to multiple policies
+- WebSocket fan-out
+- Logging/metrics subscribers on core services
+
+## Common Mistakes
+
+- Forgetting unsubscribe (leaks)
+- Doing heavy work synchronously in every observer
+- Observer lists that notify while being mutated (copy-on-notify)
+- Using Observer when a direct return value would suffice
+
+## Interview Questions
+
+1. Push vs pull update models?
+2. How do you prevent memory leaks?
+3. Observer vs Mediator?
+4. How would you type a multi-event subject in TypeScript?
+
+## Practical Exercises
+
+1. Build a typed event bus with `on` / `off` / `emit`.
+2. Add copy-on-notify so observers can detach during `update`.
+3. Replace a brittle callback prop chain with a small subject for one feature.
+
+## Developer Notes
+
+- Related: Mediator, Singleton (event bus temptation — prefer scoped subjects).
+- RxJS observables are a powerful generalization — learn the GoF core first.
+- In React, prefer framework subscriptions; do not reinvent for local UI state.
+
+## Summary
+
+Observer keeps subjects and dependents loosely coupled through notifications. Broadcast carefully, unsubscribe reliably, and choose push vs pull based on how much state observers need.

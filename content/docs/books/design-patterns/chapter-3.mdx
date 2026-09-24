@@ -1,0 +1,126 @@
+---
+title: "Chapter 3: Abstract Factory"
+description: "Create families of related objects without binding clients to concrete classes."
+---
+
+# Chapter 3: Abstract Factory
+
+## Overview
+
+**Abstract Factory** provides an interface for creating families of related products so clients never depend on concrete classes. Swap the factory, and the whole product family swaps consistently — themes, cloud providers, or exam-engine backends.
+
+## What You Should Learn
+
+- When product *families* matter more than single products
+- How factories keep clients free of `new ConcreteX()`
+- How to express the pattern with TypeScript interfaces
+- Trade-offs versus Factory Method and Builder
+
+## Key Concepts
+
+### Intent
+
+Provide an interface for creating families of related or dependent objects without specifying their concrete classes.
+
+### Participants
+
+- **AbstractFactory** — declares creation methods for each product type
+- **ConcreteFactory** — implements creation for one family
+- **AbstractProduct / ConcreteProduct** — product hierarchy per family
+- **Client** — uses only abstract factories and products
+
+### Applicability
+
+- A system must be independent of how products are created
+- A family of products is designed to be used together
+- You want to enforce consistency (no mixing Family A buttons with Family B scrollbars)
+
+### Consequences
+
+- Isolates concrete classes
+- Makes exchanging product families easy
+- Promotes consistency among products
+- Supporting new product *types* is hard (interface grows)
+
+## Important Lessons
+
+- Abstract Factory is about *families*, not one-off construction
+- Clients should never import concrete product modules if you can avoid it
+- Adding a new product role touches every concrete factory
+- Configuration (env, tenant) often selects the concrete factory once at the edge
+
+## Practical Examples
+
+```ts title="typescript"
+type Button = { readonly render: () => string };
+type Checkbox = { readonly render: () => string };
+
+type WidgetFactory = {
+  readonly createButton: () => Button;
+  readonly createCheckbox: () => Checkbox;
+};
+
+const lightFactory: WidgetFactory = {
+  createButton: () => ({ render: () => "<button class='light' />" }),
+  createCheckbox: () => ({ render: () => "<input class='light' type='checkbox' />" }),
+};
+
+const darkFactory: WidgetFactory = {
+  createButton: () => ({ render: () => "<button class='dark' />" }),
+  createCheckbox: () => ({ render: () => "<input class='dark' type='checkbox' />" }),
+};
+
+function renderToolbar(factory: WidgetFactory): string {
+  return [factory.createButton().render(), factory.createCheckbox().render()].join(
+    "\n",
+  );
+}
+
+// App composition root picks one family
+const ui = renderToolbar(
+  process.env.THEME === "dark" ? darkFactory : lightFactory,
+);
+```
+
+## Bad vs Good Approach
+
+**Bad:** `if (theme === "dark") new DarkButton()` scattered across fifty components.
+
+**Good:** One factory at the composition root; UI code only sees `WidgetFactory`.
+
+## Real World Usage
+
+- Multi-tenant theming and white-label UI kits
+- Cloud provider adapters (S3 vs GCS vs Azure Blob) as product families
+- Database drivers or payment stacks that must stay consistent
+- Test doubles: a `FakeWidgetFactory` for unit tests
+
+## Common Mistakes
+
+- Using Abstract Factory when you only create one product type (Factory Method or a simple function is enough)
+- Letting clients still import concrete products “just this once”
+- Growing the factory interface forever without splitting families
+- Confusing Abstract Factory with Builder (Builder focuses on stepwise construction of one complex object)
+
+## Interview Questions
+
+1. What does Abstract Factory guarantee about product families?
+2. Why is adding a new product *kind* expensive?
+3. How does it differ from Factory Method?
+4. Where should the concrete factory be chosen in an app?
+
+## Practical Exercises
+
+1. Model `EmailSender` + `TemplateRenderer` as a notification family with two factories (SMTP vs vendor API).
+2. Add a test factory that records calls without I/O.
+3. Deliberately add a third product to the family and list every file you must touch — feel the consequence.
+
+## Developer Notes
+
+- In TypeScript, object literals implementing an interface are often clearer than class hierarchies.
+- Dependency injection containers frequently host the concrete factory as a singleton service.
+- Related: Factory Method (per-class hook), Prototype (clone instead of recreate), Singleton (one factory instance).
+
+## Summary
+
+Abstract Factory creates consistent product families behind an abstract creation API. Use it when families must swap together; avoid it when a single constructor or Factory Method already isolates the variation.

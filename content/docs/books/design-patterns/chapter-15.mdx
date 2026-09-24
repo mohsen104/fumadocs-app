@@ -1,0 +1,146 @@
+---
+title: "Chapter 15: Chain of Responsibility"
+description: "Pass a request along a chain of handlers until one handles it — decouple senders from receivers."
+---
+
+# Chapter 15: Chain of Responsibility
+
+## Overview
+
+**Chain of Responsibility** lets multiple objects handle a request by passing it along a chain until one handles it. Senders need not know which handler will respond — useful for middleware, logging levels, approval workflows, and help systems.
+
+## What You Should Learn
+
+- How to build handler chains with successor links
+- Guaranteeing vs not guaranteeing a handler
+- Middleware pipelines as chains
+- Debugging and ordering concerns
+
+## Key Concepts
+
+### Intent
+
+Avoid coupling the sender of a request to its receiver by giving more than one object a chance to handle the request. Chain the receiving objects and pass the request along the chain until an object handles it.
+
+### Participants
+
+- **Handler** — defines interface for handling requests; optional successor link
+- **ConcreteHandler** — handles or forwards
+- **Client** — starts the request on a handler in the chain
+
+### Applicability
+
+- More than one object may handle a request, and the handler is not known a priori
+- You want to issue a request to one of several objects without specifying the receiver explicitly
+- The set of handlers should be specified dynamically
+
+### Consequences
+
+- Reduced coupling between sender and receiver
+- Added flexibility in assigning responsibilities
+- Receipt is not guaranteed unless the chain ends with a default handler
+- Chains can be hard to debug when order is wrong
+
+## Important Lessons
+
+- Explicitly decide: must someone handle this, or is “unhandled” OK?
+- Keep handlers focused — one reason to handle or forward
+- Order is part of the design (auth before rate-limit before route)
+- Prefer immutable request objects; accumulate context carefully
+
+## Practical Examples
+
+```ts title="typescript"
+type SupportRequest = {
+  readonly type: "billing" | "technical" | "other";
+  readonly message: string;
+};
+
+type Handler = {
+  readonly setNext: (handler: Handler) => Handler;
+  readonly handle: (request: SupportRequest) => string | undefined;
+};
+
+function createHandler(
+  canHandle: (r: SupportRequest) => boolean,
+  resolve: (r: SupportRequest) => string,
+): Handler {
+  let next: Handler | undefined;
+
+  const handler: Handler = {
+    setNext(h) {
+      next = h;
+      return h;
+    },
+    handle(request) {
+      if (canHandle(request)) return resolve(request);
+      return next?.handle(request);
+    },
+  };
+
+  return handler;
+}
+
+const billing = createHandler(
+  (r) => r.type === "billing",
+  () => "Billing team will reply within 1 business day",
+);
+const technical = createHandler(
+  (r) => r.type === "technical",
+  () => "Engineering support queued",
+);
+const fallback = createHandler(
+  () => true,
+  () => "General support inbox",
+);
+
+billing.setNext(technical).setNext(fallback);
+
+const answer = billing.handle({
+  type: "technical",
+  message: "Exam timer stuck",
+});
+```
+
+## Bad vs Good Approach
+
+**Bad:** God service with a giant `switch` on request type and buried side effects.
+
+**Good:** Ordered handlers with clear predicates and a deliberate fallback.
+
+## Real World Usage
+
+- HTTP middleware / Nest interceptors / Express pipelines
+- Approval chains (manager → director → finance)
+- UI event bubbling with stopPropagation-like control
+- Logging frameworks with level filters
+
+## Common Mistakes
+
+- No terminal handler when business requires a response
+- Handlers that both mutate shared state and forward unpredictably
+- Circular successor links
+- Using Chain when a simple Strategy map keyed by type is clearer
+
+## Interview Questions
+
+1. What coupling does Chain of Responsibility remove?
+2. How do you ensure a request is always handled?
+3. Chain vs Decorator vs Middleware — relationships?
+4. When is a Strategy registry better than a chain?
+
+## Practical Exercises
+
+1. Model exam-grade dispute approvals as a chain with three roles.
+2. Port a middleware stack into explicit Handler objects.
+3. Add logging of which handler accepted the request.
+
+## Developer Notes
+
+- Related: Composite (parent chain), Decorator (all layers usually participate).
+- Functional `type Middleware = (ctx, next) => …` is the modern form.
+- Keep predicates pure when possible for testability.
+
+## Summary
+
+Chain of Responsibility decouples senders from concrete receivers by offering a dynamic handler pipeline. Design order and fallbacks intentionally so requests neither vanish nor bounce forever.

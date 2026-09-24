@@ -1,0 +1,144 @@
+---
+title: "Chapter 20: Memento"
+description: "Capture and restore an object’s internal state without violating encapsulation."
+---
+
+# Chapter 20: Memento
+
+## Overview
+
+**Memento** captures and externalizes an object’s internal state so it can be restored later, without breaking encapsulation. Undo stacks, transactional drafts, and snapshots lean on this idea.
+
+## What You Should Learn
+
+- Originator, Memento, Caretaker roles
+- Narrow vs wide interfaces to mementos
+- How Memento pairs with Command for undo
+- Serialization and privacy trade-offs in TypeScript
+
+## Key Concepts
+
+### Intent
+
+Without violating encapsulation, capture and externalize an object’s internal state so that the object can be restored to this state later.
+
+### Participants
+
+- **Memento** — stores internal state of the Originator; protects against access by others than Originator
+- **Originator** — creates mementos and restores from them
+- **Caretaker** — holds mementos; never operates on or examines their contents
+
+### Applicability
+
+- A snapshot of state must be saved to restore later
+- Direct interfaces to getting state would expose implementation details and break encapsulation
+
+### Consequences
+
+- Preserves encapsulation boundaries
+- Simplifies Originator (state storage pushed out)
+- Using mementos can be expensive if state is large
+- Caretakers must manage memento lifetimes
+- Language support for opaque mementos varies (TS relies on discipline/modules)
+
+## Important Lessons
+
+- Caretakers should treat mementos as opaque tokens
+- Snapshot only what you need to restore behavior
+- Watch memory: undo history can retain huge graphs
+- Prefer immutable snapshots
+
+## Practical Examples
+
+```ts title="typescript"
+type EditorMemento = {
+  readonly text: string;
+  readonly cursor: number;
+};
+
+class EditorOriginator {
+  private text = "";
+  private cursor = 0;
+
+  type(chunk: string): void {
+    this.text =
+      this.text.slice(0, this.cursor) + chunk + this.text.slice(this.cursor);
+    this.cursor += chunk.length;
+  }
+
+  save(): EditorMemento {
+    return { text: this.text, cursor: this.cursor };
+  }
+
+  restore(m: EditorMemento): void {
+    this.text = m.text;
+    this.cursor = m.cursor;
+  }
+
+  getContents(): string {
+    return this.text;
+  }
+}
+
+class UndoCaretaker {
+  private readonly history: EditorMemento[] = [];
+
+  checkpoint(editor: EditorOriginator): void {
+    this.history.push(editor.save());
+  }
+
+  undo(editor: EditorOriginator): void {
+    const m = this.history.pop();
+    if (m) editor.restore(m);
+  }
+}
+
+const editor = new EditorOriginator();
+const caretaker = new UndoCaretaker();
+caretaker.checkpoint(editor);
+editor.type("Hello");
+caretaker.undo(editor);
+```
+
+## Bad vs Good Approach
+
+**Bad:** Undo code reaches into private fields of the editor from the UI layer.
+
+**Good:** Originator owns save/restore; caretaker only stacks opaque snapshots.
+
+## Real World Usage
+
+- Undo/redo in editors
+- Form draft snapshots before risky operations
+- Game save states
+- Transactional “unit of work” rollback tokens
+
+## Common Mistakes
+
+- Letting caretakers depend on memento fields (encapsulation leak)
+- Snapshotting more state than needed (memory blowups)
+- Mutable mementos that change after save
+- Confusing Memento with serialization formats meant for public APIs
+
+## Interview Questions
+
+1. What are Originator, Memento, and Caretaker?
+2. How does Memento protect encapsulation?
+3. How do Command and Memento cooperate for undo?
+4. What are the memory risks?
+
+## Practical Exercises
+
+1. Add redo (second stack) to the caretaker sample.
+2. Snapshot only a document selection range, not the whole file, for a feature.
+3. Implement mementos as branded opaque types so caretakers cannot read fields easily.
+
+## Developer Notes
+
+- Related: Command, Iterator (sometimes traverse history), Prototype (clone as snapshot).
+- `structuredClone` can help snapshot plain data originators.
+- In React, “previous state” in reducers is a lightweight cousin — still keep domain originators explicit for complex editors.
+
+## Summary
+
+Memento saves and restores originator state through a caretaker that must not peek. Use it for undo and rollback — and budget memory for every snapshot you keep.

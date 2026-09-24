@@ -1,0 +1,133 @@
+---
+title: "Chapter 9: Bridge"
+description: "Decouple an abstraction from its implementation so both can vary independently."
+---
+
+# Chapter 9: Bridge
+
+## Overview
+
+**Bridge** separates an abstraction from its implementation so you can change each hierarchy without exploding subclasses. Classic pain: `RemoteControl` × `TVBrand` becoming `SonyAdvancedRemote`, `SamsungBasicRemote`, …
+
+## What You Should Learn
+
+- How Bridge prevents Cartesian product subclass trees
+- Abstraction vs Implementor roles
+- Difference from Adapter (intent, not structure alone)
+- Practical TypeScript composition form
+
+## Key Concepts
+
+### Intent
+
+Decouple an abstraction from its implementation so that the two can vary independently.
+
+### Participants
+
+- **Abstraction** — defines the high-level interface; holds an Implementor reference
+- **RefinedAbstraction** — extends the abstraction interface
+- **Implementor** — defines the low-level interface
+- **ConcreteImplementor** — implements low-level operations
+
+### Applicability
+
+- You want to avoid a permanent binding between abstraction and implementation
+- Both abstraction and implementation should be extensible by subclassing/composition
+- Changes in implementation should not force clients of the abstraction to recompile/redeploy
+- You want to share an implementation among multiple objects invisibly
+
+### Consequences
+
+- Decouples interface and implementation
+- Improves extensibility along two axes
+- Hides implementation details from clients
+- Adds indirection and another interface to learn
+
+## Important Lessons
+
+- Bridge is planned decoupling; Adapter is often retrofit
+- Prefer Bridge when you foresee two independent dimensions of change
+- Composition of “handle” + “engine” is the TypeScript-native form
+- Naming should reveal both axes (e.g., `Notification` × `Channel`)
+
+## Practical Examples
+
+```ts title="typescript"
+// Implementor hierarchy — how messages are delivered
+type MessageSender = {
+  readonly send: (to: string, body: string) => Promise<void>;
+};
+
+const emailSender: MessageSender = {
+  async send(to, body) {
+    await emailProvider.send(to, body);
+  },
+};
+
+const smsSender: MessageSender = {
+  async send(to, body) {
+    await smsProvider.send(to, body);
+  },
+};
+
+// Abstraction hierarchy — what kind of message
+class Notification {
+  constructor(protected readonly sender: MessageSender) {}
+
+  async notify(to: string, body: string): Promise<void> {
+    await this.sender.send(to, body);
+  }
+}
+
+class UrgentNotification extends Notification {
+  override async notify(to: string, body: string): Promise<void> {
+    await this.sender.send(to, `[URGENT] ${body}`);
+  }
+}
+
+// Axes vary independently: Urgent × Email, Urgent × SMS, …
+const alert = new UrgentNotification(smsSender);
+```
+
+## Bad vs Good Approach
+
+**Bad:** `EmailUrgentNotification`, `SmsUrgentNotification`, `EmailQuietNotification`, …
+
+**Good:** Compose notification policy with sender implementor.
+
+## Real World Usage
+
+- Shape drawing abstractions over Canvas/SVG/WebGL implementors
+- Device drivers vs device control APIs
+- Persistence abstractions over SQL/NoSQL engines
+- Feature toggles selecting implementors without changing abstractions
+
+## Common Mistakes
+
+- Using Bridge when only one axis changes (Strategy or plain DI suffices)
+- Confusing Bridge with Adapter because both use composition
+- Leaking implementor details through the abstraction API
+- Building both hierarchies “just in case” with no second axis
+
+## Interview Questions
+
+1. What Cartesian explosion does Bridge prevent?
+2. Bridge vs Adapter — how do intents differ?
+3. Bridge vs Strategy — when each?
+4. Show a TypeScript Bridge with two independent axes.
+
+## Practical Exercises
+
+1. Refactor a matrix of subclasses (`Report` × `Exporter`) into a Bridge.
+2. Add a new implementor without touching refined abstractions.
+3. Document two dimensions of change in a module you own.
+
+## Developer Notes
+
+- Related: Abstract Factory (often creates families of implementors), Adapter, Strategy.
+- In React, “container logic” + “platform hooks” can mirror Bridge thinking.
+- Keep implementor interfaces minimal and stable.
+
+## Summary
+
+Bridge lets abstractions and implementations evolve on separate axes through composition. Use it when both dimensions of change are real; otherwise prefer simpler injection of a single collaborator.

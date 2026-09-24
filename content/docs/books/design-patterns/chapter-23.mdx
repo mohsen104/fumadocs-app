@@ -1,0 +1,131 @@
+---
+title: "Chapter 23: Strategy"
+description: "Define a family of algorithms, encapsulate each one, and make them interchangeable at runtime."
+---
+
+# Chapter 23: Strategy
+
+## Overview
+
+**Strategy** defines a family of algorithms, encapsulates each one, and makes them interchangeable. Strategy lets the algorithm vary independently from clients that use it — pricing rules, sort orders, auth methods, and grading policies are everyday examples.
+
+## What You Should Learn
+
+- Context + Strategy collaboration
+- Eliminating algorithm-shaped conditionals
+- Strategy vs State vs Template Method
+- Function-as-strategy idiom in TypeScript
+
+## Key Concepts
+
+### Intent
+
+Define a family of algorithms, encapsulate each one, and make them interchangeable. Strategy lets the algorithm vary independently from clients that use it.
+
+### Participants
+
+- **Strategy** — common interface for algorithms
+- **ConcreteStrategy** — implements an algorithm
+- **Context** — configured with a Strategy; maintains a reference; may define an interface for strategy access to data
+
+### Applicability
+
+- Many related classes differ only in behavior
+- You need different variants of an algorithm
+- An algorithm uses data clients should not know about
+- A class defines many behaviors as conditionals — replace branches with strategy objects
+
+### Consequences
+
+- Families of related algorithms become clear
+- Alternative to subclassing the Context
+- Choice of implementation is explicit
+- Clients must be aware of strategies (selection responsibility)
+- Communication overhead between Strategy and Context
+- Increased number of objects (mitigate with flyweight/stateless strategies)
+
+## Important Lessons
+
+- Strategies should be selected at composition time or via clear policy
+- Prefer pure functions when strategies are stateless
+- Do not invent Strategy for a single never-changing algorithm
+- Keep Context from leaking strategy-specific data needs awkwardly
+
+## Practical Examples
+
+```ts title="typescript"
+type PricingStrategy = {
+  readonly total: (subtotal: number) => number;
+};
+
+const regularPricing: PricingStrategy = {
+  total: (subtotal) => subtotal,
+};
+
+const studentPricing: PricingStrategy = {
+  total: (subtotal) => subtotal * 0.8,
+};
+
+const earlyBirdPricing: PricingStrategy = {
+  total: (subtotal) => Math.max(0, subtotal - 10),
+};
+
+class CheckoutContext {
+  constructor(private strategy: PricingStrategy) {}
+
+  setStrategy(strategy: PricingStrategy): void {
+    this.strategy = strategy;
+  }
+
+  pay(subtotal: number): number {
+    return this.strategy.total(subtotal);
+  }
+}
+
+// Functional form — often enough in TS
+type PriceFn = (subtotal: number) => number;
+const pay = (subtotal: number, price: PriceFn): number => price(subtotal);
+```
+
+## Bad vs Good Approach
+
+**Bad:** `if (user.type === "student") … else if (campaign === "early") …` inside every checkout path.
+
+**Good:** Inject a pricing strategy once; checkout stays stable.
+
+## Real World Usage
+
+- Compression, serialization, and sorting strategies
+- Payment and authentication methods
+- Grading rubrics and scoring algorithms
+- Feature-flagged algorithm experiments
+
+## Common Mistakes
+
+- Strategy interface that mirrors one concrete algorithm’s needs only
+- Context that still switches on strategy type
+- Using Strategy where a simple parameter/config suffices
+- Confusing Strategy (interchangeable algorithms) with State (transitions)
+
+## Interview Questions
+
+1. What conditional smell does Strategy remove?
+2. Strategy vs Template Method?
+3. Strategy vs State?
+4. When are function strategies better than classes?
+
+## Practical Exercises
+
+1. Extract three shipping cost algorithms behind a Strategy.
+2. Replace a grading `switch` with injectable strategies and table-driven tests.
+3. Add a strategy selector based on user segment at the composition root.
+
+## Developer Notes
+
+- Related: Flyweight (share strategies), Decorator (stack behaviors), State, Template Method.
+- In React, passing a `render` prop or `compareFn` is Strategy in miniature.
+- Keep strategies pure for easy testing.
+
+## Summary
+
+Strategy packages interchangeable algorithms behind a stable context API. Use it to delete algorithm conditionals and vary behavior without subclassing the client.

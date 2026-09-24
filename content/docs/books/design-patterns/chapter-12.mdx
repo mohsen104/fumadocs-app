@@ -1,0 +1,129 @@
+---
+title: "Chapter 12: Facade"
+description: "Provide a unified, simple interface to a set of interfaces in a subsystem."
+---
+
+# Chapter 12: Facade
+
+## Overview
+
+**Facade** offers a short, opinionated entry point into a noisy subsystem. Clients call one method; the facade orchestrates many internal objects. Complexity stays inside; clarity stays outside.
+
+## What You Should Learn
+
+- When to hide subsystem sprawl
+- Facade versus Adapter versus Mediator
+- How facades reduce coupling to internal types
+- Risks of god facades
+
+## Key Concepts
+
+### Intent
+
+Provide a unified interface to a set of interfaces in a subsystem. Facade defines a higher-level interface that makes the subsystem easier to use.
+
+### Participants
+
+- **Facade** — knows which subsystem classes to delegate to; simplifies usage
+- **Subsystem classes** — implement functionality; know nothing of the facade
+- **Client** — talks to the facade instead of many subsystem types
+
+### Applicability
+
+- You want a simple interface to a complex subsystem
+- There are many dependencies between clients and implementation classes
+- You want to layer subsystems — facades become entry points per layer
+
+### Consequences
+
+- Shields clients from subsystem components
+- Promotes weak coupling
+- Does not prevent clients from using subsystem classes if needed
+- Can become a dumping ground if responsibilities are unclear
+
+## Important Lessons
+
+- Facades simplify; they do not replace all subsystem APIs
+- Keep facades use-case shaped (`enrollStudent`, `publishExam`)
+- Prefer several focused facades over one mega-object
+- Facades are great at application service / API boundary layers
+
+## Practical Examples
+
+```ts title="typescript"
+// Noisy subsystem
+class UserRepository {
+  find(id: string): Promise<{ id: string; email: string }> {
+    return Promise.resolve({ id, email: `${id}@example.com` });
+  }
+}
+class BillingService {
+  createCustomer(email: string): Promise<string> {
+    return Promise.resolve(`cus_${email}`);
+  }
+}
+class Mailer {
+  send(email: string, body: string): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
+// Facade — one use case
+class OnboardingFacade {
+  constructor(
+    private readonly users: UserRepository,
+    private readonly billing: BillingService,
+    private readonly mailer: Mailer,
+  ) {}
+
+  async onboard(userId: string): Promise<{ readonly customerId: string }> {
+    const user = await this.users.find(userId);
+    const customerId = await this.billing.createCustomer(user.email);
+    await this.mailer.send(user.email, "Welcome aboard");
+    return { customerId };
+  }
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Every UI screen wires five services and reimplements the same orchestration.
+
+**Good:** Screens call `onboarding.onboard(userId)`; internals stay free to change.
+
+## Real World Usage
+
+- Application services / use-case layers
+- SDK entry points for complex libraries
+- “Admin API” wrappers around internal modules
+- Build tooling CLIs that orchestrate compilers, bundlers, and linters
+
+## Common Mistakes
+
+- Facade that still forces clients to pass subsystem objects around
+- Business rules leaking into UI because no facade exists
+- Infinite facades wrapping facades with no new clarity
+- Using Facade where Adapter (interface mapping) was needed
+
+## Interview Questions
+
+1. What coupling problem does Facade solve?
+2. Facade vs Mediator?
+3. Facade vs Adapter?
+4. When should clients bypass the facade?
+
+## Practical Exercises
+
+1. Extract a facade for a three-step feature currently inlined in a React page.
+2. Split a 800-line “AppService” facade into two use-case facades.
+3. Write a test that mocks subsystem deps and asserts orchestration order.
+
+## Developer Notes
+
+- Related: Abstract Factory (sometimes returned from facades), Mediator, Singleton (avoid making the facade a global).
+- In feature architecture, facades often live as application services inside the feature, not as shared grab-bags.
+- Keep return types as domain models, not subsystem DTOs.
+
+## Summary
+
+Facade makes a subsystem approachable with a higher-level interface. Use it to orchestrate use cases and shield clients — without forbidding advanced access when truly needed.

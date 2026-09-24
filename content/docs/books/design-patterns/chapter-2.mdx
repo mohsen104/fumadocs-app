@@ -1,0 +1,151 @@
+---
+title: "Chapter 2: A Case Study — Document Editor"
+description: "Walk a document-editor design story — constraints, forces, and how patterns emerge from real requirements."
+---
+
+# Chapter 2: A Case Study — Document Editor
+
+## Overview
+
+The book’s case study designs a WYSIWYG document editor. You watch requirements collide: documents nest structures, look-and-feel must swap, formatting is complex, and undo must work. Patterns appear as responses to those forces — not as a shopping list.
+
+This chapter retells that journey for TypeScript engineers building rich editors, CMS blocks, or nested exam/question UIs.
+
+## What You Should Learn
+
+- How to derive design from constraints instead of from pattern names
+- Where Composite, Strategy, Decorator, Command, and Iterator naturally appear
+- How recursive structure, formatting, and user actions interact
+- Why a worked example beats isolated pattern trivia
+
+## Key Concepts
+
+### Documents are recursive structures
+
+A document contains characters, images, tables, and nested frames. **Composite** lets clients treat leaves and groups uniformly: `Glyph.draw()`, `Glyph.bounds()`.
+
+### Formatting is a replaceable policy
+
+Line-breaking and layout algorithms change independently of glyph structure. **Strategy** (or a formatter collaborator) isolates “how to compose lines” from “what glyphs exist.”
+
+### Embellishment without subclass explosion
+
+Borders, scrollbars, and shadows stack onto glyphs. **Decorator** wraps a glyph and adds behavior/appearance without a combinatorial subclass tree.
+
+### Look-and-feel families
+
+Window, button, and scrollbar variants ship as product families per platform theme. **Abstract Factory** creates consistent widget sets.
+
+### User operations and undo
+
+Typing, cut, paste, and style changes must reverse. **Command** encapsulates requests as objects with `execute` / `unexecute`, stored on a history stack.
+
+### Traversal without leaking internals
+
+Spellcheck and search walk the glyph tree. **Iterator** (or visitor-style walks) visits elements without exposing storage details to every algorithm.
+
+### Supporting infrastructure
+
+Factories create glyphs, flyweights share character glyphs, and observers update multiple views of one document — each pattern plugs a specific seam.
+
+## Important Lessons
+
+- Start from domain structure and user operations
+- Introduce a pattern when a force repeats (variation, undo, nesting)
+- One pattern rarely stands alone — catalogs collaborate
+- Case studies teach *judgment*, not memorization
+
+## Practical Examples
+
+```ts title="typescript"
+// Composite-shaped glyph tree (simplified)
+type Glyph = {
+  readonly draw: (surface: Surface) => void;
+  readonly children?: readonly Glyph[];
+};
+
+type Surface = { readonly write: (text: string) => void };
+
+const character = (ch: string): Glyph => ({
+  draw(surface) {
+    surface.write(ch);
+  },
+});
+
+const row = (children: readonly Glyph[]): Glyph => ({
+  children,
+  draw(surface) {
+    for (const child of children) child.draw(surface);
+  },
+});
+
+// Command-shaped edit with undo
+type EditCommand = {
+  readonly execute: () => void;
+  readonly undo: () => void;
+};
+
+function insertChar(
+  doc: { text: string },
+  index: number,
+  ch: string,
+): EditCommand {
+  return {
+    execute() {
+      doc.text = doc.text.slice(0, index) + ch + doc.text.slice(index);
+    },
+    undo() {
+      doc.text = doc.text.slice(0, index) + doc.text.slice(index + 1);
+    },
+  };
+}
+
+const history: EditCommand[] = [];
+function run(cmd: EditCommand): void {
+  cmd.execute();
+  history.push(cmd);
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Pick ten patterns first, then invent an editor that uses all of them.
+
+**Good:** Model glyphs and edits. When subclass trees explode, reach for Decorator. When undo appears, reach for Command. Grow the design with the problem.
+
+## Real World Usage
+
+- Block-based page builders and Notion-like editors
+- Nested question groups in exam authoring tools
+- Canvas/scene graphs in design tools
+- Any UI where structure, adornment, and undo coexist
+
+## Common Mistakes
+
+- Treating the case study as mandatory architecture for every CRUD app
+- Implementing every mentioned pattern when your product only needs two
+- Forgetting performance (flyweight for fine-grained glyphs) until it hurts
+- Leaking traversal details into every feature
+
+## Interview Questions
+
+1. Why is Composite a natural fit for documents?
+2. How do Command objects enable undo/redo?
+3. When would Decorator beat subclassing for borders/scrollbars?
+4. What does Abstract Factory buy you for look-and-feel?
+
+## Practical Exercises
+
+1. Model a simple “exam section → questions → options” tree as Composite. Draw and count nodes.
+2. Implement undo for three edit operations with a command stack.
+3. Add a Decorator that highlights a glyph without changing the core types.
+
+## Developer Notes
+
+- Modern editors often use immutable state + reducers; Command still maps cleanly to action objects.
+- React trees are already compositional — Decorator/Composite thinking still clarifies ownership.
+- Do not port Smalltalk widgets literally; port the *forces* and *seams*.
+
+## Summary
+
+The document editor case study shows patterns emerging from nested structure, replaceable policies, stacked embellishments, product families, and reversible operations. Carry that problem-first habit into every later chapter.

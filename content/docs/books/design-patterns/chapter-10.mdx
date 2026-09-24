@@ -1,0 +1,129 @@
+---
+title: "Chapter 10: Composite"
+description: "Compose objects into tree structures and let clients treat individual objects and compositions uniformly."
+---
+
+# Chapter 10: Composite
+
+## Overview
+
+**Composite** composes objects into tree structures to represent part–whole hierarchies. Clients treat leaves and composites the same way — perfect for UI trees, exam sections, file systems, and menu systems.
+
+## What You Should Learn
+
+- Uniform child APIs (`add`, `remove`, `operation`)
+- Safety vs transparency trade-offs for leaf operations
+- Recursive algorithms over composites
+- Mapping to React/component trees mentally
+
+## Key Concepts
+
+### Intent
+
+Compose objects into tree structures to represent part-whole hierarchies. Composite lets clients treat individual objects and compositions of objects uniformly.
+
+### Participants
+
+- **Component** — common interface for leaves and composites
+- **Leaf** — no children; implements primitive behavior
+- **Composite** — stores children; implements child-related ops; forwards `operation` to children
+- **Client** — uses the Component interface
+
+### Applicability
+
+- You want to represent part–whole hierarchies
+- Clients should ignore differences between compositions and individual objects
+
+### Consequences
+
+- Defines class hierarchies of primitive and composite objects
+- Makes clients simple — uniform treatment
+- Makes it easy to add new component kinds
+- Can make the design overly general (meaningless `add` on leaves)
+
+### Transparency vs safety
+
+- **Transparent**: child ops on the Component interface — uniform but leaves may throw
+- **Safe**: child ops only on Composite — safer but clients must branch
+
+## Important Lessons
+
+- Recursive structure is the heart of Composite
+- Decide early: transparent vs safe child APIs
+- Shared parent operations (`draw`, `totalScore`) belong on Component
+- Watch performance on deep trees and frequent full walks
+
+## Practical Examples
+
+```ts title="typescript"
+type ExamNode = {
+  readonly title: string;
+  readonly score: () => number;
+  readonly children?: readonly ExamNode[];
+};
+
+function question(title: string, points: number): ExamNode {
+  return {
+    title,
+    score: () => points,
+  };
+}
+
+function section(title: string, children: readonly ExamNode[]): ExamNode {
+  return {
+    title,
+    children,
+    score: () => children.reduce((sum, child) => sum + child.score(), 0),
+  };
+}
+
+const midterm: ExamNode = section("Midterm", [
+  section("Warm-up", [question("Q1", 5), question("Q2", 5)]),
+  section("Core", [question("Q3", 10), question("Q4", 15)]),
+]);
+
+const total = midterm.score(); // 35
+```
+
+## Bad vs Good Approach
+
+**Bad:** Separate code paths everywhere: `if (isSection) … else …` duplicated in features.
+
+**Good:** One `ExamNode` API; recursion handles structure.
+
+## Real World Usage
+
+- File/folder trees, org charts, nested comments
+- Scene graphs and document object models
+- Navigation menus and permission trees
+- Exam blueprints with nested sections
+
+## Common Mistakes
+
+- Forcing `addChild` onto leaves without a policy (throw vs no-op vs type split)
+- Mutating trees while iterating children
+- Using Composite for flat lists (pointless ceremony)
+- Storing both “type flags” and polymorphism redundantly
+
+## Interview Questions
+
+1. What does “uniform treatment” mean for clients?
+2. Transparency vs safety — which would you pick for a public API?
+3. How does Composite relate to Decorator and Iterator?
+4. How would you compute a total over a composite safely?
+
+## Practical Exercises
+
+1. Model a course outline as Composite; implement `countLeaves()`.
+2. Add a `findByTitle` recursive search.
+3. Compare a discriminated-union tree vs interface-based Composite in TypeScript.
+
+## Developer Notes
+
+- Related: Decorator, Iterator, Visitor, Chain of Responsibility, Flyweight.
+- React elements are a Composite-like tree; keep domain composites independent of UI when needed.
+- Prefer `readonly` children arrays for safer reasoning.
+
+## Summary
+
+Composite builds part–whole trees where leaves and groups share an interface. Use it when hierarchy is core to the domain; choose transparent or safe child operations deliberately.

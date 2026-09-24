@@ -1,0 +1,154 @@
+---
+title: "Chapter 22: State"
+description: "Let an object alter its behavior when its internal state changes — as if the object changed its class."
+---
+
+# Chapter 22: State
+
+## Overview
+
+**State** allows an object to alter its behavior when its internal state changes. The object will appear to change its class. TCP connections, order lifecycles, and exam attempt statuses are classic fits.
+
+## What You Should Learn
+
+- Context + State object collaboration
+- Transition ownership (context vs state objects)
+- Replacing giant `switch (status)` blocks
+- Relation to Strategy (structure similar, intent different)
+
+## Key Concepts
+
+### Intent
+
+Allow an object to alter its behavior when its internal state changes. The object will appear to change its class.
+
+### Participants
+
+- **Context** — defines the interface of interest to clients; maintains current State
+- **State** — interface for encapsulating behavior associated with a particular state
+- **ConcreteState** — implements behavior for that state; may trigger transitions
+
+### Applicability
+
+- An object’s behavior depends on its state, and it must change behavior at runtime
+- Operations have large, multipart conditional statements that depend on the object’s state
+
+### Consequences
+
+- Localizes state-specific behavior and partitions behavior for different states
+- Makes state transitions explicit
+- State objects can be shared if they store no extrinsic state (Flyweight-like)
+- Increases number of types
+
+## Important Lessons
+
+- Put transition rules where they are clearest — often in states, sometimes in context
+- Illegal operations in a state should fail loudly
+- Prefer data + explicit transitions when states are few and behavior thin
+- Strategy selects algorithms; State transitions among behaviors over time
+
+## Practical Examples
+
+```ts title="typescript"
+type ExamContext = {
+  status: ExamStatus;
+  setStatus(next: ExamStatus): void;
+  start(): void;
+  submit(): void;
+};
+
+type ExamStatus = {
+  readonly name: "draft" | "in_progress" | "submitted";
+  start(ctx: ExamContext): void;
+  submit(ctx: ExamContext): void;
+};
+
+const draft: ExamStatus = {
+  name: "draft",
+  start(ctx) {
+    ctx.setStatus(inProgress);
+  },
+  submit() {
+    throw new Error("Cannot submit a draft exam attempt");
+  },
+};
+
+const inProgress: ExamStatus = {
+  name: "in_progress",
+  start() {
+    throw new Error("Already started");
+  },
+  submit(ctx) {
+    ctx.setStatus(submitted);
+  },
+};
+
+const submitted: ExamStatus = {
+  name: "submitted",
+  start() {
+    throw new Error("Already submitted");
+  },
+  submit() {
+    throw new Error("Already submitted");
+  },
+};
+
+function createAttempt(): ExamContext {
+  const ctx: ExamContext = {
+    status: draft,
+    setStatus(next) {
+      ctx.status = next;
+    },
+    start() {
+      ctx.status.start(ctx);
+    },
+    submit() {
+      ctx.status.submit(ctx);
+    },
+  };
+  return ctx;
+}
+```
+
+## Bad vs Good Approach
+
+**Bad:** Every method begins with `if (status === …) … else if …` duplicated six times.
+
+**Good:** Each state object owns legal operations and transitions.
+
+## Real World Usage
+
+- Order/payment/fulfillment lifecycles
+- Connection protocols and media players
+- UI widgets with mode-dependent input handling
+- Workflow engines with explicit statuses
+
+## Common Mistakes
+
+- States that secretly mutate unrelated global data
+- Missing transitions leading to stuck contexts
+- Using State for a single boolean flag
+- Confusing State with Strategy when no transitions exist
+
+## Interview Questions
+
+1. How does State differ from Strategy?
+2. Who should own transition logic?
+3. How do you test illegal operations in a state?
+4. When is a plain status enum enough?
+
+## Practical Exercises
+
+1. Model `Enrollment` states: `invited → active → completed → revoked`.
+2. Replace a switch-based attempt service with State objects.
+3. Draw a state diagram first; implement second.
+
+## Developer Notes
+
+- Related: Flyweight (share state objects), Singleton (per-state instances), Strategy.
+- XState and similar libraries formalize State machines — great when complexity grows.
+- Persist state name, not class instances, across process boundaries.
+
+## Summary
+
+State moves lifecycle behavior into objects that represent each status, making transitions explicit and conditionals small. Use it when behavior truly changes with state over time — not for every enum you own.
