@@ -1,0 +1,81 @@
+---
+title: "Safety and Listening"
+description: "Notice a discussion becoming unproductive, repair the interaction, and understand the concern behind a position."
+---
+
+# Safety and Listening
+
+## Overview
+
+Original practice scenario: a design review turns into a heated debate about rewriting a shared form package. One engineer stops contributing after another describes the existing implementation as amateur work.
+
+## What You Should Learn
+
+- Notice interaction changes without diagnosing another person's feelings.
+- Address disrespect while preserving the technical question.
+- Check understanding before proposing a compromise.
+
+## Key Concepts
+
+### Observe the interaction
+
+Interruptions, repeated arguments, and sudden withdrawal can indicate that the discussion needs attention. They do not prove a specific emotional state. Ask a neutral process question: "We have repeated the same two positions; should we restate the constraints before continuing?"
+
+### Repair your own contribution
+
+If you made the dismissive remark, acknowledge it directly. Explain the concern in concrete terms and invite the other person's account. Replacing a personal criticism with a vague apology while continuing the same behavior will not help.
+
+### Listen for the constraint behind the solution
+
+Someone advocating a rewrite may be worried about repeated defects. Someone defending the existing package may be worried about migration cost. Restate each concern and ask whether you understood it correctly. Shared constraints can support a smaller experiment.
+
+## Practical Examples
+
+```text title="Repairing an unhelpful remark"
+Calling the implementation amateur was dismissive. I am sorry.
+The issue I want to discuss is that three forms handle validation
+differently, and we have repeated defects around those differences.
+I would like to understand the constraints behind the current design.
+Then we can compare a targeted fix with a broader migration.
+```
+
+```text title="Checking understanding"
+Your concern is that changing the shared API would require updates
+across many forms during a busy release. Have I understood that?
+Would a compatible adapter for one form give us useful evidence,
+or is there another migration risk that it would miss?
+```
+
+## Bad vs Good Approach
+
+**Bad:** Ask everyone to calm down while ignoring your own dismissive language.
+
+**Good:** Address the specific interaction, restate the technical problem, and give others room to correct your understanding.
+
+## Common Mistakes
+
+- Confusing respectful dialogue with avoiding a necessary disagreement.
+- Saying "I understand" and immediately repeating your proposal.
+- Pressuring a quiet colleague to agree publicly.
+- Continuing a personal dispute in a permanent review thread.
+
+## Interview Questions
+
+1. How would you repair a technical discussion after making an unfair remark?
+2. How can you check whether you understood a colleague's concern?
+
+## Practical Exercises
+
+Role-play the rewrite discussion with a colleague. First explain the other position well enough for your partner to accept the explanation. Only then propose a next step. Discuss which assumptions changed.
+
+## Developer Notes
+
+If a pause is needed, agree on when and how the discussion will resume. A pause without follow-up can become avoidance.
+
+## Summary
+
+Respectful interaction makes it easier to examine difficult technical questions. Repair the process and keep the substantive concern visible.
+
+## Source Context
+
+See the [book-note introduction](/docs/books/crucial-conversations). These scripts and scenarios are original.

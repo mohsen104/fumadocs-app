@@ -1,0 +1,72 @@
+---
+title: "Clear Sentences and Consistent Terms"
+description: "Make technical statements precise by naming actors, removing ambiguity, and keeping terminology stable."
+---
+
+# Clear Sentences and Consistent Terms
+
+## Overview
+
+Short wording is useful when it preserves meaning. A sentence that omits an owner, condition, or result may be brief but still force the reader to ask for clarification.
+
+## Key Concepts from the Course
+
+Google's words unit recommends defining unfamiliar terms, using names consistently, introducing acronyms appropriately, and avoiding ambiguous references. Its active-voice unit recommends making the actor and action explicit. Active voice usually makes technical instructions more direct; the objective is clarity rather than mechanically banning every passive construction.
+
+## What You Should Learn
+
+- Name who or what performs an action.
+- Replace vague references with the relevant component.
+- Distinguish similar configuration concepts explicitly.
+
+## Original Engineering Examples
+
+| Unclear wording | Revised wording |
+| --- | --- |
+| "It should be changed before release." | "The release owner must update the image reference before deployment." |
+| "The request is handled there." | "The API gateway forwards the request to the vehicle service." |
+| "The config must match it." | "The allowed-host list must include the hostname users send to this frontend." |
+| "We made performance better." | "In the recorded test, the table rendered fewer rows and scrolling no longer stalled." |
+
+```text title="Distinguishing configuration terms"
+RUNTIME_API_URL identifies the API base URL used by the browser.
+NGINX_ALLOWED_HOSTS identifies accepted hostnames for frontend requests.
+These settings describe different request destinations.
+An API on a separate hostname does not require the two values to match.
+Check the deployment's proxy and origin rules separately.
+```
+
+The example defines each setting before discussing their relationship. It also avoids claiming that a short explanation covers all deployment constraints.
+
+## Bad vs Good Approach
+
+**Bad:** Use several synonyms for the same package because repeated words feel awkward.
+
+**Good:** Keep the package name stable. If two terms mean different things, explain the distinction when introducing them.
+
+## Common Mistakes
+
+- Using "this" for an entire preceding paragraph containing several ideas.
+- Hiding a required action behind "it would be nice if."
+- Removing a condition while shortening an instruction.
+- Reporting a measurement without its environment or baseline.
+
+## Interview Questions
+
+1. When does naming the actor change the usefulness of an instruction?
+2. How can inconsistent terminology cause an implementation mistake?
+
+## Practical Exercises
+
+Rewrite five sentences from a real MR description. Underline the actor, action, and relevant condition in each. For one ambiguous sentence, ask another engineer to explain its meaning before and after the rewrite.
+
+## Summary
+
+Precise nouns, explicit actions, and consistent terminology reduce the work required to interpret your message.
+
+## Sources
+
+- [Google Technical Writing One: Words](https://developers.google.com/tech-writing/one/words).
+- [Google Technical Writing One: Active voice](https://developers.google.com/tech-writing/one/active-voice).
+
+The configuration scenario and rewrites are original examples.

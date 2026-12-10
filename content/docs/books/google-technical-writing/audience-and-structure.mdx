@@ -1,0 +1,71 @@
+---
+title: "Audience and Structure"
+description: "Organize a document around what its intended reader needs to understand, decide, or do."
+---
+
+# Audience and Structure
+
+## Overview
+
+A design document, onboarding guide, and operational procedure serve different tasks. Decide which task you are supporting before choosing headings.
+
+## Key Concepts from the Course
+
+Google's document unit recommends defining scope and audience, stating prerequisite knowledge, putting essential information early, and arranging material around the reader's needs. Relevant exclusions can prevent mistaken expectations. New concepts are easier to explain when connected to something the reader already understands.
+
+## What You Should Learn
+
+- Name a reader more precisely than "developers."
+- Put the expected action or decision near the beginning.
+- Include context that supports that action.
+
+## Original Engineering Example
+
+Suppose you propose separating a shared table package from application-specific business logic. A maintainer needs boundaries, compatibility implications, and migration examples. A product owner needs the expected benefit and delivery cost. Either provide separate documents or put the shared decision first and link to deeper technical detail.
+
+```text title="Proposal outline"
+Title: Separate shared table behavior from vehicle-specific actions
+Audience: Frontend maintainers and the feature owner
+Decision requested: Approve a pilot migration for one page
+Problem: Shared package changes currently carry feature-specific rules
+Evidence: Link two changes where an unrelated page needed a fix
+Options: Keep the current design, add an adapter, or redesign the API
+Recommendation: Pilot an adapter while preserving existing consumers
+Costs and risks: Implementation time and compatibility checks
+Validation: Demonstrate existing behaviors on the pilot page
+Decision owner and review date: Name the role and planning checkpoint
+```
+
+## Bad vs Good Approach
+
+**Bad:** Begin with the history of the project and reveal the requested decision at the end.
+
+**Good:** State the problem and requested decision first, then supply the evidence required to evaluate it.
+
+## Common Mistakes
+
+- Assuming every reader attended the planning meeting.
+- Mixing a tutorial, API reference, and proposal without a clear entry point.
+- Adding background that does not affect the reader's task.
+- Writing a heading such as "Other" that hides unrelated topics.
+
+## Interview Questions
+
+1. How would a proposal for product differ from one for a maintainer?
+2. Which prerequisites should a new-team-member setup guide state?
+
+## Practical Exercises
+
+Write a one-sentence audience statement and a one-sentence purpose for an existing document. Ask a teammate to read only its opening and tell you what they should do next. Move or remove material until their answer matches your purpose.
+
+## Developer Notes
+
+The outline is a starting point, not a mandatory template. A small decision may need only a paragraph; a consequential migration may need several linked documents.
+
+## Summary
+
+Structure is useful when it helps the reader find the context, evidence, and action they need.
+
+## Source
+
+[Google Technical Writing One: Documents](https://developers.google.com/tech-writing/one/documents). The proposal and exercises above are original applications.

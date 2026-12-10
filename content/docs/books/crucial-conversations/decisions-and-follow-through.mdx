@@ -1,0 +1,82 @@
+---
+title: "Decisions and Follow-Through"
+description: "Separate discussion from decision authority and turn an agreement into observable next steps."
+---
+
+# Decisions and Follow-Through
+
+## Overview
+
+Original practice scenario: frontend, backend, and operations agree that timeout handling needs improvement. A week later, nothing has changed because each team expected another team to lead.
+
+## What You Should Learn
+
+- Identify who can make the decision.
+- Record an action with an owner and an observable result.
+- Reopen the discussion when assumptions change.
+
+## Key Concepts
+
+### Clarify how the decision will be made
+
+An architecture discussion may gather input while a named owner makes the final call. Other decisions may require agreement from several responsible teams. State the arrangement before interpreting everyone's comments as approval. A meeting's most vocal participant is not automatically its decision owner.
+
+### Turn intentions into work
+
+"Improve timeout handling" needs a concrete next step. Someone might first document the current client, proxy, and backend limits. Another person may then propose compatible behavior. Give each action one accountable owner, even when several people contribute.
+
+### Verify the result
+
+A merged configuration does not establish that users receive the expected response. Agree on a scenario to exercise and a place to record the outcome. Include the next decision if the experiment fails.
+
+## Practical Examples
+
+```text title="Decision and action record"
+Decision owner: Service technical lead, with frontend/operations input.
+Problem: The client times out before a long-running backend response.
+Decision today: Investigate limits before changing timeout values.
+
+Action 1: Operations engineer documents proxy limits by Tuesday.
+Action 2: Backend engineer documents cancellation behavior by Tuesday.
+Action 3: Frontend engineer reproduces the user-visible error by Wednesday.
+
+Review: Compare findings on Thursday and choose aligned behavior.
+Success check: An agreed slow-request test produces the expected UI state.
+Open issue: Long-running jobs may need a different API workflow.
+```
+
+```text title="Following up when an action slips"
+We expected the proxy findings yesterday and need them for the decision.
+Is there a blocker or a changed estimate?
+If capacity changed, can we agree on a new owner or review date today?
+```
+
+## Bad vs Good Approach
+
+**Bad:** End with "sounds good" and assume the agreement has become a task.
+
+**Good:** Confirm the decision method, assigned actions, expected evidence, and follow-up date before closing the discussion.
+
+## Common Mistakes
+
+- Assigning an action to an entire team without a named owner.
+- Treating an estimate as a guarantee after scope changes.
+- Reopening a settled decision without explaining new evidence.
+- Measuring completion only by whether a meeting took place.
+
+## Interview Questions
+
+1. How do you prevent a cross-team agreement from being forgotten?
+2. What do you do when an action owner cannot meet the agreed date?
+
+## Practical Exercises
+
+Review one recent meeting note. Can an absent colleague identify the decision, owner, next action, and review point? Rewrite the note and confirm any missing assignments with the people involved.
+
+## Summary
+
+A productive discussion ends with a decision process and actions people can verify. Follow-up keeps the agreement connected to reality.
+
+## Source Context
+
+See the [book-note introduction](/docs/books/crucial-conversations). The timeout scenario and action record are original practice material.

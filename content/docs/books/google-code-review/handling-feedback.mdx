@@ -1,0 +1,78 @@
+---
+title: "Handling Feedback and Disagreement"
+description: "Understand a review concern, respond with evidence, and preserve the decision for future maintainers."
+---
+
+# Handling Feedback and Disagreement
+
+## Key Concepts from the Guide
+
+Google's author guidance recommends understanding the reviewer's request, avoiding angry replies, and discussing trade-offs collaboratively. When a reviewer cannot understand code, improving the implementation or its comments is often more useful than explaining only in the review tool. Unresolved conflicts should follow the review standard and the team's decision process.
+
+## What You Should Learn
+
+- Separate the technical concern from the tone of a comment.
+- Explain an alternative with relevant evidence.
+- Recognize when a discussion needs a short synchronous conversation.
+
+## Original Engineering Scenario
+
+A reviewer asks you to remove a response sanitizer from a large history endpoint. You believe the sanitizer is needed for validation, but profiling suggests that deep traversal contributes to latency. Both observations may matter.
+
+Instead of defending the whole implementation, clarify the exact concern. Is it unnecessary traversal, unsafe mutation, an overly broad limit, or the sanitizer's role in the trust boundary? Then compare options against the same criteria.
+
+## Practical Examples
+
+```text title="Clarifying the request"
+I understand the concern is the traversal cost on the history payload.
+Are you proposing that we remove this specific transformation, or that
+we stop validating the response structure as well?
+Those changes have different effects, so I want to confirm the scope.
+```
+
+```text title="Disagreeing with evidence"
+Removing all checks would also remove the shape validation used here.
+I propose keeping that validation and disabling only text transformation
+for this endpoint. I will compare both paths on the same recorded payload.
+Would that address the performance concern while preserving the contract?
+```
+
+```text title="Recording the resolution"
+Agreed after discussion: preserve shape validation and limit the costly
+transformation to the fields that require it. The code and endpoint notes
+now explain that boundary. The MR includes the comparison results.
+```
+
+## Bad vs Good Approach
+
+**Bad:** Reply "it works on my machine" or accept a change without understanding its effect.
+
+**Good:** Identify the underlying concern, gather relevant evidence, and either revise the code or explain a justified alternative.
+
+## Common Mistakes
+
+- Responding while too frustrated to discuss the issue clearly.
+- Treating every request as a personal judgment.
+- Continuing a long thread when a brief call could resolve terminology.
+- Settling the disagreement privately without documenting the result.
+
+## Interview Questions
+
+1. Describe a time review feedback changed your implementation.
+2. How would you proceed if evidence still left two reasonable options?
+
+## Practical Exercises
+
+Pick a review comment you initially disagreed with. Write the strongest reasonable interpretation of the concern. Identify one observation that would distinguish the proposed solutions, and record the eventual decision where future maintainers can find it.
+
+## Developer Notes
+
+Respectful review does not require accepting personal attacks. Address repeated unconstructive behavior through the team's appropriate channels while keeping the technical issue clear.
+
+## Summary
+
+Use disagreement to improve the decision. Resolve the concern with evidence and preserve the reasoning in the maintained artifact.
+
+## Source
+
+[Google: How to Handle Reviewer Comments](https://google.github.io/eng-practices/review/developer/handling-comments.html). The sanitizer scenario and responses are original practice material.

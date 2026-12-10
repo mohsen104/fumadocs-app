@@ -1,0 +1,77 @@
+---
+title: "Procedures and Examples"
+description: "Write ordered instructions and small examples with explicit assumptions and observable results."
+---
+
+# Procedures and Examples
+
+## Overview
+
+A useful procedure lets its reader act and recognize success. An example also needs enough context to show whether it can be copied directly or must be adapted.
+
+## Key Concepts from the Course
+
+Google recommends numbered lists for ordered steps, bullets for unordered items, parallel list structure, and concise tables for comparable information. Its sample-code unit emphasizes correctness, clarity, concise scope, setup instructions, and expected results. Code examples should be maintained and checked rather than assumed correct because they appear in documentation.
+
+## What You Should Learn
+
+- State where a command runs and what it requires.
+- Explain the expected observation after an action.
+- Label a diagnostic sample's limitations.
+
+## Original Engineering Example
+
+The following local connectivity check assumes a running HTTP service at `127.0.0.1:8080` with a readiness endpoint at `/health/ready`. Adapt the route to your project. It checks an HTTP response, not the complete business workflow.
+
+1. Start the service using the project's setup instructions.
+2. Run the request below from a terminal on the same host.
+3. Check that the response status is `200` and inspect the response body.
+4. If the connection fails, confirm the service's listening address and port before changing application settings.
+
+```sh title="Readiness request"
+curl --silent --show-error --fail-with-body --include \
+  http://127.0.0.1:8080/health/ready
+```
+
+An HTTP success does not prove that login, uploads, or cross-origin browser requests work. Add separate checks when those behaviors matter.
+
+For a configuration reference, a table can expose distinctions more clearly than a paragraph:
+
+| Setting | Meaning | Example |
+| --- | --- | --- |
+| `PORT` | Local service listening port | `8080` |
+| `LOG_LEVEL` | Minimum emitted log severity | `info` |
+| `API_BASE_URL` | API destination used by a client | `https://api.example.com` |
+
+## Bad vs Good Approach
+
+**Bad:** "Start everything, fix the configuration, and test that it works."
+
+**Good:** Name prerequisites, provide ordered actions, show the expected observation, and describe the first diagnostic step when it differs.
+
+## Common Mistakes
+
+- Mixing Bash and PowerShell commands without labeling them.
+- Copying a credential into an example.
+- Showing successful output without explaining failure behavior.
+- Presenting a snippet with missing surrounding setup as a complete program.
+
+## Interview Questions
+
+1. What context makes a shell example safe and useful to copy?
+2. How do you distinguish a connectivity check from a workflow test?
+
+## Practical Exercises
+
+Ask a colleague to follow a short setup procedure in a clean environment. Note the first undocumented assumption they encounter. Add that prerequisite and repeat only the affected steps.
+
+## Summary
+
+Write procedures that readers can execute, observe, and diagnose. Keep examples small enough to understand and complete enough for their stated purpose.
+
+## Sources
+
+- [Google Technical Writing One: Lists and tables](https://developers.google.com/tech-writing/one/lists-and-tables).
+- [Google Technical Writing Two: Creating sample code](https://developers.google.com/tech-writing/two/sample-code).
+
+The HTTP procedure and configuration table are original examples.

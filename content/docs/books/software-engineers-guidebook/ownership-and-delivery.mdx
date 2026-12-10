@@ -1,0 +1,81 @@
+---
+title: "Ownership and Delivery"
+description: "Define completion, surface uncertainty, and follow a change through release and validation."
+---
+
+# Ownership and Delivery
+
+## Overview
+
+This original application lesson uses a frontend delivery scenario. A feature can be implemented correctly and still fail because its API dependency, release sequence, or production checks were never agreed upon.
+
+## What You Should Learn
+
+- Clarify success before estimating the work.
+- Separate known tasks from unresolved questions.
+- Communicate delivery risk with options and a next decision.
+
+## Key Concepts
+
+### Define the useful result
+
+For a vehicle-history screen, "done" might mean an operator can inspect an agreed date range, distinguish missing data, recover from request failure, and use the screen on supported devices. Component completion alone does not establish that result.
+
+### Own coordination within your authority
+
+Find the API owner, confirm constraints, and raise unresolved dependencies. Ownership does not require doing everyone else's work or silently accepting unlimited scope. If a necessary decision exceeds your authority, make it easy for the responsible person to decide.
+
+### Estimate uncertainty explicitly
+
+Break work into implementation, review, integration, and release. A time-boxed investigation can narrow an unknown. After discovering a new constraint, revise the forecast and explain the cause instead of preserving an obsolete date.
+
+## Practical Examples
+
+```text title="Delivery brief"
+Goal: Display the agreed history range without freezing the interface.
+Acceptance: Loading, empty, error, and missing-sample states reviewed.
+Dependency: API response shape confirmed by the backend owner.
+Unknown: Parsing and rendering cost on a supported low-end device.
+Investigation: Profile a representative payload before choosing a UI.
+Release: Enable for an internal group; compare errors with baseline.
+Recovery: Disable the feature if the agreed error threshold is exceeded.
+Owner: Feature engineer; API and release owners named separately.
+```
+
+```text title="A useful status update"
+Status: Table behavior and error states are ready for review.
+Risk: The current payload blocks the main thread on the test device.
+Options: Reduce fields in the API, or defer expensive processing.
+Next: Backend and frontend owners choose an option tomorrow morning.
+Forecast: I will update the release estimate after that decision.
+```
+
+## Bad vs Good Approach
+
+**Bad:** Say "almost done" repeatedly while integration remains uncertain.
+
+**Good:** Name completed work, unresolved risks, the next owner, and the next update. Ask for a decision early enough to change the plan.
+
+## Common Mistakes
+
+- Promising a date without identifying external dependencies.
+- Reporting effort while hiding a blocker.
+- Treating deployment as proof that the feature works for users.
+- Becoming the only person who can release or recover the system.
+
+## Interview Questions
+
+1. How did you handle a dependency that threatened a delivery date?
+2. What evidence would convince you that a release succeeded?
+
+## Practical Exercises
+
+Write a delivery brief for one current feature. Have another engineer identify a missing assumption. After release, compare the actual outcome with the acceptance criteria and record one process improvement.
+
+## Summary
+
+Delivery becomes more predictable when completion, uncertainty, responsibilities, and recovery are explicit.
+
+## Source Context
+
+See the [book-note introduction](/docs/books/software-engineers-guidebook). All scenarios and templates on this page are original practice material.

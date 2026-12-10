@@ -1,0 +1,5 @@
+{
+  "title": "Google Code Review Guidelines",
+  "defaultOpen": false,
+  "pages": ["index", "review-standard", "small-reviewable-changes", "writing-review-comments", "handling-feedback"]
+}

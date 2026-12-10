@@ -1,0 +1,68 @@
+---
+title: "The Standard of Code Review"
+description: "Use evidence and engineering principles to separate necessary changes from optional polish."
+---
+
+# The Standard of Code Review
+
+## Key Concepts from the Guide
+
+Google's review standard favors approving a change when it improves overall code health, even if it is imperfect. Evidence and engineering principles carry more weight than personal preference. Existing style conventions guide consistency; educational or minor suggestions should be distinguishable from required work. This principle does not justify accepting changes that clearly worsen code health.
+
+## What You Should Learn
+
+- Explain why an issue should block approval.
+- Review behavior and design before polishing style.
+- Accept a sound alternative to your preferred implementation.
+
+## Original Engineering Example
+
+A vehicle-detail MR adds a table and an image preview. The image preview creates object URLs without releasing them when they are replaced. You also prefer a different variable name, although the current name matches nearby code.
+
+The resource-lifecycle issue has an observable consequence under repeated use and deserves investigation before approval. The name preference may be optional. Explain the difference so the author does not spend the same effort on both comments.
+
+| Concern | Evidence to seek | Suggested treatment |
+| --- | --- | --- |
+| Replaced object URLs remain allocated | Trace creation and cleanup across lifecycle changes | Request a lifecycle fix and relevant verification |
+| Optional variable-name alternative | Existing conventions and ambiguity | Mark as optional when the current name is clear |
+| Changed authorization behavior | Inspect protected action paths | Require appropriate owner review |
+| Unrelated legacy duplication | Determine whether the MR worsens it | Track separately if it does not affect safe delivery |
+
+## Practical Example
+
+```text title="An approval decision"
+The new table fits the existing API and its empty/error states are clear.
+Before approval, please address the object-URL lifecycle in the preview.
+Repeated photo changes currently create URLs with no matching cleanup.
+The naming suggestion is optional; the existing name is understandable.
+```
+
+## Bad vs Good Approach
+
+**Bad:** Require the author to redesign the entire feature because a more elegant architecture exists.
+
+**Good:** Identify material risks in the change, explain the required fix, and keep unrelated improvements proportionate.
+
+## Common Mistakes
+
+- Counting comments as a measure of review quality.
+- Treating every existing defect as part of the current MR.
+- Approving solely because automated checks pass.
+- Presenting a personal convention as a correctness requirement.
+
+## Interview Questions
+
+1. What would make you block a review rather than leave an optional suggestion?
+2. How do you handle a solution that differs from yours but is technically sound?
+
+## Practical Exercises
+
+Take five comments from a recent review. Classify them as correctness, maintainability, consistency, or preference. For every required change, write the consequence that justifies blocking approval. Reclassify comments that lack such a reason.
+
+## Summary
+
+A useful standard protects code health while allowing sound work to move forward. Make the reason for each required change explicit.
+
+## Source
+
+[Google: The Standard of Code Review](https://google.github.io/eng-practices/review/reviewer/standard.html). The frontend scenario and classification exercise are original applications.

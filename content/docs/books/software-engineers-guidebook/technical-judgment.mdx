@@ -1,0 +1,79 @@
+---
+title: "Technical Judgment"
+description: "Make proportionate decisions by examining evidence, reversibility, and operational cost."
+---
+
+# Technical Judgment
+
+## Overview
+
+This original lesson practices explaining a technical choice. The goal is a decision another engineer can evaluate and revisit when its assumptions change.
+
+## What You Should Learn
+
+- Compare alternatives against a specific problem.
+- Distinguish reversible experiments from expensive commitments.
+- Connect technical measures with user and team outcomes.
+
+## Key Concepts
+
+### Start with the decision criteria
+
+Suppose a shared data table is slow. Relevant criteria might include interaction delay, accessibility, maintenance effort, and compatibility with existing pages. A fashionable rendering library is not itself a criterion.
+
+### Investigate the limiting factor
+
+Measure whether time is spent transferring, parsing, transforming, or rendering data. Virtualization can reduce mounted rows, but it does not reduce a full payload's network size. A strong recommendation states which measured cost it addresses.
+
+### Scale the process to the risk
+
+A local styling change usually needs less ceremony than a shared authentication change. Consider how many applications depend on the decision, how it can be reversed, and whether it changes data or public contracts. More documentation is useful only when it improves a consequential decision.
+
+## Practical Examples
+
+```text title="A short decision record"
+Context: Scrolling a large history table stalls on the test device.
+Evidence: Profiling attributes most interaction cost to mounted rows.
+Options: Virtualize rows, reduce columns, or narrow the requested range.
+Decision: Prototype row virtualization behind the current table API.
+Reason: Addresses the measured rendering cost with limited API changes.
+Trade-offs: Keyboard navigation and variable row heights need validation.
+Unresolved: Network and JSON parsing costs remain separate concerns.
+Revisit when: Accessibility checks fail or profiling changes the diagnosis.
+```
+
+The record is deliberately conditional. An experiment can invalidate the recommendation without making the earlier reasoning dishonest.
+
+## Bad vs Good Approach
+
+**Bad:** "Every serious project uses this architecture."
+
+**Good:** "Given our workload and maintenance capacity, this option meets the current constraints. Here is the evidence and the cost we accept."
+
+## Common Mistakes
+
+- Benchmarking only on a powerful development machine.
+- Ignoring operational work after initial implementation.
+- Treating a successful prototype as production validation.
+- Continuing a migration solely because substantial effort is already spent.
+
+## Interview Questions
+
+1. Which rejected alternative was most credible, and why?
+2. What new evidence would make you revisit a recent decision?
+
+## Practical Exercises
+
+Write a decision record for one proposal. Include a realistic alternative that keeps the current design. Ask a colleague to challenge the evidence, then revise one assumption or explain why it still holds.
+
+## Developer Notes
+
+Use business language carefully. A faster screen may help operators complete work sooner, but establish that effect through observation rather than claiming it from a synthetic score alone.
+
+## Summary
+
+Good judgment makes assumptions, alternatives, evidence, and accepted costs visible. It also leaves a clear route to reconsideration.
+
+## Source Context
+
+See the [book-note introduction](/docs/books/software-engineers-guidebook). The decision template and frontend example are original.

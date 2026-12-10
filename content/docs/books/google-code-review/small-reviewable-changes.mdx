@@ -1,0 +1,79 @@
+---
+title: "Small, Reviewable Changes"
+description: "Package a coherent change with enough context and verification for an independent reviewer."
+---
+
+# Small, Reviewable Changes
+
+## Key Concepts from the Guide
+
+Google recommends self-contained changes that address one coherent concern, include related tests, and leave the system working. Reviewability depends on conceptual complexity as well as line count. Its review-speed guidance emphasizes prompt responses while respecting focused work; when unavailable, a reviewer can give a clear expectation or identify another suitable reviewer.
+
+## What You Should Learn
+
+- Split a migration by meaningful behavior or compatibility boundary.
+- Explain a change's trigger, resulting behavior, and verification.
+- Coordinate review without forcing constant interruption.
+
+## Original Engineering Example
+
+A shared-form migration touches sixty pages. Sending a giant MR that changes the form API, migrates every consumer, reformats files, and upgrades dependencies makes it hard to isolate regressions.
+
+A possible sequence is:
+
+1. Add a compatible adapter with a real consumer and focused verification.
+2. Migrate one representative form and validate its behavior.
+3. Migrate groups of similar consumers, documenting exceptions.
+4. Remove the old API after verifying that no consumers remain.
+
+The sequence must suit the repository's deployment model. Do not merge a step that leaves the application broken, and do not split related evidence so far apart that the reviewer cannot understand the change.
+
+## Practical Examples
+
+```text title="Review description"
+Problem: Closing and reopening the dialog discards the selected vehicle.
+Result: The parent now owns the selection, so reopening preserves it.
+Scope: Selection ownership and the dialog's controlled-value wiring.
+Verification: Checked select, close, reopen, clear, and submit behavior.
+Risk: Other consumers rely on the current callback contract.
+Review focus: Confirm the contract is preserved for those consumers.
+```
+
+```text title="A review response at a natural break"
+I can review the shared-state changes this afternoon.
+The authorization changes also need the relevant maintainer's review.
+Please keep that reviewer assigned before merging.
+```
+
+## Bad vs Good Approach
+
+**Bad:** Split every file into a separate MR regardless of dependencies.
+
+**Good:** Split by a coherent change that can be understood, verified, and integrated safely.
+
+## Common Mistakes
+
+- Mixing formatting churn with behavior changes.
+- Omitting the user's original failure from the description.
+- Claiming tests were run when they were only planned.
+- Choosing an arbitrary line limit as the only reviewability rule.
+
+## Interview Questions
+
+1. How would you split a shared-library migration without breaking consumers?
+2. What information lets a reviewer assess a change without asking its author?
+
+## Practical Exercises
+
+Take a planned large change and draw its dependency list. Identify a first step that produces a working result. Write its description and name the reviewer expertise required for the risky parts.
+
+## Summary
+
+Make each proposed change coherent and independently understandable. Clear context and timely responses help the whole team deliver.
+
+## Sources
+
+- [Google: Small CLs](https://google.github.io/eng-practices/review/developer/small-cls).
+- [Google: Speed of Code Reviews](https://google.github.io/eng-practices/review/reviewer/speed.html).
+
+The migration plan and review descriptions are original examples.

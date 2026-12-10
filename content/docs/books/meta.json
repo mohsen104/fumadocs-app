@@ -1,5 +1,5 @@
 {
-  "title": "Books",
+  "title": "Books & Guides",
   "pages": [
     "clean-code",
     "100-go-mistakes",
@@ -8,7 +8,13 @@
     "refactoring",
     "pragmatic-programmer",
     "you-dont-know-js-yet",
-    "design-patterns"
+    "design-patterns",
+    "software-engineers-guidebook",
+    "google-technical-writing",
+    "crucial-conversations",
+    "google-code-review",
+    "asking-good-questions"
   ],
   "defaultOpen": true
 }
+
