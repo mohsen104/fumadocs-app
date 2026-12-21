@@ -1,0 +1,20 @@
+---
+title: "Services and configuration"
+description: "Read about Services, service discovery, ConfigMaps, and Secrets."
+---
+
+## Reading focus
+
+Read about Services, service discovery, ConfigMaps, and Secrets. Use the [book details](/docs/kubernetes-up-and-running) to locate the source.
+
+## Worked scenario
+
+A worker service accepts requests from a dashboard. Label selectors connect the Service to the correct pods. Store regular settings separately from secrets and give workloads only the permissions they need. Mounted and environment-based configuration can refresh on different schedules.
+
+## Exercise
+
+Draw the traffic path from a client to the selected endpoints. Change a sample nonsecret setting and observe when a new pod and an existing pod see it.
+
+## Check your work
+
+Verify selectors match the intended pods and state the actual configuration refresh behavior for each consumption method.

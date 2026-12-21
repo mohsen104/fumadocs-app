@@ -1,0 +1,20 @@
+---
+title: "Storage engines and data models"
+description: "Read the sections on data models and storage engines."
+---
+
+## Reading focus
+
+Read the sections on data models and storage engines. Use the [book details](/docs/designing-data-intensive-applications) to locate the source.
+
+## Worked scenario
+
+A fleet application needs a vehicle timeline and a search across historical readings. A composite index on vehicle and timestamp supports the first query. A column-oriented export helps the second query scan a few measures across many vehicles. Keep the online write path independent of the analytical export and define the export’s freshness explicitly.
+
+## Exercise
+
+Generate readings with lopsided vehicle activity. Measure a timeline lookup, then a cross-fleet aggregation with and without the chosen index. Add the cost of the same index to the ingest benchmark.
+
+## Check your work
+
+Report query latency and ingest throughput together. Explain which workload each physical layout serves and what happens as one vehicle becomes a hotspot.

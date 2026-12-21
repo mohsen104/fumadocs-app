@@ -1,0 +1,10 @@
+{
+  "title": "Agentic Design Patterns",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "chaining-routing-and-budgets",
+    "tool-contracts-and-memory",
+    "approval-and-recovery"
+  ]
+}

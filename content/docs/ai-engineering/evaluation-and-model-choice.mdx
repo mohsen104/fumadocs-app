@@ -1,0 +1,20 @@
+---
+title: "Evaluation and model selection"
+description: "Read about foundation models, evaluation methodology, and model choice."
+---
+
+## Reading focus
+
+Read about foundation models, evaluation methodology, and model choice. Use the [book details](/docs/ai-engineering) to locate the source.
+
+## Worked scenario
+
+A repair assistant answers policy questions from an approved manual. Split the evaluation set into straightforward, ambiguous, and unsupported cases. Score claim support and the decision to defer independently. Compare candidate models on the same inputs and hold out a small review set for regressions.
+
+## Exercise
+
+Build 24 questions with expected evidence links. Compare a compact model and a larger model using the same retrieval result. Review cost and p95 latency alongside quality.
+
+## Check your work
+
+Report label definitions, scores by slice, and examples of failure. An unsupported question should trigger a clear handoff without inventing evidence.

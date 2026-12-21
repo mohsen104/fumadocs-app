@@ -1,0 +1,20 @@
+---
+title: "Requirements and estimation"
+description: "Read the interview framework and the capacity-estimation examples."
+---
+
+## Reading focus
+
+Read the interview framework and the capacity-estimation examples. Use the [book details](/docs/system-design-interview-vol-1) to locate the source.
+
+## Worked scenario
+
+A link redirect service expects 30 million reads per day, roughly 347 reads per second on average. A fourfold peak is about 1,389 reads per second before safety margin. Read and write volumes, retention, skew and latency each shape a different part of the design. Make the source assumptions visible so a follow-up can change them.
+
+## Exercise
+
+Estimate writes and storage for a seven-day link service with 120-byte mappings and 2 million writes per day. Repeat with one year of retention. Draw the write and read paths and label ownership.
+
+## Check your work
+
+The storage baseline is 1.68 GB for seven days before indexes, metadata, replication, and units conversion. The revised diagram identifies where a stale read is allowed and where it is visible.

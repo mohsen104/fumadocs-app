@@ -1,0 +1,10 @@
+{
+  "title": "Alice and Bob Learn Application Security",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "authorization-and-data",
+    "pipeline-and-dependencies",
+    "security-collaboration"
+  ]
+}

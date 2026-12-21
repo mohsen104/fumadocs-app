@@ -1,0 +1,20 @@
+---
+title: "Monitoring and overload"
+description: "Read about monitoring distributed systems and handling overload."
+---
+
+## Reading focus
+
+Read about monitoring distributed systems and handling overload. Use the [book details](/docs/site-reliability-engineering) to locate the source.
+
+## Worked scenario
+
+A queue can absorb a burst while the oldest item is still within its usefulness window. When that age rises too far, discard or defer work with a documented priority policy. Add telemetry for delay, errors, request volume, and saturation. Alerts should lead to a human action.
+
+## Exercise
+
+Design a dashboard for a report worker with ten-minute jobs. Simulate a burst and a storage outage using metric snapshots. Decide which signal should page a human.
+
+## Check your work
+
+The page describes an actual user impact and links to a response. The runbook tells operators which work can be deferred or safely retried.

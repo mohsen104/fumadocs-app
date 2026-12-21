@@ -1,0 +1,20 @@
+---
+title: "Deployment and feedback loops"
+description: "Read about continual learning, feedback loops, and infrastructure."
+---
+
+## Reading focus
+
+Read about continual learning, feedback loops, and infrastructure. Use the [book details](/docs/designing-machine-learning-systems) to locate the source.
+
+## Worked scenario
+
+If high scores trigger early maintenance, the outcome data changes. A repair can make the original failure less likely, so observed labels may reflect an intervention. Log assignment and which model made it. Shadow the new model first, then agree on a controlled ramp and rollback criterion.
+
+## Exercise
+
+Write a release note with a shadow phase, cohort plan, rollback threshold, and the data needed to check the intervention effect.
+
+## Check your work
+
+The proposed evaluation separates observed tickets from treatment decisions and preserves enough lineage to reconstruct a prediction.

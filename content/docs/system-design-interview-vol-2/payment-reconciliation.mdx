@@ -1,0 +1,20 @@
+---
+title: "Payments and reconciliation"
+description: "Read about the payment system and digital wallet cases."
+---
+
+## Reading focus
+
+Read about the payment system and digital wallet cases. Use the [book details](/docs/system-design-interview-vol-2) to locate the source.
+
+## Worked scenario
+
+A provider accepts a charge just before the client times out. Treat the outcome as pending until a trusted event or reconciliation confirms it. Use a stable idempotency key and keep a durable ledger of transitions. Accept that webhook arrival may be duplicated or reordered.
+
+## Exercise
+
+Model authorization, capture, and refund for one order. Feed in a timeout, two copies of a confirmation, and a daily settlement record with a conflicting amount.
+
+## Check your work
+
+The order is charged once from the customer standpoint. The discrepancy produces an operator-owned work item and preserves the evidence needed to resolve it.

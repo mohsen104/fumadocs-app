@@ -1,0 +1,20 @@
+---
+title: "Authorization and data handling"
+description: "Read about application security foundations and secure coding."
+---
+
+## Reading focus
+
+Read about application security foundations and secure coding. Use the [book details](/docs/alice-and-bob-learn-application-security) to locate the source.
+
+## Worked scenario
+
+A project dashboard handles self-service exports. Authentication establishes the user’s identity, while the service still evaluates resource ownership and chooses which fields the export may include. Keep implementation details and secrets out of response bodies and telemetry.
+
+## Exercise
+
+Write service-level acceptance tests for an owner, a colleague in the same organization without access, and a suspended account. Make test fixtures entirely synthetic.
+
+## Check your work
+
+Each expected decision is traceable to a policy and response bodies reveal only approved fields. A rejection includes sufficient diagnostics for an authorized support reviewer.

@@ -1,0 +1,20 @@
+---
+title: "Tool contracts and memory"
+description: "Read about tool use, memory, and context management."
+---
+
+## Reading focus
+
+Read about tool use, memory, and context management. Use the [book details](/docs/agentic-design-patterns) to locate the source.
+
+## Worked scenario
+
+Separate read-only lookups from draft creation. Give each tool typed arguments, scoped identity, and a purpose. Store only approved project state with lifetime and origin. Treat retrieved content as data when making authorization decisions.
+
+## Exercise
+
+Create a tool contract for viewing a vehicle status and a separate one for proposing a maintenance appointment. Model a timeout and repeated proposal request.
+
+## Check your work
+
+The mock repeats are safe within the same request ID, authorization is checked outside the model, and the user can see what state the workflow retained.

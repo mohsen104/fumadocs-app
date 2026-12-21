@@ -1,0 +1,20 @@
+---
+title: "Workloads and health probes"
+description: "Read about Pods, ReplicaSets, Deployments, and probes."
+---
+
+## Reading focus
+
+Read about Pods, ReplicaSets, Deployments, and probes. Use the [book details](/docs/kubernetes-up-and-running) to locate the source.
+
+## Worked scenario
+
+A dashboard container needs time to load configuration. Readiness controls traffic eligibility, liveness requests replacement of a stuck process, and startup probes can delay the other checks while initialization runs. Keep liveness independent of a shared downstream service to avoid coordinated restarts.
+
+## Exercise
+
+Roll out a small app with separate startup, readiness, and liveness endpoints. Make readiness fail and observe endpoint membership without deleting the workload.
+
+## Check your work
+
+Identify which probes drove each state transition in the example and verify that an unready pod stops receiving new service traffic.

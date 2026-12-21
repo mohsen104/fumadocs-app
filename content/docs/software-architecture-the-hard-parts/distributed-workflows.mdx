@@ -1,0 +1,20 @@
+---
+title: "Distributed workflows and consistency"
+description: "Read about distributed transactions, workflows, and consistency."
+---
+
+## Reading focus
+
+Read about distributed transactions, workflows, and consistency. Use the [book details](/docs/software-architecture-the-hard-parts) to locate the source.
+
+## Worked scenario
+
+Vehicle dispatch requires a reservation and a notification. Reservation ownership is synchronous, while the message is delivered from a durable outbox. If dispatch is canceled, release the reservation through a documented transition and generate a new notification event. Use a stable workflow ID for all steps.
+
+## Exercise
+
+Compare a central workflow coordinator with event-driven coordination for cancellation and timeouts. Trace a process restart after commit and before the publish acknowledgment.
+
+## Check your work
+
+The trace ends with a well-defined reservation state, and the event consumer treats a replay as the same work. Explain how operators identify stalled work.

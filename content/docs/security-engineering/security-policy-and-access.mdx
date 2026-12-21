@@ -1,0 +1,20 @@
+---
+title: "Security policy and access control"
+description: "Read the sections on policies, usability, and access control."
+---
+
+## Reading focus
+
+Read the sections on policies, usability, and access control. Use the [book details](/docs/security-engineering) to locate the source.
+
+## Worked scenario
+
+A fleet application allows technicians to view vehicles assigned to a depot. Model depot assignment separately from global job roles. Enforce the resulting authorization on the service that owns the action and use deny-by-default when context is missing. Give operators an interface that makes the current scope visible.
+
+## Exercise
+
+Design a matrix for technician, dispatch lead, support, and service identity. Map each role to operations and resource scopes. Build a review checklist for changes in role or depot.
+
+## Check your work
+
+Cross-depot access is denied in the policy, staff delegation has an expiry, and emergency access generates an auditable record.

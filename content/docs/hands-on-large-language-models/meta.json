@@ -1,0 +1,10 @@
+{
+  "title": "Hands-On Large Language Models",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "tokens-and-context",
+    "embeddings-and-search",
+    "generation-and-adaptation"
+  ]
+}

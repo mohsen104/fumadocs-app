@@ -1,0 +1,20 @@
+---
+title: "Reservations and capacity"
+description: "Read about designing a reservation service and protecting capacity."
+---
+
+## Reading focus
+
+Read about designing a reservation service and protecting capacity. Use the [book details](/docs/system-design-interview-vol-2) to locate the source.
+
+## Worked scenario
+
+Two users see the same last room. A hold can expire, be confirmed, or be released. Put overlapping capacity decisions in one authoritative transaction and make a retry reference the same hold ID. Remaining availability may be cached for browsing with a clear freshness expectation.
+
+## Exercise
+
+Write a state chart and a concurrent two-client timeline. Include a clock advancing past hold expiry and a repeated confirmation request.
+
+## Check your work
+
+At most one hold consumes the last room. A duplicate confirmation returns the existing result and the expiry logic returns capacity exactly once.

@@ -1,0 +1,20 @@
+---
+title: "Process lifecycle and signals"
+description: "Read about process creation, termination, waiting, and signals."
+---
+
+## Reading focus
+
+Read about process creation, termination, waiting, and signals. Use the [book details](/docs/linux-programming-interface) to locate the source.
+
+## Worked scenario
+
+A supervisor launches a child to transform files. Parent and child code diverge after a successful fork. The parent records exit status with waitpid. In a long-running process, avoid complex work in a signal handler and move shutdown handling to normal control flow.
+
+## Exercise
+
+Create a supervised test process that returns one known status on success and a different status for invalid input. Check that the parent reaps each child and records the actual outcome.
+
+## Check your work
+
+Demonstrate the two statuses and describe what happens if the parent exits first. Identify who closes inherited descriptors.
