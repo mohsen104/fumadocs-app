@@ -1,0 +1,20 @@
+---
+title: "Location queries and indexes"
+description: "Read about proximity services and location-based lookup."
+---
+
+## Reading focus
+
+Read about proximity services and location-based lookup. Use the [book details](/docs/system-design-interview-vol-2) to locate the source.
+
+## Worked scenario
+
+A dispatch screen finds drivers within 4 km. Use spatial cells to fetch a bounded candidate set, then apply actual distance and freshness checks. Neighboring cells matter at cell edges. Dense zones need smaller cells or a secondary filtering strategy to avoid hundreds of false candidates per request.
+
+## Exercise
+
+Choose a cell resolution for a dense city and a rural area. Draw a request close to a cell edge and specify position update interval and retention.
+
+## Check your work
+
+A driver just across the edge appears if in range. A stale record is excluded. Compare candidate counts before and after the precise distance filter.

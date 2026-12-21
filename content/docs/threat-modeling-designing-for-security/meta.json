@@ -1,0 +1,12 @@
+{
+  "title": "Threat Modeling: Designing for Security",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "model-and-boundaries",
+    "prioritization-and-controls",
+    "living-threat-models",
+    "owasp-top-10-llm-applications",
+    "mitre-atlas"
+  ]
+}

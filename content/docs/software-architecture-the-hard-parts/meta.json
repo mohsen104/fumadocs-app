@@ -1,0 +1,10 @@
+{
+  "title": "Software Architecture: The Hard Parts",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "service-granularity",
+    "data-ownership-and-migration",
+    "distributed-workflows"
+  ]
+}

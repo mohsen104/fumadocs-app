@@ -1,0 +1,20 @@
+---
+title: "Streams and derived data"
+description: "Read about batch processing, streams, and derived views."
+---
+
+## Reading focus
+
+Read about batch processing, streams, and derived views. Use the [book details](/docs/designing-data-intensive-applications) to locate the source.
+
+## Worked scenario
+
+A daily distance report consumes readings that can arrive late. Track event time separately from arrival time. Store stable reading IDs and make the aggregation rerunnable, so a replay cannot double the total. Show when the report becomes provisional and how corrections are communicated.
+
+## Exercise
+
+Hand-calculate a report from six events, including one duplicate and one late reading. Recompute the same partition from its source records and compare both outputs.
+
+## Check your work
+
+The duplicate contributes once, the late record has a documented treatment, and the published view can be traced to an input range.

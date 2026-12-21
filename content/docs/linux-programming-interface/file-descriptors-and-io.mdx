@@ -1,0 +1,20 @@
+---
+title: "File descriptors and I/O"
+description: "Read about core I/O, open file descriptions, and descriptor duplication."
+---
+
+## Reading focus
+
+Read about core I/O, open file descriptions, and descriptor duplication. Use the [book details](/docs/linux-programming-interface) to locate the source.
+
+## Worked scenario
+
+A program reads a byte stream into a fixed buffer. A successful read may return fewer bytes than requested and a successful write can also be partial. Distinguish end of file from an error and retry only where the relevant syscall contract allows it. Duplicated descriptors reference the same open file description and can share its offset.
+
+## Exercise
+
+Read a small file and a pipe in short chunks. Then duplicate a regular file descriptor and alternate reads across both descriptors.
+
+## Check your work
+
+Record offsets, byte counts, and EOF behavior. The output round-trips the expected bytes and clearly separates shared offset from descriptor identity.

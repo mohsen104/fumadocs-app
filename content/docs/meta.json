@@ -1,12 +1,31 @@
 {
-  "title": "Documentation",
+  "title": "Library",
   "pages": [
     "index",
-    "books",
-    "typescript",
-    "react",
-    "javascript",
-    "next",
-    "golang"
+    "clean-code",
+    "100-go-mistakes",
+    "go-programming-language",
+    "effective-typescript",
+    "refactoring",
+    "pragmatic-programmer",
+    "you-dont-know-js-yet",
+    "design-patterns",
+    "software-engineers-guidebook",
+    "crucial-conversations",
+    "designing-data-intensive-applications",
+    "fundamentals-of-software-architecture",
+    "system-design-interview-vol-1",
+    "system-design-interview-vol-2",
+    "software-architecture-the-hard-parts",
+    "ai-engineering",
+    "designing-machine-learning-systems",
+    "hands-on-large-language-models",
+    "agentic-design-patterns",
+    "site-reliability-engineering",
+    "kubernetes-up-and-running",
+    "linux-programming-interface",
+    "security-engineering",
+    "alice-and-bob-learn-application-security",
+    "threat-modeling-designing-for-security"
   ]
 }

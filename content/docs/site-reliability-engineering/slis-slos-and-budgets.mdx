@@ -1,0 +1,20 @@
+---
+title: "SLIs, SLOs, and error budgets"
+description: "Read the chapters on service-level objectives and risk."
+---
+
+## Reading focus
+
+Read the chapters on service-level objectives and risk. Use the [book details](/docs/site-reliability-engineering) to locate the source.
+
+## Worked scenario
+
+Measure the fraction of eligible dashboard loads that return a current fleet snapshot in under two seconds. A 99.9 percent objective allows 1,000 bad events over one million eligible events. A separate export objective can reflect its different audience and slower time horizon. Define a response when the budget burns too fast.
+
+## Exercise
+
+Take a week of synthetic counters and compute eligible, good, and bad totals. Mark a fast burn and decide which releases pause while it is investigated.
+
+## Check your work
+
+The SLI matches the user experience, the budget math is reproducible, and the escalation threshold has an owner.

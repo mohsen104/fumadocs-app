@@ -1,0 +1,20 @@
+---
+title: "IPC and event loops"
+description: "Read about pipes, sockets, and I/O multiplexing."
+---
+
+## Reading focus
+
+Read about pipes, sockets, and I/O multiplexing. Use the [book details](/docs/linux-programming-interface) to locate the source.
+
+## Worked scenario
+
+A local service reads several connections in one event loop. Readiness says an operation may make progress. It does not delimit application messages. Define framing, buffering, and backpressure, then test how disconnects and partial reads are handled.
+
+## Exercise
+
+Split one message across several writes and combine two into another write. Feed the input through a local pipe or socket pair.
+
+## Check your work
+
+The parser reconstructs precisely the original messages and has a cap on unfinished buffered data per connection.

@@ -1,0 +1,20 @@
+---
+title: "Chaining, routing, and budgets"
+description: "Read the patterns for chaining, routing, planning, and parallelization."
+---
+
+## Reading focus
+
+Read the patterns for chaining, routing, planning, and parallelization. Use the [book details](/docs/agentic-design-patterns) to locate the source.
+
+## Worked scenario
+
+A maintenance request can be classified, matched to a policy, and prepared for a dispatcher. A deterministic chain is easy to examine. A router helps when different valid requests need different tools. Keep unsupported intents on a bounded fallback path and enforce a total step and time budget.
+
+## Exercise
+
+Sketch both flows and replay a mixed set of five mock requests. Route any unsupported intent to a review queue. Mark what each step can read and write.
+
+## Check your work
+
+The mock workflow terminates under a fixed budget and reports the step that needed human review.

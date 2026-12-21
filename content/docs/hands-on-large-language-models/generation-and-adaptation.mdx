@@ -1,0 +1,20 @@
+---
+title: "Generation and adaptation"
+description: "Read the generation, evaluation, and model adaptation sections."
+---
+
+## Reading focus
+
+Read the generation, evaluation, and model adaptation sections. Use the [book details](/docs/hands-on-large-language-models) to locate the source.
+
+## Worked scenario
+
+A model turns service notes into short repair summaries. Structured outputs simplify validation, and a known-bad output can be rejected or passed to human review. Keep evaluation examples outside training data when comparing a prompt change with a small adapter.
+
+## Exercise
+
+Create a format validator and a human rubric for factual omissions. Compare two configurations on the same ten examples, including notes with missing fields.
+
+## Check your work
+
+Report format pass rate separately from factual accuracy. Identify a failure that can be fixed by better input and one suitable for further evaluation.

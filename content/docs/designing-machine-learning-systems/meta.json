@@ -1,0 +1,10 @@
+{
+  "title": "Designing Machine Learning Systems",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "temporal-data-and-labels",
+    "serving-and-shift",
+    "deployment-and-feedback"
+  ]
+}

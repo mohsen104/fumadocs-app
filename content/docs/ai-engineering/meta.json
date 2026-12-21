@@ -1,0 +1,10 @@
+{
+  "title": "AI Engineering",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "evaluation-and-model-choice",
+    "context-and-retrieval",
+    "serving-and-observability"
+  ]
+}

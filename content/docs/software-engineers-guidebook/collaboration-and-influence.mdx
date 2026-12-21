@@ -1,0 +1,80 @@
+---
+title: "Collaboration and Influence"
+description: "Build a shared understanding, adapt your message, and make cross-team decisions easier."
+---
+
+# Collaboration and Influence
+
+## Overview
+
+This original practice lesson explores a proposal that affects several teams. Technical merit matters, but colleagues also need to understand the problem, operational consequences, and decision being requested.
+
+## What You Should Learn
+
+- Identify who contributes expertise and who makes the decision.
+- Adapt the level of detail to the recipient's responsibility.
+- Invite contrary evidence before asking for agreement.
+
+## Key Concepts
+
+### Understand interests before advocating
+
+For a monorepo migration, frontend engineers may care about package boundaries, operations about build reliability, and product about release disruption. Ask each group what would make the migration unacceptable. This often reveals constraints that a purely technical proposal misses.
+
+### Use a shared decision record
+
+Record the problem, considered options, evidence, recommendation, affected owners, and decision deadline. Readers should be able to disagree with a specific assumption. Avoid forcing them to reconstruct the proposal from a long chat thread.
+
+### Influence includes changing your mind
+
+Explain what evidence would change your recommendation. When an operations engineer identifies a release limitation, update the plan and acknowledge the contribution. A decision is stronger when the team can examine it without defending personal status.
+
+## Practical Examples
+
+| Audience | Useful message for the same proposal |
+| --- | --- |
+| Frontend maintainers | Package boundaries, dependency rules, migration steps |
+| Operations | Build duration, cache trust, image publishing, recovery |
+| Product owner | User benefit, delivery cost, phased release options |
+
+```text title="Decision request"
+Problem: Shared fixes drift across three frontend applications.
+Options: Keep separate copies, share packages, or merge repositories.
+Recommendation: Pilot shared packages in one application first.
+Evidence needed: Upgrade effort and CI reliability during the pilot.
+Cost: Pilot work competes with the next feature increment.
+Decision needed: Whether to allocate one iteration to the pilot.
+Requested from: Engineering and product owners by planning day.
+```
+
+This request leaves room to reject or narrow the pilot. Agreement obtained by hiding the cost is fragile.
+
+## Bad vs Good Approach
+
+**Bad:** Announce the chosen tooling and ask other teams to accommodate it.
+
+**Good:** Investigate their constraints, describe alternatives, and ask the responsible owners for a concrete decision.
+
+## Common Mistakes
+
+- Confusing silence with agreement.
+- Copying everyone into every discussion.
+- Using technical vocabulary to avoid discussing cost.
+- Escalating a disagreement before trying to understand it.
+
+## Interview Questions
+
+1. Describe a proposal that changed after another team challenged it.
+2. How do you communicate the same technical decision to product and engineering?
+
+## Practical Exercises
+
+Pick a pending proposal. List affected people and their likely concerns, then verify those concerns directly. Write a decision request that fits on one screen. Ask a reader to identify the decision without explanation from you.
+
+## Summary
+
+Create influence by making the problem, evidence, costs, and decision understandable to the people involved.
+
+## Source Context
+
+See the [book-note introduction](/docs/software-engineers-guidebook). This is an original engineering application of the collaboration theme.

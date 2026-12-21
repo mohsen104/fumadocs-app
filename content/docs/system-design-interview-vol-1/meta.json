@@ -1,0 +1,10 @@
+{
+  "title": "System Design Interview – An Insider’s Guide, Vol. 1",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "requirements-and-estimation",
+    "limits-and-caching",
+    "fanout-and-degradation"
+  ]
+}

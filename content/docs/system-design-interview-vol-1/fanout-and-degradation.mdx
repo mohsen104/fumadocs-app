@@ -1,0 +1,20 @@
+---
+title: "Feed fan-out and graceful degradation"
+description: "Read the news feed design and compare write-time fan-out with read-time merging."
+---
+
+## Reading focus
+
+Read the news feed design and compare write-time fan-out with read-time merging. Use the [book details](/docs/system-design-interview-vol-1) to locate the source.
+
+## Worked scenario
+
+A team activity feed can push updates into per-user timelines for small groups. A company-wide release announcement would make the same approach queue thousands of writes. Keep high-fan-out announcements in a shared stream and merge at read time. Give pagination a stable cursor that handles duplicate timestamps.
+
+## Exercise
+
+Draw a queue for routine events and a shared stream for announcements. Simulate a delayed worker, a duplicate event, and a two-page read across a burst.
+
+## Check your work
+
+Define the freshness budget, identify a deduplication key, and show that the cursor does not repeat or skip an already published event in the example.

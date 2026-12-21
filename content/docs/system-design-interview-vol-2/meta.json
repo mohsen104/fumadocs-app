@@ -1,0 +1,10 @@
+{
+  "title": "System Design Interview – An Insider’s Guide, Vol. 2",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "location-indexes",
+    "reservations",
+    "payment-reconciliation"
+  ]
+}

@@ -1,0 +1,20 @@
+---
+title: OWASP Top 10 for LLM Applications
+description: Use the OWASP risk categories to review a retrieval assistant and verify defensive controls.
+---
+
+Use the [OWASP GenAI LLM Top 10 2026](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/) as a reference during design and release review. This original exercise applies the project’s risk categories to an internal document assistant.
+
+## Review a document assistant
+
+The assistant retrieves passages according to the reader’s access, then produces a short answer with citations. Document text crosses a trust boundary. Keep permission checks at the document service, constrain which actions the assistant can request, and validate generated content before any downstream system consumes it.
+
+Classify failures by the affected layer. A document access error belongs to authorization. Unnecessary material in the response belongs to data handling. An unauthorized action request belongs to capability design and runtime enforcement. Add end-to-end checks for claims that span several layers.
+
+## Exercise
+
+Create three test fixtures with synthetic content: a passage from a different tenant, an approved passage with unrelated sensitive text, and a response that requests a disabled capability. For each fixture, define which control blocks the outcome and what metadata is safe to log.
+
+## Check your work
+
+A test suite documents the expected result for each fixture. Disabled capabilities never reach a state-changing operation. Logs show the policy decision without copying the protected document or customer input.

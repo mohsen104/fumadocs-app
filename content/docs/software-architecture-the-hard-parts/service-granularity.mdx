@@ -1,0 +1,20 @@
+---
+title: "Coupling and service granularity"
+description: "Read the material on architectural modularity, decomposition, and granularity."
+---
+
+## Reading focus
+
+Read the material on architectural modularity, decomposition, and granularity. Use the [book details](/docs/software-architecture-the-hard-parts) to locate the source.
+
+## Worked scenario
+
+Inventory and dispatch change together when the definition of availability is updated, but each has a different peak load. Measure both coupling and scale before splitting. A new service may isolate resource use while forcing coordinated deployments if its contract exposes the other domain’s internals.
+
+## Exercise
+
+For a week of example changes, mark which components change together. Map read and write ownership, then propose one boundary and one place to retain a shared module.
+
+## Check your work
+
+Name the owner of every mutable record. Demonstrate which change becomes independently deployable and identify one new operational cost.

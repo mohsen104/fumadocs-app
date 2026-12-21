@@ -1,0 +1,10 @@
+{
+  "title": "Fundamentals of Software Architecture",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "quality-attributes",
+    "styles-and-boundaries",
+    "architecture-decisions"
+  ]
+}

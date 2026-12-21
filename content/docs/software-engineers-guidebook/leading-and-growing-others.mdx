@@ -1,0 +1,79 @@
+---
+title: "Leading and Growing Others"
+description: "Delegate outcomes, teach reasoning, and reduce unnecessary dependence on one engineer."
+---
+
+# Leading and Growing Others
+
+## Overview
+
+This original lesson examines technical leadership without a management title. A useful test is whether colleagues can make sound decisions and operate the system when you are unavailable.
+
+## What You Should Learn
+
+- Delegate a bounded outcome with clear decision authority.
+- Help a colleague reason rather than taking over their keyboard.
+- Recognize maintenance and knowledge-sharing work.
+
+## Key Concepts
+
+### Delegate the outcome and the boundaries
+
+"Implement these exact lines" delegates typing. "Make the transfer table preserve selection across a tab change; keep the public API compatible and ask before adding dependencies" gives a result and constraints. Agree on review points appropriate to the risk and the engineer's familiarity.
+
+### Diagnose before teaching
+
+Ask the colleague to describe the behavior, their current model, and the evidence they have. Their explanation may reveal a missing concept or a system defect you had not considered. Offer a hint, a reference, or a short pairing session based on that gap.
+
+### Distribute operational knowledge
+
+If only one engineer can diagnose CI failures, the team has a dependency. Pair on a real failure, document the diagnostic path, and let another person lead the next investigation. Check whether the document works without its author narrating it.
+
+## Practical Examples
+
+```text title="Delegation agreement"
+Outcome: Selection survives switching between assigned/unassigned tabs.
+Constraints: Preserve authorization checks and existing table API.
+Authority: Engineer chooses the local state model.
+Consult first: Changes to shared table behavior or new dependencies.
+Support: Review the proposed state ownership before implementation.
+Completion: Demonstrate tab switching and selection edge cases.
+Follow-up: Engineer explains the reasoning to the next maintainer.
+```
+
+```text title="A mentoring prompt"
+What state should survive the tab change?
+Which component currently owns that state?
+What observation would show that remounting is the cause?
+What is the smallest change that lets us test that explanation?
+```
+
+## Bad vs Good Approach
+
+**Bad:** Rescue every delayed task and become the only reliable finisher.
+
+**Good:** Agree on early checkpoints, preserve ownership, and teach the next decision. Step in directly when urgency requires it, then address the knowledge gap afterward.
+
+## Common Mistakes
+
+- Delegating responsibility while retaining every decision.
+- Giving vague feedback such as "be more proactive."
+- Taking public credit for someone else's solution.
+- Requiring identical working styles from every colleague.
+
+## Interview Questions
+
+1. How did someone become more independent after working with you?
+2. When would direct intervention be more appropriate than coaching?
+
+## Practical Exercises
+
+Delegate one bounded change using the agreement above. After completion, ask what was clear, what required unnecessary permission, and what support was missing. Update the agreement for the next task.
+
+## Summary
+
+Leadership improves the team's capacity to decide, deliver, and maintain. Look for growing independence as well as a completed task.
+
+## Source Context
+
+See the [book-note introduction](/docs/software-engineers-guidebook). These exercises are original practice material.

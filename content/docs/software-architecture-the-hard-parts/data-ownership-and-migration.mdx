@@ -1,0 +1,20 @@
+---
+title: "Data ownership and staged migration"
+description: "Read about decomposing data and accessing it across service boundaries."
+---
+
+## Reading focus
+
+Read about decomposing data and accessing it across service boundaries. Use the [book details](/docs/software-architecture-the-hard-parts) to locate the source.
+
+## Worked scenario
+
+The maintenance team needs a view of vehicle assignment but the dispatch service owns that fact. Publish a versioned change stream and rebuild the maintenance view from a snapshot plus a position. A staged migration can compare both views before traffic switches. Set an acceptable lag and a rollback window.
+
+## Exercise
+
+Design a migration for assignment history. Sketch backfill, shadow verification, and cutover while updates continue. Include a strategy for a paused consumer.
+
+## Check your work
+
+The migration avoids ambiguous write ownership and includes measurable parity and lag checks. Show how a consumer restarts from a known position.

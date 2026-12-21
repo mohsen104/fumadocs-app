@@ -1,0 +1,20 @@
+---
+title: "Rollouts and resource budgets"
+description: "Read about rolling updates, workload resources, and application deployment."
+---
+
+## Reading focus
+
+Read about rolling updates, workload resources, and application deployment. Use the [book details](/docs/kubernetes-up-and-running) to locate the source.
+
+## Worked scenario
+
+A new image requests more memory. Set requests using observed steady load and peaks and review how limits affect failure behavior. Choose rollout concurrency compatible with available capacity. Watch latency and error rate while both versions serve traffic.
+
+## Exercise
+
+Deploy two replicas in a local cluster and stage a version with a deliberately failing readiness endpoint. Inspect rollout progress and roll back using deployment history.
+
+## Check your work
+
+Users still have ready replicas throughout the exercise where capacity allows it. Document a blocked rollout and show the evidence used to decide on rollback.

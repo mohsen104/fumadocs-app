@@ -1,0 +1,20 @@
+---
+title: "Replication and transactional guarantees"
+description: "Read about replication, sharding, transactions, and consistency guarantees."
+---
+
+## Reading focus
+
+Read about replication, sharding, transactions, and consistency guarantees. Use the [book details](/docs/designing-data-intensive-applications) to locate the source.
+
+## Worked scenario
+
+A dispatcher updates a vehicle’s assignment, and a replica serves the confirmation screen. A replica can return the previous value while the write is still committed. Route the confirmation read to the leader or carry a session position into the read path. For a rule such as one active assignment per vehicle, enforce the invariant atomically in the authoritative store.
+
+## Exercise
+
+Write a timeline with a commit, a delayed replica, a failover, and a duplicate retry. Choose the visible contract for the dispatcher and identify where the unique assignment invariant is enforced.
+
+## Check your work
+
+Identify an allowed stale read and an invalid double assignment. Explain how your chosen guarantee behaves during failover and which operations clients can retry.

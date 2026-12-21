@@ -1,0 +1,20 @@
+---
+title: "System models and trust boundaries"
+description: "Read about finding threats from a model of the software."
+---
+
+## Reading focus
+
+Read about finding threats from a model of the software. Use the [book details](/docs/threat-modeling-designing-for-security) to locate the source.
+
+## Worked scenario
+
+A fleet-report exporter reads operational records and sends a report through a queue. Draw the user, service, worker, storage, and notification adapter. Mark tenant boundaries and where identities change. Include offline processes that still touch sensitive data.
+
+## Exercise
+
+Draw and label one data flow diagram for report creation. Add an administrator and a service account, then review the diagram with an engineer responsible for the worker.
+
+## Check your work
+
+Every edge communicates data and identity. The diagram makes clear where authorization, validation, and retention decisions belong.

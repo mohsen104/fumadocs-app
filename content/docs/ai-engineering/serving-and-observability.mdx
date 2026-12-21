@@ -1,0 +1,20 @@
+---
+title: "Serving, cost, and feedback"
+description: "Read about inference optimization and operations."
+---
+
+## Reading focus
+
+Read about inference optimization and operations. Use the [book details](/docs/ai-engineering) to locate the source.
+
+## Worked scenario
+
+A support assistant has a peak concurrency limit and a cost target per useful resolution. Reduce repeated work by caching versioned retrieval results within the same tenant. Capture model and prompt versions with aggregate timing and failure codes, and redact sensitive fields before persisting logs.
+
+## Exercise
+
+Estimate a per-resolution budget including retries and escalation. Simulate a provider outage using a stub and define a degraded experience.
+
+## Check your work
+
+Responses stay within a bounded retry budget, the monitoring event contains no raw customer text, and the fallback reports that a human action is needed.

@@ -1,0 +1,97 @@
+---
+title: "Introduction"
+description: "How to use this Effective TypeScript handbook — 83 items of practical advice for writing safer, clearer TypeScript."
+---
+
+# Introduction
+
+## Overview
+
+This handbook turns *Effective TypeScript* (2nd edition) by Dan Vanderkam into a practical engineering guide. The book’s “items” are specific pieces of advice — not vague principles. Here they are organized by chapter so you can learn systematically or jump to a pain point.
+
+These notes assume familiarity with TypeScript syntax. They focus on how the type system behaves and how to model data across real application boundaries.
+
+## What You Should Learn
+
+- How to read Effective-style advice as actionable review criteria
+- How TypeScript relates to JavaScript at compile time vs runtime
+- How the ten chapters build from mental models to migration tactics
+- How to apply one item at a time without rewriting everything
+
+## Key Concepts
+
+### Advice as items
+
+Each item title is the takeaway. When you remember “prefer types that always represent valid states,” you already have a design heuristic for PRs.
+
+### Types are not runtime
+
+TypeScript erases types. Generated JS does not know your interfaces. Design APIs and tests accordingly — and never confuse type-space with value-space.
+
+### Progressive mastery
+
+Chapters move from “know the relationship to JS” → type system literacy → inference → type design → controlling unsoundness → generics → recipes → declarations → tooling → migration.
+
+## Important Lessons
+
+- Strict options are part of the language you are using
+- Structural typing rewards modeling shapes, not class hierarchies
+- `any` is an escape hatch that destroys local safety and editor help
+- Good types make illegal states hard to represent
+- Migration is incomplete until `noImplicitAny` (and preferably `strict`) is on
+
+## Practical Examples
+
+```ts title="typescript"
+// Types erase — this is still a plain object at runtime
+type User = { readonly id: string; readonly email: string };
+
+function greet(user: User): string {
+  return `Hello, ${user.email}`;
+}
+
+// Structural typing: extra fields OK when the required shape is present
+const admin = { id: "1", email: "a@x.com", role: "admin" };
+greet(admin);
+```
+
+## Bad vs Good Approach
+
+**Bad:** Turn on TypeScript but leave `strict` off and sprinkle `any` to silence errors.
+
+**Good:** Treat compiler errors as design feedback. Fix models; reach for `unknown` and narrowing when data is truly unknown.
+
+## Real World Usage
+
+- Raising type quality in an existing React/Next app
+- Reviewing domain models and API DTOs
+- Planning a JS → TS migration without a big-bang freeze
+
+## Common Mistakes
+
+- Equating “it compiles” with “the domain model is sound”
+- Using type assertions (`as`) instead of proving types
+- Duplicating the same union information in docs, runtime checks, and types inconsistently
+
+## Interview Questions
+
+1. What does it mean that TypeScript types are erased?
+2. Why is structural typing important in everyday TS?
+3. How would you introduce Effective TypeScript practices to a team already shipping?
+4. Which chapter would you read first for a codebase full of `any`?
+
+## Practical Exercises
+
+1. Enable `strict` on one package and triage the first twenty errors by category (null, implicit any, excess properties).
+2. Pick three exported functions and ensure their parameter/return types document valid states only.
+3. Create a short PR checklist from Items you find most relevant to your domain.
+
+## Developer Notes
+
+- Prefer teaching with hover types in the editor — Item 6’s spirit applies daily.
+- Keep this handbook next to your `tsconfig` reviews.
+- When an item conflicts with a framework quirk, isolate the escape hatch and type the boundary tightly.
+
+## Summary
+
+Effective TypeScript is a playbook of concrete habits. Use this handbook chapter by chapter to deepen how you model values, trust inference, contain unsoundness, and migrate with intent — so TypeScript becomes a design tool, not just a linter with types.

@@ -1,0 +1,20 @@
+---
+title: "Temporal data and labels"
+description: "Read about training data, sampling, and feature engineering."
+---
+
+## Reading focus
+
+Read about training data, sampling, and feature engineering. Use the [book details](/docs/designing-machine-learning-systems) to locate the source.
+
+## Worked scenario
+
+A vehicle-risk model predicts whether a maintenance ticket will open within seven days. Every training feature must be available as of prediction time. Use time splits and join features to event histories using an as-of timestamp. Exclude open tickets from this prediction population if the prediction is meant to prevent a future ticket.
+
+## Exercise
+
+Construct a ten-row dataset with a feature that arrived after a prediction and one delayed label. Produce a valid train, validation, and test split by date.
+
+## Check your work
+
+No future fields enter training. Held-out performance is labeled as an estimate for the specified time horizon and population.

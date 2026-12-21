@@ -1,0 +1,20 @@
+---
+title: "Serving and distribution shift"
+description: "Read about model deployment and detecting distribution shifts."
+---
+
+## Reading focus
+
+Read about model deployment and detecting distribution shifts. Use the [book details](/docs/designing-machine-learning-systems) to locate the source.
+
+## Worked scenario
+
+A newer vehicle generation has different sensor units. Features can shift even if service latency looks healthy. Compare distributions and missingness by cohort. Monitor eventual labels and establish a fallback for unsupported cohorts. Use service and decision metrics together.
+
+## Exercise
+
+Define a monitoring card that lists units, expected ranges, lag, and metric owner. Simulate a unit change by rescaling one input in a synthetic dataset.
+
+## Check your work
+
+The evaluation identifies the affected cohort and describes the control that prevents silent wrong-unit inference.

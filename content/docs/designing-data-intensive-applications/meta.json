@@ -1,0 +1,10 @@
+{
+  "title": "Designing Data-Intensive Applications",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "storage-and-data-models",
+    "replication-and-consistency",
+    "streams-and-derived-data"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Security Engineering",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "security-policy-and-access",
+    "human-factors-and-operations",
+    "assurance-and-recovery"
+  ]
+}

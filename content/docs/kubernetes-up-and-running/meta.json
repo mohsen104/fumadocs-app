@@ -1,0 +1,10 @@
+{
+  "title": "Kubernetes: Up and Running",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "workloads-and-probes",
+    "services-and-configuration",
+    "rollouts-and-resources"
+  ]
+}

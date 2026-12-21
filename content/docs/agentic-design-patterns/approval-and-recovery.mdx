@@ -1,0 +1,20 @@
+---
+title: "Approval and recovery"
+description: "Read about human participation and evaluation of agent behavior."
+---
+
+## Reading focus
+
+Read about human participation and evaluation of agent behavior. Use the [book details](/docs/agentic-design-patterns) to locate the source.
+
+## Worked scenario
+
+An appointment draft can include time, equipment, and an estimated cost. Show the proposed change to the dispatcher before committing it and bind approval to the exact draft. If the context changes or the approval expires, regenerate the proposal and request review again.
+
+## Exercise
+
+Develop a state diagram from draft through confirmation. Replay cancel, stale approval, duplicate submission, and tool outage cases using mock data.
+
+## Check your work
+
+Only a valid approval for the current draft reaches the commit step. Every other case has a traceable, bounded outcome.

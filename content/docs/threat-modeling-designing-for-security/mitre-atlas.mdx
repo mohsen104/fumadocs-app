@@ -1,0 +1,20 @@
+---
+title: MITRE ATLAS
+description: Use a shared threat vocabulary to connect AI system controls to defensive evidence.
+---
+
+[MITRE ATLAS](https://atlas.mitre.org/) maintains a knowledge base for describing threats to AI systems. Use its vocabulary in a review record alongside the system’s normal data-flow and control documentation.
+
+## Connect controls to evidence
+
+A maintenance assistant depends on a versioned retrieval corpus and a model configuration. Inventory the corpus owner, approval process, storage permissions, version history, and rollback mechanism. For each assumption, link to a test or operational signal that demonstrates the control.
+
+The review dashboard should distinguish a rejected update from a quality regression. Record the approved corpus version, processing event, and deployment identifiers, and give alerts a response owner and a clear escalation criterion.
+
+## Exercise
+
+Choose the corpus update path and the workflow’s model configuration. For each, identify a defensive review question, a prevention control, an observable signal, and the person who handles an alert. Verify both controls with synthetic version metadata.
+
+## Check your work
+
+The incident rehearsal identifies which component changed and recovers to a known configuration. An auditor can follow the decision from the original update request to the deployed version without needing restricted corpus text.

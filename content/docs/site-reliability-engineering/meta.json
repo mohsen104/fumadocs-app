@@ -1,0 +1,10 @@
+{
+  "title": "Site Reliability Engineering",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "slis-slos-and-budgets",
+    "monitoring-and-overload",
+    "incidents-and-toil"
+  ]
+}

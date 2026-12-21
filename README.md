@@ -1,45 +1,21 @@
-# .
+# Engineering Library
 
-This is a Next.js application generated with
-[Create Fumadocs](https://github.com/fuma-nama/fumadocs).
+A Fumadocs site for software engineering book notes, reading paths, and practical exercises.
 
-Run development server:
+## Run locally
 
-```bash
-npm run dev
-# or
+```sh
+pnpm install --frozen-lockfile
 pnpm dev
-# or
-yarn dev
 ```
 
-Open http://localhost:3000 with your browser to see the result.
+Open [the local catalog](http://localhost:3000/docs). Run `pnpm lint`, `pnpm types:check`, and `pnpm build` to validate changes.
 
-## Explore
+## Add a title
 
-In the project, you can see:
+1. Add the book’s metadata and source to `src/lib/books.json`.
+2. Add its cover as `public/covers/<slug>.webp`.
+3. Create `content/docs/<slug>/index.mdx`, a `meta.json` with its reading order, and any lesson files.
+4. Add the slug to the ordered `pages` array in `content/docs/meta.json`.
 
-- `lib/source.ts`: Code for content source adapter, [`loader()`](https://fumadocs.dev/docs/headless/source-api) provides the interface to access your content.
-- `lib/layout.shared.tsx`: Shared options for layouts, optional but preferred to keep.
-
-| Route                     | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `app/(home)`              | The route group for your landing page and other pages. |
-| `app/docs`                | The documentation layout and pages.                    |
-| `app/api/search/route.ts` | The Route Handler for search.                          |
-
-### Fumadocs MDX
-
-A `source.config.ts` config file has been included, you can customise different options like frontmatter schema.
-
-Read the [Introduction](https://fumadocs.dev/docs/mdx) for further details.
-
-## Learn More
-
-To learn more about Next.js and Fumadocs, take a look at the following
-resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js
-  features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [Fumadocs](https://fumadocs.dev) - learn about Fumadocs
+Keep edition and volume information consistent between the original work, the cover, and the study notes. Attribute publisher materials and link to the original source. See [the catalog audit](BOOK-AUDIT.md) for the existing titles and their completion criteria.
