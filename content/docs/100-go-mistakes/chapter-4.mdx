@@ -142,4 +142,16 @@ Loop:
 
 ## Summary
 
-Control-structure mistakes are classic “looks fine, fails oddly” bugs. Respect range copies, map randomness, break targets, and defer scope, and your loops will behave predictably under review and in production.
+Control-structure mistakes are classic “looks fine, fails oddly” bugs. Respect range copies, unspecified map iteration order, break targets, and defer scope, and your loops will behave predictably under review and in production.
+
+## Separate loop binding from element identity
+
+For a slice of records, iteration produces value copies. Go 1.22 gives freshly declared iteration variables separate storage per iteration for packages using the new language version, while a loop that assigns into an existing variable keeps reusing that variable. Even with fresh storage, taking the address of a copied record returns a pointer to the copy. Use an indexed reference when the intent is to mutate the backing array element. Avoid retaining it across an append if the code requires it to keep pointing at the current slice.
+
+An array value in a two-variable range can be copied for iteration. If the second variable is absent and the expression length is constant, the range expression may not be evaluated. A range on a channel continues until that channel is closed. An uninitialized channel never delivers data. Select on a cancellation signal for a cancellable consumer that could otherwise wait indefinitely.
+
+A bare break targets the innermost for, switch, or select. When a select sits inside a loop, use an explicit return or labelled break if the surrounding loop must exit. Reserve defer for a scope that closes at the right time. A small function around each file can release a handle before the next iteration.
+
+**Practice and answer:** A loop stores addresses and later edits the slice. Explain the difference between taking the address of a range value and the address of the indexed slice member. With freshly declared loop variables the former yields distinct copies, and the latter refers to existing elements. Build a test that updates an address and observes exactly which object changed.
+
+[Go 1.22 release notes](https://go.dev/doc/go1.22) and [range specification](https://go.dev/ref/spec#For_range).

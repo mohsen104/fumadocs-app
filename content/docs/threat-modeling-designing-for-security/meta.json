@@ -4,7 +4,9 @@
   "pages": [
     "index",
     "model-and-boundaries",
+    "finding-threats-and-privacy",
     "prioritization-and-controls",
+    "requirements-for-real-systems",
     "living-threat-models",
     "owasp-top-10-llm-applications",
     "mitre-atlas"

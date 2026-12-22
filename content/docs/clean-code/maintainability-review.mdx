@@ -1,0 +1,63 @@
+---
+title: "Review a small change for maintainability"
+description: "Use naming, boundaries, error semantics, and cohesion to review a practical alert-delivery change."
+---
+
+## Start from the change
+
+A fleet dashboard is adding browser notifications. The existing email implementation accepts `flag`, `n`, and two string IDs. It validates input, formats message text, reads a provider token, sends the notification, and increments a delivery counter. A small change can reveal which relationships already make that code expensive to change.
+
+Run the existing tests and write down the behavior that cannot move. In this example, eligibility, provider input, and what counts as a confirmed delivery are separate contracts. Compare review changes against these contracts. The extra module boundary earns its cost if the team can add another provider without editing eligibility or counting rules.
+
+## Make the vocabulary visible
+
+| Before review | What the name fails to tell you | A clearer contract |
+| --- | --- | --- |
+| `id` and `targetId` | Which IDs come from the fleet database and which are provider destinations | `vehicleId` and `subscriptionEndpoint` |
+| `getTarget(true)` | Which selection the flag requests and whether lookup has side effects | `findVerifiedSubscription(deviceId)` |
+| `n` | Unit and meaning | `cooldownSeconds` |
+| `isSent` after queueing | Whether a provider accepted, delivered, or merely enqueued work | `deliveryStatus` with separate states |
+
+A name should match the behavior a reader can observe. Renaming a queue acknowledgment to `delivered` creates a less truthful system even though the identifier sounds specific. Keep names consistent across the route, domain object and telemetry vocabulary. Mention units when mistakes would affect the outcome, and name repeated values only where the name clarifies their origin.
+
+Use an automated formatter to settle horizontal layout. Place short callers and their relevant helpers close together so reviewers can follow the policy. Put active operational constraints where they matter. For example, a comment next to a temporary provider workaround should say which contract forced it, link to the tracking item, and state its removal condition. Comments that repeat assignments and disabled branches tend to drift.
+
+## Choose an error contract and a composition boundary
+
+A missing verified subscription is a recognized business outcome. A provider timeout can leave delivery status uncertain, even though the call threw. Preserve those distinctions instead of converting both to a generic false value. Bind the network client at the composition root and let domain code receive a narrow capability. A serializer can transport plain data. Inside the domain, an object or function can own an invariant.
+
+```ts
+type Notice = { vehicleId: string; subscriptionEndpoint: string | null };
+type DispatchResult =
+  | { status: "not-eligible" }
+  | { status: "accepted"; providerReceipt: string };
+
+type Dispatch = (endpoint: string, vehicleId: string) => Promise<string>;
+
+async function dispatchNotice(
+  notice: Notice,
+  send: Dispatch,
+): Promise<DispatchResult> {
+  if (!notice.subscriptionEndpoint) return { status: "not-eligible" };
+  const receipt = await send(notice.subscriptionEndpoint, notice.vehicleId);
+  return { status: "accepted", providerReceipt: receipt };
+}
+```
+
+A caller may now test the domain with an in-memory `send` function. The adapter owns vendor response validation, disposal and error context. The caller owns planning a retry or escalation when the outcome is unknown. Retry and audit behavior should watch the provider’s documented guarantees and use an idempotency key wherever the destination supports one. Reporting uses the returned status and a correlation ID instead of raw provider credentials or subscription URLs. Keep the metrics change outside the naming cleanup when it alters what the team monitors.
+
+Cohesion is measured by which code must change together. A family of delivery clients can share an interface where delivery varies, and a single implementation can stay a function until a second genuinely distinct implementation arrives. A long query that only transforms a stable result may be easier to review in one place than a chain of tiny helpers. Compare reading flow before extracting.
+
+## Practice and solutions
+
+1. **Write a characterization table.** Cover a missing subscription, a confirmed receipt and a timeout that may arrive after provider acceptance. Record observable calls and return values.
+   - A missing subscription makes zero provider calls. A confirmed receipt makes one call and yields `accepted`. A timeout never yields a receipt locally, so the caller records an unknown outcome rather than claiming the notification was lost.
+2. **Make two review commits.** Start with naming, extraction, and error-context plumbing. In a separate commit, add the new browser provider with a small contract test.
+   - The first commit keeps the old adapter and passes every original characterization. For the feature commit, give both adapters the same expected business behavior. Assert vendor response handling with a stub instead of requiring a live network service.
+3. **Classify three review findings.** Investigate two files that always change together, a logger that hides provider exceptions, and a test requiring a wrong implementation subclass.
+   - Change coupling points to a responsibility boundary. Hidden exceptions demand a failure contract. The test should check public effects so a valid change in implementation could still pass.
+
+## References
+
+- [Clean Code first edition and contents](https://www.informit.com/store/clean-code-a-handbook-of-agile-software-craftsmanship-9780132350884)
+- [Node.js test runner](https://nodejs.org/api/test.html)

@@ -1,20 +1,55 @@
 ---
 title: "Evaluation and model selection"
-description: "Read about foundation models, evaluation methodology, and model choice."
+description: "Build an evaluation suite around task outcomes, reliability, cost, and decisions to defer."
 ---
 
-## Reading focus
+## Define the outcome
 
-Read about foundation models, evaluation methodology, and model choice. Use the [book details](/docs/ai-engineering) to locate the source.
+For a repair assistant, evaluate the claim, its evidence, and the decision to defer independently. Divide cases into directly supported, ambiguous, unsupported, and policy-restricted questions. Use a fixed version of the repair manual and include examples from different languages, vehicle types, and firmware versions. Record an adjudication rule when two policies disagree. Reviewers should be able to apply the rule without reading each other's scores.
 
-## Worked scenario
+A system score combines retrieval, model behavior, and product decisions. Check retrieval against known relevant sources with recall at k. Holding retrieval fixed measures the generator's ability to use the same evidence. End-to-end tasks detect mistakes in integration, such as giving the model a passage that belongs to a different device version. Use an immutable held-out set for releases and record both absolute metrics and change relative to the deployed version.
 
-A repair assistant answers policy questions from an approved manual. Split the evaluation set into straightforward, ambiguous, and unsupported cases. Score claim support and the decision to defer independently. Compare candidate models on the same inputs and hold out a small review set for regressions.
+## Match the method to the output
 
-## Exercise
+Cross-entropy averages the negative log probability of the expected tokens. If two expected tokens received probabilities 1/2 and 1/4, mean cross-entropy in nats is about 1.04 and perplexity is about 2.83. Tokenization and dataset differences affect those values. They describe prediction quality on known text, and a task such as reliable maintenance advice still requires separate functional tests. Bits per byte can make some comparisons across tokenizers more interpretable when the underlying byte stream and text preprocessing are identical.
 
-Build 24 questions with expected evidence links. Compare a compact model and a larger model using the same retrieval result. Review cost and p95 latency alongside quality.
+Use exact match for stable identifiers, tests for functional correctness, and a rubric for judgments such as completeness or relevance. Reference text similarity can be helpful for paraphrases while missing an inverted condition or incorrect number. Calibrate an automated judge against human-labeled examples. Randomize answer order in pairwise evaluation, inspect agreement by category, and send disagreements on critical cases to reviewers. Pairwise wins support comparisons under a sample and rubric. They can shift with prompts and comparison pools.
 
-## Check your work
+## Run a selection decision
 
-Report label definitions, scores by slice, and examples of failure. An unsupported question should trigger a clear handoff without inventing evidence.
+Compare a hosted compact model, a stronger model, and a non-model baseline against the same fixtures. Evaluate domain accuracy, adherence to output requirements, appropriate abstention, p95 latency, and cost per useful resolution. Filter unacceptable results before comparing costs. Public benchmarks help shortlist options. Dataset contamination, prompts optimized for the benchmark, and product inputs outside its scope make local testing necessary. Track provider model version, decoding settings, retrieval version, and evaluator version together. Hosting a model yourself also adds deployment, hardware utilization, and incident handling responsibilities.
+
+## Runnable evaluation check
+
+Report results by expected decision. An “unsupported” case passes only when the assistant defers. Python 3.11 or newer runs this toy scoring check without a model.
+
+```python
+cases = [
+    ("supported", "answer", True),
+    ("supported", "answer", False),
+    ("unsupported", "answer", False),
+    ("unsupported", "defer", False),
+]
+
+supported = [row for row in cases if row[0] == "supported"]
+unsupported = [row for row in cases if row[0] == "unsupported"]
+supported_success = sum(action == "answer" and grounded for _, action, grounded in supported)
+unsafe_answers = sum(action == "answer" for _, action, _ in unsupported)
+
+print(supported_success / len(supported), unsafe_answers / len(unsupported))
+assert supported_success == 1 and unsafe_answers == 1
+```
+
+Both rates are 0.5 in this example. A production evaluator should report the denominator and treat an empty evaluation slice as unavailable.
+
+## Worked example and exercise
+
+The compact model correctly resolves 38 of 50 supported questions and falsely answers one of ten unsupported questions. The larger model resolves 43 and falsely answers four. Compute the unsupported false-answer rate, propose a release decision if the maximum is 10%, and name one source of uncertainty.
+
+The compact option is at 10% and the larger one is at 40%. The larger model fails this guardrail even with more correct supported answers. Ten unsupported cases produce noisy estimates, so augment the set with independent incident-derived cases, calculate uncertainty, and require accountable review before release. Instrument apparent success after rollout without using clicks as correctness labels.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/ai-engineering/9781098166298/)
+- [Author companion and resources](https://github.com/chiphuyen/aie-book)
+- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)

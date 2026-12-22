@@ -1,0 +1,34 @@
+---
+title: "Trace an orderly worker shutdown on Linux"
+description: "Reason about pipe ownership, readiness, child process collection, and bounded shutdown."
+---
+
+## Define the lifecycle
+
+A supervisor starts one child worker and sends it a finite stream over a pipe. The child reads until EOF, finishes outstanding work, and exits. The supervisor first closes its write end and then waits. Both processes close unused pipe ends immediately after fork. EOF is observable only when every open copy of the write end has been closed. Using close-on-exec helps prevent an unrelated child from extending the stream lifetime.
+
+Event loop readiness permits an attempted I/O operation. It provides neither an application record boundary nor a guarantee that a concurrent consumer leaves data available. Retain partial records, handle short writes, and put a limit on queued bytes. For non-blocking I/O, return to readiness polling when the kernel reports it would block.
+
+## Inspect a controlled run
+
+1. Sketch the parent's and child's descriptors immediately after fork and after closing unused ends. Mark the reads and writes that share an open file description.
+2. Start with one known record. Close the writer and verify that the child sees end of stream, completes the last record, and exits.
+3. Repeat with a late writer copy held open in a second controlled child. Predict why EOF is delayed and record which process still holds the write end.
+4. Collect every child's exit status. Distinguish normal exit from signal termination. Use a bounded observation window for a slow worker and state when to escalate shutdown.
+
+## Worked outcome
+
+The supervisor accepts two jobs, marks one complete, and has the other still pending when the shutdown deadline expires. Store the second job's durable identifier before sending an escalation signal. A decision to retry after collecting the child still needs an idempotent destination or a reconciliation step if the first attempt might have produced a side effect.
+
+Signals represent notification and lifecycle events. Do cleanup in known control flow; an asynchronous handler has a restricted set of safe operations. Reliable supervisors can use a signal-safe notification mechanism or a dedicated synchronous signal-wait path, depending on initialization and signal masks.
+
+## Check your work
+
+A run with a leaked writer times out even if both workers stop producing bytes. A run with all write ends closed reaches EOF after buffered bytes are consumed. The supervisor reaps the worker in either case and records whether it exited normally. Do not infer end of stream from one short successful read.
+
+## Sources
+
+- [The Linux Programming Interface contents](https://man7.org/tlpi/toc-detailed.html)
+- [Linux pipe semantics](https://man7.org/linux/man-pages/man7/pipe.7.html)
+- [Linux child collection and status](https://man7.org/linux/man-pages/man2/wait.2.html)
+- [Linux async-signal-safe functions](https://man7.org/linux/man-pages/man7/signal-safety.7.html)

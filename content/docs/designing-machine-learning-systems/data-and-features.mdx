@@ -1,0 +1,34 @@
+---
+title: "Data contracts and engineering"
+description: "Compare data models, processing modes, and data availability guarantees for ML features."
+---
+
+## Store and transfer data according to the access pattern
+
+A relational appointment database supports transactions that update visits one at a time. An analytical store optimizes scans across historical visits and may compress columns independently. Row-oriented files suit fetching complete records, whereas columnar files help training jobs read only selected features. JSON is flexible for API exchange, but schema drift can postpone failures until training. Binary formats often offer compact storage and faster parsing at the cost of needing framework support and schemas. Choose from real workload measurements and data governance requirements.
+
+Use typed events when services should remain decoupled. A change can arrive late, out of order, or twice, so record event ID, event time, arrival time, schema version, and source. For a nightly aggregate, batch jobs offer simple reproducible input ranges. Streaming is useful when an event must change a feature in seconds. Cost includes state management, replay, and watermark choices. A backfill that corrects late events should be versioned and distinguish corrections to historical truth from data available to the historical decision.
+
+## Create a reliable data path
+
+An extract-transform-load process should preserve source lineage and enforce contracts. For workshop telemetry, preserve immutable raw rows in authorized storage, validate units and timestamps, then produce a bounded curated table. When adapting a schema, write compatibility checks for recently deployed producers and transition old consumers in stages. An online feature store can serve recent computed features under latency constraints, while the offline store reconstructs feature values as of a historical request. Use the same feature definition in offline and online pipelines, and verify equality on shared test fixtures.
+
+<Mermaid label="Feature data path" chart={`flowchart LR
+    A["Versioned events"] --> B["Validated event store"]
+    B --> C["Historical features"]
+    B --> D["Recent features"]
+    C --> E["Offline training"]
+    D --> F["Online prediction"]
+`} />
+
+## Worked example and exercise
+
+A feature counts customer cancellations during the last 30 days. A cancellation occurred on Friday and arrived on Monday. The system scored the customer on Saturday. Design a training replay and state the expected Saturday value.
+
+The historical replay may use events available by Saturday and dated within the 30-day window. Exclude the Friday cancellation because its arrival was Monday. Modern analysis can compute the corrected Saturday count for diagnostics, but that count describes hindsight. Store late-arrival rates by producer as an operational signal. Use idempotent event IDs and an explicit replay cutoff when rebuilding the feature.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/)
+- [Author companion and resources](https://github.com/chiphuyen/dmls-book)
+- [Google Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml)

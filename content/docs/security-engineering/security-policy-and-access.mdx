@@ -1,20 +1,52 @@
 ---
 title: "Security policy and access control"
-description: "Read the sections on policies, usability, and access control."
+description: "Define protection goals and enforce isolation across roles, tenants, and classification boundaries."
 ---
 
-## Reading focus
+## Learning objectives
 
-Read the sections on policies, usability, and access control. Use the [book details](/docs/security-engineering) to locate the source.
+Frame a security problem around system outcomes, choose an enforcement model, and specify evidence for authorized and denied access. This lesson develops third-edition chapters 1–2, 6, 9 and 10.
 
-## Worked scenario
+## Properties, actors, and usable authority
 
-A fleet application allows technicians to view vehicles assigned to a depot. Model depot assignment separately from global job roles. Enforce the resulting authorization on the service that owns the action and use deny-by-default when context is missing. Give operators an interface that makes the current scope visible.
+Start with a policy that specifies which information and operations belong to whom, under what conditions, and for what purpose. A hospital values access to urgent records, correctness of a medication order and confidentiality of a consultation. These properties can compete. Ask what failures matter, who is affected, which party decides policy, and how the system proves a decision. Examples below use a fleet service so the authorization rules stand on their own.
 
-## Exercise
+Create broad threat profiles by capabilities and incentives. An external visitor, a contractor with authorized depot access, an operator managing the platform and an automated integration have different levels of legitimate access and different constraints. Misrouting by a trusted service or an incorrect access grant can also break policy. Use each profile to check whether the design limits combinations of powers, distinguishes legitimate and exceptional actions, and can detect unauthorized state. Avoid assigning precise probabilities without evidence.
 
-Design a matrix for technician, dispatch lead, support, and service identity. Map each role to operations and resource scopes. Build a review checklist for changes in role or depot.
+**Worked comparison:** the fleet service considers unauthorized visibility of planned vehicle movements. An anonymous visitor has no authenticated workspace rights, a contractor may have short-lived access to a single depot, and a service account can receive events within a queue contract. For each profile, document available authority, relevant data flows, plausible harm, and the evidence the design relies on. Compare this with an ordinary operator mistake, which can generate similar harm while calling for clearer controls and useful audit. Account for a supplier whose outages can affect the same service without granting the supplier a broad business role. Revisit profiles when employment, supplier roles, or system exposure change.
 
-## Check your work
+## Represent the intended authority
 
-Cross-depot access is denied in the policy, staff delegation has an expiry, and emergency access generates an auditable record.
+- **Discretionary access control:** an owner can grant access to an object within defined limits. It is convenient for collaboration. The system needs visibility into onward sharing, valid owners and revoked grants.
+- **Mandatory access control:** a policy centrally governs how labeled objects are used, even when a user owns a document. It fits when information-flow restrictions must survive delegation. Labeling and controlled exceptions need ongoing stewardship.
+- **Role-based access control:** define roles as reusable permission bundles, and determine their applicability by domain. A depot dispatcher role belongs to a named depot and can be scoped to shift or region. Otherwise role names can hide broadly shared authority.
+- **Attribute-based access control:** decide using attributes of subject, operation, environment and resource, such as active membership and release classification. Policy owners must agree on the authoritative source and freshness requirement of each attribute.
+- **Execution isolation:** operating systems use identities, file/operation permissions and process boundaries. Hardware-backed memory separation supports those boundaries. Scope each workload independently, and require infrastructure to report and enforce the intended permissions when software identities change.
+
+Make decisions in a shared policy layer when consistent rules matter. Put enforcement at every resource-owner entry point, including API calls, background workers and maintenance paths. Central evaluation alone provides no guarantee for a path that never requests a decision. Define denial and recovery for unavailable identity or policy dependencies. Protect audit from modification by actors whose activity it records.
+
+## Reason about information flow
+
+Multilevel security models use ordered labels to express classification and compartments. Some labels are comparable and some compartments are independent. A principal cleared for depot A may lack authority for depot B, even at the same organizational level. Information flow control follows the behavior of data through copies, derivatives, summaries and exports. An ordinary authorization check answers whether a subject may act on a particular object now. A flow policy specifies which direction transfers may occur and how a reviewed exception can declassify or redirect a result.
+
+Keep affiliation, compartment, and legitimate purpose distinct. For health records, a treatment role and an active care relationship convey authority where broad job title alone cannot. A tertiary export adds an explicit recipient and use context. If there is an emergency-access path, require a reason code, short duration, appropriate audit, and follow-up. Record what an otherwise authorized user can still infer from aggregate information or visit patterns.
+
+## Scenario and solution
+
+A fleet technician can read only records for active assignments in their depot. Dispatch leads may schedule work, but may only delegate read-only assistance for a named job and a fixed time. An emergency request is reviewed separately, and an administrator with deployment access has no default business entitlement.
+
+| Principal | Allow | Deny or escalate |
+| --- | --- | --- |
+| Active depot A technician | Read assigned depot A vehicles | Other vehicles, writes, or broad exports |
+| Depot A dispatch lead | Edit depot A dispatch plans and grant job-scoped help | Depot B scheduling, self-approval for platform elevation |
+| Automation account | Update assignment status for its registered queue | User directory administration and secondary business datasets |
+| Temporary support | Read explicitly approved incident context until expiry | Subsequent reads or exports without renewed approval |
+
+**Exercise:** add a vehicle transfer that changes eligible technician scope. State the last permissible read time after transfer and identify authoritative data. Test active old scope, revoked membership, accepted new scope and propagation to copies.
+
+**Solution:** the owning assignment service issues a monotonic revision for each scope transition, and a failed synchronization leaves new or uncertain reads pending policy verification. Test user requests and worker paths around the boundary with controlled fixture timestamps. Preserve a denial reason for reviewers without copying vehicle or personnel details into routine logs.
+
+## Sources
+
+- [Ross Anderson’s third-edition chapter listing](https://www.cl.cam.ac.uk/archive/rja14/book.html)
+- [NIST security and privacy controls catalog](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)

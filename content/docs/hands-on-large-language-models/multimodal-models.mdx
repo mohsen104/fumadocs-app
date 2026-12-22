@@ -1,0 +1,23 @@
+---
+title: "Vision-language models and alignment"
+description: "Choose multimodal retrieval or generation and trace errors to their input modality."
+---
+
+## Similarity and generation solve different tasks
+
+A contrastive multimodal model can train image and text encoders to place matching pairs closer in a shared vector space. This allows a text query to retrieve relevant images among images that were encoded offline. A vision-language generator takes an image representation as part of its context and emits text such as captions or answers. A projection layer can align visual features to representations used by a pretrained language model. CLIP-family models support alignment, while BLIP-2 illustrates bridging separately pretrained visual and language components through a learned interface.
+
+Input detail matters. Resizing or center crops may hide part IDs near the edge of images. Optical character recognition can surface serial numbers for exact comparison. Picture color, lighting, angle, and dataset biases also affect retrieval. Track whether errors originate in visual preprocessing, source material, or generated language. When requirements depend on legible fine text, ask for a close-up or use a deterministic scan workflow with human confirmation. Avoid exposing faces, identifiers, or workplace private details unnecessarily.
+
+## Worked example and exercise
+
+A catalog uses images to help match connector types. A text query asks for a blue 8-pin connector, and a generated answer sees a photo with visible housing but hidden pins. Design both a retrieval and a generation test.
+
+Retrieve relevant images using the caption or visual embedding, with recall computed over labeled connector records, and compare exact part IDs when available. Ask the generator to describe visible features and abstain on pin count when obscured. Include glare and rotated views, separate identification from uncertainty, and keep an image review queue for low-confidence cases.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/hands-on-large-language/9781098150952/)
+- [Author companion and resources](https://github.com/HandsOnLLM/Hands-On-Large-Language-Models)
+- [CLIP paper](https://arxiv.org/abs/2103.00020)
+- [BLIP-2 paper](https://arxiv.org/abs/2301.12597)

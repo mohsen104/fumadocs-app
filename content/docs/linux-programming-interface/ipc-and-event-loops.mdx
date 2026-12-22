@@ -1,20 +1,64 @@
 ---
-title: "IPC and event loops"
-description: "Read about pipes, sockets, and I/O multiplexing."
+title: "Sockets, backpressure, and I/O multiplexing"
+description: "Build a local protocol across partial I/O, connection state, and readiness events."
 ---
 
-## Reading focus
+Build a local protocol across partial I/O, connection state, and readiness events.
 
-Read about pipes, sockets, and I/O multiplexing. Use the [book details](/docs/linux-programming-interface) to locate the source.
+## How the parts fit together
 
-## Worked scenario
+<Mermaid label="Handling partial messages safely" chart={`flowchart TD
+  Ready["Socket becomes readable"] --> Read["Read available bytes"]
+  Read --> Complete{"Full message buffered?"}
+  Complete -->|Yes| Deliver["Deliver record and retain remainder"]
+  Complete -->|No| Limit{"Below buffer cap?"}
+  Limit -->|Yes| Wait["Wait for more bytes"]
+  Limit -->|No| Close["Close with a protocol error"]`} />
 
-A local service reads several connections in one event loop. Readiness says an operation may make progress. It does not delimit application messages. Define framing, buffering, and backpressure, then test how disconnects and partial reads are handled.
+## Core concepts
 
-## Exercise
+### Socket types and lifecycle
 
-Split one message across several writes and combine two into another write. Feed the input through a local pipe or socket pair.
+A stream socket provides ordered bytes and a datagram socket preserves packet boundaries under its protocol contract. Typical stream servers create a socket, bind a local address, listen, and accept connected sockets. Each accepted descriptor has its own connection state. Distinguish the listener's lifecycle from active connections to support graceful shutdown.
+
+### Local communication with Unix-domain sockets
+
+Use an AF_UNIX socket for communication on the same host when file naming and local identity are useful. A pathname socket involves filesystem access and cleanup. Linux abstract socket names have a different lifecycle and permission behavior. A socketpair is useful for exercises because it creates a connected pair without directory cleanup. Verify which peer identity information is available in your protocol.
+
+### Addresses, transport, and application boundaries
+
+IP addresses and ports select endpoints. TCP offers reliable ordered byte delivery with congestion and flow control, while UDP exposes datagrams with different reliability and application requirements. End-to-end retry policy belongs to the protocol even when the network retries transmission. Define deadlines and framing for request completion independently of connection lifetime.
+
+A blocked TCP sender may indicate that the receiver or network is saturated. Measure application queue age and unacknowledged data separately before tuning buffer sizes. Use UDP only when application semantics account for lost, duplicated, or reordered datagrams and the sender has an explicit rate policy.
+
+### Name resolution and Internet sockets
+
+Use getaddrinfo to obtain suitable address candidates and try addresses according to your connection policy. A hostname can represent IPv4 and IPv6 endpoints. Bind to the intended addresses and avoid assumptions about dual-stack configuration. Distinguish name-resolution delay from a connection or protocol failure in measurements.
+
+### Server design and bounded concurrency
+
+A separate worker per connection can simplify blocking application code when connection counts fit available resources. An event loop can maintain many sockets with bounded overhead but makes state and backpressure explicit. Set connection, read, and write bounds. Make a slow consumer's buffered output a limit that the server can observe, rather than allowing it to grow without restriction.
+
+### Advanced socket behavior and shutdown
+
+Nonblocking connect can finish after readiness, which still requires checking the pending socket error. Reads and writes can be short, and shutdown can close one direction before the descriptor itself is closed. Plan what happens to queued bytes, monitor stalled output, and verify retry policy on both clean closes and resets.
+
+Use socket options for specific effects with a traceable test, such as reducing repeated server restart problems or setting defined timeout behavior. Options vary in scope for a listener and connected socket. Success configuring an option does not mean it supplies an application request deadline.
+
+### Readiness, select, poll, and epoll
+
+Readiness indicates possible progress when an operation returns; it does not promise a full application record. select tracks sets of descriptors and poll an explicit array. epoll tracks interest across calls on Linux. Edge-triggered loops should usually use nonblocking descriptors and drain until EAGAIN, while also tracking fairness so one very busy descriptor cannot starve others.
+
+## Practice
+
+A local producer sends the bytes 0005HEL in one write and LO0003BYE in the next. The first four ASCII digits define payload length. State all messages and describe how to protect parser memory.
 
 ## Check your work
 
-The parser reconstructs precisely the original messages and has a cap on unfinished buffered data per connection.
+The receiver emits HELLO and BYE. It can retain incomplete header and payload bytes across reads, refuse invalid or oversized lengths before allocating, and maintain a maximum incomplete buffer per connection. Test a split header and a disconnect before the second payload finishes.
+
+## References
+
+- [socket(7)](https://man7.org/linux/man-pages/man7/socket.7.html)
+- [unix(7)](https://man7.org/linux/man-pages/man7/unix.7.html)
+- [epoll(7)](https://man7.org/linux/man-pages/man7/epoll.7.html)

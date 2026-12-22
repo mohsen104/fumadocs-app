@@ -155,3 +155,15 @@ Contracts + cleanup turn paranoia into reliable systems.
 ## Summary
 
 Chapter 4 teaches constructive paranoia: define contracts, fail before lying, assert the impossible, balance resources, and move only as far as feedback allows. Distrust keeps systems honest.
+
+## Workshop: separate input errors, invariants, and recoverable failures
+
+A reservation request can have an invalid count, a temporary connection loss, or an impossible internal state where a confirmed reservation lacks an ID. Validate external values and return a clear result. Retry a temporary failure only if the operation is repeatable or has an idempotency key. Make internal invariants observable and fail safely when continuing could corrupt shared data. The failure should be actionable without exposing request details that are irrelevant to the owner.
+
+Write the operation contract as a precondition, a postcondition, and a lasting invariant. For a reservation, a positive requested count is a precondition, a durable confirmation or explicit failure is a postcondition, and allocated capacity remaining nonnegative is an invariant. Give each transaction and acquired handle a clear owner. Bound concurrency, queue time, and retries to keep exceptional paths inside the system’s operating budget.
+
+**Exercise:** Decide how to handle a failure while closing a streaming file after writing a report.
+
+**Sample answer:** A complete report requires successful finalization. When no prior write error exists, treat the close or flush error as the operation failure and retain a retryable draft. If a write has already failed, keep that error and record the cleanup failure where it can be inspected. Test both outcomes separately.
+
+[Publisher’s edition scope](https://www.pragprog.com/titles/tpp20/).

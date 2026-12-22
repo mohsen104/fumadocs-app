@@ -1,20 +1,45 @@
 ---
 title: "Usability and operational security"
-description: "Read about human factors and operational incentives."
+description: "Design controls that people can use, account for incentives, and recognize biometric error and recovery risks."
 ---
 
-## Reading focus
+## Learning objectives
 
-Read about human factors and operational incentives. Use the [book details](/docs/security-engineering) to locate the source.
+Evaluate security decisions in the conditions in which people make them, align incentives with ownership, and assess biometric controls with meaningful error rates. This lesson develops third-edition chapters 3, 8 and 17.
 
-## Worked scenario
+## Attention, feedback, and trust
 
-An administrative approval prompt appears too often and reviewers begin accepting it by habit. Show what changes, who requested it, and which environment is in scope. Reserve stronger review for high-impact permissions and follow up on persistent access.
+Interface clarity matters when action depends on human attention. Frequent indistinguishable approval prompts train automatic responses. Design a prompt around the actual decision. Show which privilege changes, why, environment, principal, elapsed time, and expiry. Allow users to decline or seek help and keep the release status visible. Where appropriate, automate routine checks and reserve a person’s attention for policy exceptions. Measure comprehension by outcomes using synthetic review tasks. A person’s ability to predict what a control does matters more than whether they click through quickly.
 
-## Exercise
+Authentication must remain usable in recovery, shared environments, accessibility contexts and with degraded connectivity. Provide a supported credential-management workflow and record approved recovery paths. Apply current assurance guidance when designing registration and recovery. A usability barrier can be pushed onto a different group, such as accessibility users or incident responders, so evaluate multiple user populations. Rate limits and automation friction have operational effects and can increase support queues. Track how often users are interrupted, who requires recovery, and how long legitimate decisions take.
 
-Compare two approval dialogs with a small internal mock review. Log where reviewers pause, pick the wrong scope, or miss expiry.
+## Incentives shape controls
 
-## Check your work
+A risk is an externality when an organization’s decision imposes costs on parties outside its decision process. A team might reduce verification to deliver early while incident responders and customers bear the eventual response cost. An alignment mechanism makes the value and cost visible. Give owning teams operational signals, require an approval and expiry for security exceptions, and fund controls in a way that reflects shared benefits.
 
-The revised flow leads reviewers to the relevant detail and records who approved what without collecting unnecessary personal information.
+Information asymmetry matters when service providers know more about their practices than buyers. Ask for recent, relevant assurance evidence, documented incident response and scope boundaries. Broad questionnaires and certificates provide limited support when the tested boundary differs from the purchased service. Procurement may reward the lowest bid unless evaluation also considers service quality and evidence. Where incentives are unclear, measure behavior under observed workload and support pressures rather than relying on statements of intent.
+
+## Biometric assurance and fallback
+
+A biometric system reports a similarity decision under a chosen threshold. False accepts and false rejects depend on threshold and deployed conditions. A change that makes interpersonal comparisons stricter often increases the number of legitimate mismatches. Evaluate both outcomes by environment and user cohort. Separate one-to-one verification from one-to-many identification because the number of comparisons changes the interpretation of alert rates. Use consent or applicable governance as appropriate, limit template access, and plan a viable alternative when people cannot use a biometric method.
+
+A biometric trait is difficult to reissue. Where a supported platform integrates a biometric capability, design around bounded local verification, privacy of templates, and an independently verified recovery path. Give support staff a way to resolve failures without collecting raw biometric records. Report by population where appropriate and protect the privacy of assessment data.
+
+## Scenario and solution
+
+An administrative system produced 100 requests in a week. Eight required an exception, but all showed the same message. One alternate design marks the isolated exception path and lists the destination, effect, and expiration before someone approves. For a product using a device authenticator and optional local biometric activation, ensure an approved alternative can be enrolled and recovered before a device is lost.
+
+**Exercise:** design a review for ten ordinary and ten exceptional approvals using synthetic accounts. Pick an outcome measure for the next design.
+
+**Solution:** compare the rate of accurate privilege descriptions and appropriate escalations before and after the change, record error reasons, and measure completion time for legitimate work. A user who declines an unsafe request demonstrates understanding even if the task takes longer. Keep results from accidental role selection separate from deliberate approvals, and track support handoffs and accessibility issues.
+
+## Economic and biometric checks
+
+A payment portal changes its account review flow because support hours are expensive. The support budget records fewer manual reviews, and dispute handling moves to a separate team. Build a cost model that includes customer effort, false decisions, support time, dispute resolution and operational risk. For a synthetic week with 200 routine requests and 10 questioned approvals, show both the support effort saved and the number of unresolved disputes. Use the comparison to prioritize better decision evidence instead of rewarding whichever team reports less work.
+
+For a device activation method, distinguish genuine attempts from impostor trials in approved synthetic evaluation. With 40 rejected genuine attempts out of 2,000, the observed false rejection rate is 2%, while 3 incorrect accepts out of 1,500 impostor comparisons give a separate 0.2% observed false acceptance rate. Different population sizes deserve separate denominators. These measurements represent the test setting, so test an independent accessibility-friendly fallback and repeat the decision review if operating conditions change.
+
+## Sources
+
+- [Ross Anderson’s third-edition chapter listing](https://www.cl.cam.ac.uk/archive/rja14/book.html)
+- [NIST authentication and authenticator management](https://csrc.nist.gov/pubs/sp/800/63/B/4/final)

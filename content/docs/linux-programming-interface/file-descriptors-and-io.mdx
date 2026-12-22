@@ -1,20 +1,86 @@
 ---
-title: "File descriptors and I/O"
-description: "Read about core I/O, open file descriptions, and descriptor duplication."
+title: "File descriptors, buffered I/O, and durability"
+description: "Handle partial progress, distinguish descriptor state, and choose a durability boundary."
 ---
 
-## Reading focus
+Handle partial progress, distinguish descriptor state, and choose a durability boundary.
 
-Read about core I/O, open file descriptions, and descriptor duplication. Use the [book details](/docs/linux-programming-interface) to locate the source.
+## Core concepts
 
-## Worked scenario
+### Universal I/O and partial progress
 
-A program reads a byte stream into a fixed buffer. A successful read may return fewer bytes than requested and a successful write can also be partial. Distinguish end of file from an error and retry only where the relevant syscall contract allows it. Duplicated descriptors reference the same open file description and can share its offset.
+open returns a descriptor, and read and write transfer up to a requested count. A positive result consumes only those bytes and may be short. For a blocking byte stream, a read of zero with a nonzero request generally denotes end of stream, while a nonblocking result of EAGAIN asks the caller to wait for readiness. Keep input parsing and buffer offsets independent of call boundaries.
 
-## Exercise
+### Open descriptions, offsets, and duplication
 
-Read a small file and a pipe in short chunks. Then duplicate a regular file descriptor and alternate reads across both descriptors.
+A descriptor is an integer pointing into a process's descriptor table. dup and inherited descriptors can share the same open file description, including its offset and status flags. A fresh open creates a separate description. Use pread or pwrite where operation offsets should be explicit and review their platform caveats. Set close-on-exec atomically where supported so unrelated future programs inherit only intended descriptors.
+
+### Buffers and the durability contract
+
+A stdio stream can buffer bytes in userspace before the kernel sees them. fflush pushes pending output to the underlying file operations, while fsync requests persistence of a file's buffered data and relevant metadata at the storage layer. A crash-safe replacement commonly uses a temporary file within the same directory, syncs the file, renames it, and syncs the containing directory. Verify the storage environment and preserve the previous copy until the replacement succeeds.
+
+## Observe a shared offset
+
+```c
+#define _POSIX_C_SOURCE 200809L
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+static char read_one(int fd) {
+    char byte;
+    ssize_t result = read(fd, &byte, 1);
+    if (result == 1)
+        return byte;
+    if (result == 0)
+        fputs("unexpected end of file\n", stderr);
+    else
+        perror("read");
+    exit(EXIT_FAILURE);
+}
+
+int main(int argc, char **argv) {
+    if (argc != 2) {
+        fprintf(stderr, "usage: %s FILE\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    int original = open(argv[1], O_RDONLY);
+    if (original == -1) {
+        perror("open original");
+        return EXIT_FAILURE;
+    }
+    int duplicate = dup(original);
+    int independent = open(argv[1], O_RDONLY);
+    if (duplicate == -1 || independent == -1) {
+        perror("open or duplicate");
+        return EXIT_FAILURE;
+    }
+
+    char first = read_one(original);
+    char second = read_one(duplicate);
+    char third = read_one(independent);
+    printf("%c %c %c\n", first, second, third);
+    close(independent);
+    close(duplicate);
+    close(original);
+    return EXIT_SUCCESS;
+}
+```
+
+Save as offset.c and compile with cc -std=c11 -Wall -Wextra -Werror offset.c -o offset. Use a temporary file that contains ABC and run the binary with its path. The three reads yield A, B, A.
+
+## Practice
+
+Read two bytes from a six-byte regular file through a descriptor. Duplicate it, read two bytes through the duplicate, and then open the original file again independently to read two bytes.
 
 ## Check your work
 
-Record offsets, byte counts, and EOF behavior. The output round-trips the expected bytes and clearly separates shared offset from descriptor identity.
+On an ordinary file, the duplicate starts at offset two and advances the shared offset to four. The independent open starts at zero. If publishing a durable result, a close or page-cache observation alone does not establish the intended crash guarantee.
+
+## References
+
+- [open(2)](https://man7.org/linux/man-pages/man2/open.2.html)
+- [read(2)](https://man7.org/linux/man-pages/man2/read.2.html)
+- [fsync(2)](https://man7.org/linux/man-pages/man2/fsync.2.html)

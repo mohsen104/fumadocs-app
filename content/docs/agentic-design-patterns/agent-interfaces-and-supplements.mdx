@@ -1,0 +1,29 @@
+---
+title: "Interface-based and managed agent design"
+description: "Compare ways to run a reviewed workflow across prompts, GUI forms, local tooling, and managed services."
+---
+
+## Prompt techniques and runtime evidence
+
+Few-shot examples can illustrate structured task boundaries and refusal outcomes. Decompose a large request into a small action proposal and a review artifact. Consider specialized runtime reasoning when hard tasks benefit from alternatives under a fixed budget. Monitor visible tool calls, structured proposals, and verification outcomes, since a reasoning explanation may not match what determined an action. Include examples where the app must stop or ask for a missing field. The execution service keeps ownership of access decisions.
+
+## Interfaces and integrations
+
+For a GUI workflow, guard against stale or changed screen state. A visible control can move after an update or represent a sensitive action. In an authorized mock interface, identify views and actions by their documented IDs or accessibility labels, confirm the current workspace and resource, and stop before a consequential action. A typed API integration supports clearer guarantees when available. For real-world effects, use an independent safety controller and escalation, and test against a simulator.
+
+A managed platform such as the one surveyed in the book can reduce integration setup and provide connectors or identity controls, but you still need to inspect data residency, retention, logs, tool scopes, evaluation supports, and export options. Compare a state-machine framework, a typed orchestration library, and a managed platform using the same read-only workflow. Vendor interfaces change. Treat platform UI walkthroughs and product-specific API details as supplementary and verify against current documentation before use.
+
+## Local terminal and coding workflows
+
+Terminal assistants should work in scoped repositories and surface the exact intended change or command for appropriate approval. A repository review task can propose a diff, verify it with tests, and hand it to a developer. Keep runtime credentials out of model contexts, avoid granting arbitrary execution or network authority to generated text, and validate permitted writes outside the model. Record file scope and tool outcomes so a reviewer can reproduce and undo a change. Inspect structured artifacts such as patches and test results when reviewing behavior.
+
+## Worked example and exercise
+
+Replay a single synthetic policy assistant on a managed interface, a mock GUI, and a local review harness. Identify which runtime capabilities are necessary and which testing evidence would make an approval meaningful.
+
+The required capabilities are read-only authorized policy access, typed draft output, and a review interface that shows draft version and source evidence. Compare auditability, latency, accessibility, permission boundaries, and ability to replay errors. Use simulated actions and a test repository. Pick the simplest platform that meets those criteria and write down a reason to revisit it.
+
+## Sources
+
+- [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3?page=2)
+- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)

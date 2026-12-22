@@ -1,0 +1,49 @@
+---
+title: "Filesystem objects, metadata, and notifications"
+description: "Separate path resolution from object identity and handle metadata and watcher state."
+---
+
+Separate path resolution from object identity and handle metadata and watcher state.
+
+## Core concepts
+
+### Filesystems and mounts
+
+A filesystem organizes file objects and directories, and a mount makes one hierarchy visible at a point in another. A pathname can cross mount boundaries. Record filesystem device and inode together when tracking a file object. A rename across filesystems may fail with EXDEV, so a replacement protocol that needs atomic visibility should create its temporary file beside the destination.
+
+### Interpreting file attributes
+
+stat describes type, ownership, permissions, size and relevant times. Use fstat on an open descriptor to describe the object you actually opened. lstat examines the final symbolic link itself. Modification time tracks data changes, while status change time reflects inode metadata changes. Test which property your synchronization tool consumes rather than treating all timestamps as creation times.
+
+### Extended attributes
+
+An extended attribute attaches a named value to an inode in a filesystem-supported namespace. Facilities and permitted names vary by filesystem and caller. A copy operation that transfers only bytes can lose metadata such as a labels namespace or a user tag. List the attributes required by your application, request their restoration explicitly, and compare before and after a migration.
+
+When comparing a file before and after backup, separate path name, content checksum, and required attributes. Copying and recreating a file can change inode ownership and omit attribute namespaces. A restore procedure should test the resulting security setting while documenting which namespaces require privilege or storage support.
+
+### POSIX access control lists
+
+A file's access ACL can assign permissions to additional named users or groups. The ACL mask limits effective permissions for relevant entries. A directory's default ACL influences the access ACL of new children. Audit the effective result through representative identities, since mode bits alone can mislead on a system where ACLs are in use.
+
+A named user can receive an ACL entry granting write access that is limited to read by the mask. Inspect effective entries through known identities or access checks from a dedicated simulator. Compare ACLs after chmod and after copying a directory so changes to the mask or default entries are visible.
+
+### Directories, links, and name changes
+
+A directory entry maps a name to an object in a filesystem. A hard link refers to the same object as another entry, and a symbolic link is an object containing a target pathname. Unlink removes a name, while an already open descriptor can keep the underlying object usable. Iterate directories without trusting names as object identities, and reserve no assumptions about enumeration order.
+
+### Watchers and resynchronization
+
+inotify events are incremental hints. Watch relevant parent directories when names may be recreated and account for event coalescing, watch limits, and queue overflow. An overflow invalidates assumptions that depend on every event being processed. Rebuild the snapshot from stable observations, then resume incremental work. Add and refresh watches as directories enter and leave the watched set.
+
+## Practice
+
+A service holds an open descriptor to a configuration file while release tooling atomically replaces that filename. Explain the difference between rereading the original descriptor and opening the path again.
+
+## Check your work
+
+The original descriptor references the old file object. A new open resolves the path to the replacement. Watch the parent directory and re-open the path after changes. If events overflow, rebuild the current state instead of inferring replacement order from the remaining events.
+
+## References
+
+- [stat(2)](https://man7.org/linux/man-pages/man2/stat.2.html)
+- [inotify(7)](https://man7.org/linux/man-pages/man7/inotify.7.html)

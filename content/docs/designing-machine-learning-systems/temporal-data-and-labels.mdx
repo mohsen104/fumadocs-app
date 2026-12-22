@@ -1,20 +1,52 @@
 ---
-title: "Temporal data and labels"
-description: "Read about training data, sampling, and feature engineering."
+title: "Sampling, labeling, and feature engineering"
+description: "Build point-in-time correct data, handle imbalance, and produce repeatable transformations."
 ---
 
-## Reading focus
+## Who appears in training
 
-Read about training data, sampling, and feature engineering. Use the [book details](/docs/designing-machine-learning-systems) to locate the source.
+A vehicle-risk model predicts whether an eligible vehicle opens a maintenance ticket within seven days. An eligibility snapshot avoids scoring vehicles with open tickets. A workshop-only dataset omits uneventful vehicles and can bias risk estimates. Simple random sampling approximates the observed population, stratification ensures coverage of known cohorts, and a reservoir can maintain a fixed-size random sample of a stream. Oversampling rare events helps training see them. Preserve natural prevalence in evaluation and consider probability recalibration because reweighting changes the effective class mixture.
 
-## Worked scenario
+Natural labels come from product outcomes such as opened tickets. They may be delayed or a weak proxy for failures. Hand labels improve a rubric or adjudicate ambiguous notes, and they introduce reviewer disagreement and cost. Record when labels mature. A missing delayed measurement should not be treated as a negative. Synthetic variations such as supported sensor noise may improve robustness if they preserve labels, while arbitrary extrapolation into unobserved failure regimes can change the task.
 
-A vehicle-risk model predicts whether a maintenance ticket will open within seven days. Every training feature must be available as of prediction time. Use time splits and join features to event histories using an as-of timestamp. Exclude open tickets from this prediction population if the prediction is meant to prevent a future ticket.
+## How features leak and drift
 
-## Exercise
+Useful transformations include imputing missing data, encoding categories, scaling numerical fields, discretizing with stable domain boundaries, and crossing related features. Add explicit missingness where it carries information. Fit learned transformations only on training rows and reuse them in validation and deployment. A rare-category vocabulary fitted on future data leaks information. A numerical mean learned from the whole dataset leaks held-out distributions even if outcome labels were hidden.
 
-Construct a ten-row dataset with a feature that arrived after a prediction and one delayed label. Produce a valid train, validation, and test split by date.
+Prefer features with a definition, units, freshness expectation, and an owner. Use a point-in-time join that checks both event time and availability time. If model importance changes abruptly, test correlations, hidden duplicates, and the validity of data lineage. Predictive importance does not establish cause and may change after deployment. Learned embeddings are useful for unstructured notes but add model and preprocessing versions to the serving contract.
 
-## Check your work
+## Runnable point-in-time check
 
-No future fields enter training. Held-out performance is labeled as an estimate for the specified time horizon and population.
+Run this Python 3.11 example to filter events by decision time and observed availability. In a production data platform, use timestamp types with timezone and resolution requirements.
+
+```python
+from datetime import date
+
+cutoff = date(2025, 1, 10)
+events = [
+    ("on-time", date(2025, 1, 8), date(2025, 1, 9)),
+    ("late", date(2025, 1, 9), date(2025, 1, 11)),
+    ("future", date(2025, 1, 12), date(2025, 1, 12)),
+]
+known_at_cutoff = [
+    key for key, happened, available in events
+    if happened <= cutoff and available <= cutoff
+]
+assert known_at_cutoff == ["on-time"]
+print(known_at_cutoff)
+```
+
+The late event can enter a later snapshot. Joining on the happened date alone would leak it into this one.
+
+## Worked example and exercise
+
+For a January 10 prediction, an inspection event occurred January 9, arrived January 11, and the target ticket opened January 15. Decide which information belongs in features and labels. Then explain how to use a feature transformer on February validation data.
+
+Exclude the inspection event as a feature because it was not yet available on January 10. The January 15 ticket is an eligible positive after the seven-day label window closes. Fit preprocessing on the January training split only, freeze it, and apply the same transformation to February. Keep duplicated vehicles in a group-aware temporal split if the intended deployment is on unseen vehicles.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/)
+- [Author companion and resources](https://github.com/chiphuyen/dmls-book)
+- [Google Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml)
+- [scikit-learn guidance on leakage and transformations](https://scikit-learn.org/stable/common_pitfalls.html)

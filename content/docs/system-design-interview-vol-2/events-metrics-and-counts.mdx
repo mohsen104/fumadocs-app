@@ -1,0 +1,38 @@
+---
+title: "Queues, metrics, and aggregation"
+description: "Address retention, replay and delayed input from the log through the query."
+---
+
+## Learning objective
+
+Choose queue acknowledgment and replay semantics, then validate a user-facing aggregate against late or repeated input.
+
+## Distributed queue partitioning, acknowledgments and redelivery
+
+A durable log can append records to partitions, tracking consumer progress as offsets and preserving order within a partition. Choose keys based on which messages must be ordered, knowing a hot key limits one worker. Acknowledging before durable processing can lose work. Acknowledging after processing can redeliver after a crash, so use idempotent business effects. Size retained storage for incident replay and monitor oldest unprocessed age, not just count. Large poison records need a bounded retry and owned dead-letter path.
+
+**Practice.** A worker stores a result, then dies before acknowledgment. Design replay behavior and what operators see.
+
+**Worked answer.** Use a transaction around unique idempotency key and state change. Replay returns the prior result and permits acknowledgment. Track age, attempts and reason, and make the reprocessor honor the same key.
+
+## Metrics ingestion, cardinality, rollups and alerts
+
+A metrics time series is identified by a metric name and attributes. Unbounded user or request identifiers can generate one series per event, overwhelming retention and query systems. Keep latency distributions in compatible histograms and aggregate their bucket counts before estimating a cross-service percentile. Sum rates only across aligned windows and account for counter resets. Downsample old data for trend queries while retaining sufficient detail for incident response. Alert on user-visible error or delay objectives and send responders enough context to find the responsible service.
+
+**Practice.** An application tags a latency metric with order IDs. Incident dashboards become slow and on-call sees one alert per instance.
+
+**Worked answer.** Remove high-cardinality IDs from metric labels and place them in correlated traces or logs. Alert on a service-level percentile or budget using compatible histograms, report per-instance drill-down separately, and measure ingestion and query cost.
+
+## Click deduplication, attribution, event time and corrections
+
+For event aggregation, distinguish occurrence time, receipt time and publishing time. A stable event identity supports deduplication within declared retention. Windows define the periods attributed to each count, and late or revised facts need an auditable correction path. Separate preliminary results from invoice-grade summaries. Source offsets, query versions and output revisions make replay explainable. Pre-aggregate per shard using associative operations to handle high-volume campaigns, then merge counts and verify a separate batch estimate.
+
+**Practice.** A synthetic campaign receives 9 click messages in a minute, including 2 repeated IDs and 1 late click that belongs to the previous window. Reconcile both windows.
+
+**Worked answer.** Count six unique events in the current window and one in the previous window if the 2 repeats duplicate other current events. Apply the prior-window correction once, preserve the source position, and show whether the original number is provisional.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)
+- [Apache Kafka documentation](https://kafka.apache.org/documentation/)
+- [OpenTelemetry metrics data model](https://opentelemetry.io/docs/specs/otel/metrics/data-model/)

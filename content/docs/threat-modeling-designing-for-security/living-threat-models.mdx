@@ -1,20 +1,36 @@
 ---
 title: "Maintaining a threat model"
-description: "Read about validating threat models and integrating them into delivery."
+description: "Tie modeling to architecture changes, team ownership, and repeatable security reviews."
 ---
 
-## Reading focus
+## Learning objectives
 
-Read about validating threat models and integrating them into delivery. Use the [book details](/docs/threat-modeling-designing-for-security) to locate the source.
+Choose tooling for collaborative updates, integrate a model into normal delivery, evaluate a modeling approach, and adjust design to make assurance easier. This lesson develops first-edition chapters 11 and 17–19.
 
-## Worked scenario
+## Give each artifact a purpose
 
-An external notification vendor changes the data flow even if the UI remains stable. Revise the diagram, document retention, and revisit assumptions about service permissions. Tie revisions to the release change that caused them.
+A diagram communicates the current system and assumptions. A structured risk register tracks ownership, review dates and evidence. A decision record explains why the team accepts a trade-off or selects a control. Keep stable IDs across documents and store them with the architecture that they describe. Small changes should be visible in review. A specialist tool earns its place when it supports collaboration, reuse or export without losing information. Keep access controls and a supported migration format for sensitive models.
 
-## Exercise
+Automated checks can find diagram syntax issues and missing owners or evidence links. A human reviewer still evaluates whether the scope matches the deployed system and whether mitigations affect the stated conditions. Use checklist rules on reviewable changes rather than requiring a fresh document for every implementation edit.
 
-Simulate adding a vendor that receives notifications. Amend the existing diagram and test checklist, and schedule a review of the revised supplier boundary.
+## Model when assumptions change
 
-## Check your work
+Define engineering triggers such as a new actor, change of trust boundary, move to a new cloud service, increased user privileges, new queue or stored copy, or changes to recovery. Bring engineering, product, privacy and operations owners into reviews when the relevant boundary changes. Reusable patterns improve efficiency if their assumptions and exceptions stay visible. Incorporate documented issues into normal backlog and release gates. Pick an individual release criterion instead of an arbitrary maximum number of open concerns.
 
-The raised questions are tied to changed flows and tracked to closure with owners and evidence. The review remains usable after the first launch.
+An architecture makes sound choices easier when responsibilities are explicit. A report service with a distinct owner that enforces one resource policy across UI and API is easier to reason about than separate improvised checks. Restrict exceptions to a single bounded path with clear time limits. Test recovery and policy under changes in placement and privileges.
+
+## Evaluate a proposed approach
+
+Compare two modeling sessions on the same sample design. Keep time, supplied information, goals and facilitator guidance comparable. Count validated, distinct concerns and reproducible evidence proposals. Track duplicates, time to first actionable finding, and how often independent readers agree about ownership. Observe whether outcomes are missed when most prompts focus on components instead of information use or human workflows. Document sampling limits and avoid generalizing from one exercise.
+
+## Exercise and solution
+
+A vendor replacement adds a new retry queue and regions. Update the model in a pull request and propose an adoption check after two sprints.
+
+Add a queue owner, service identity, idempotency policy and retention region to the model. State the supplier’s data obligations and evidence. Update the risk record for duplicate notifications and require a fixture with a repeat delivery. Ask two reviewers to trace the affected flow and agree on the owner, expiry, response and role scope. Compare the number of actions that received an owner and verified outcome with the prior baseline. Document that a small sample supports choosing a local approach, while more evidence is needed before broad policy changes.
+
+## Sources
+
+- [Author’s first-edition contents and resources](https://adam.shostack.org/books/threat-modeling-book/supplemental)
+- [OWASP Threat Modeling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)
+- [NIST Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final)

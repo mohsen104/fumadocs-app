@@ -141,3 +141,13 @@ func New() *Store {
 ## Summary
 
 Chapter 6 defines Go’s method system: receivers, embedding, and package-level encapsulation. You get OOP benefits through composition without class hierarchies.
+
+## Workshop: encapsulate a set with receiver methods
+
+A small metric filter uses a set of instrument codes. One representation is a map with empty struct values. A dense range can instead be stored as words containing bits, which reduces memory for dense known integer populations and makes set unions efficient. Keep the representation unexported, so callers hold the behavior contract rather than a writable backing store. Validate input before computing offsets in a word array.
+
+Method values bind a particular receiver and can be scheduled later, for example exposing one snapshot operation as a no-argument callback. Method expressions take the receiver explicitly, which can clarify which instance is used. A value receiver captures a copy of the receiver, while a pointer still refers to its object. When a method set implements an interface, check both pointer and value forms, because automatic address-taking at method call sites does not extend method sets.
+
+**Exercise and answer:** Add a public Set method and a read-only Contains method. Put the representation behind private fields and return a copy for any collection view. Test empty, lower-bound, and upper-bound inputs and decide how to handle an invalid negative ID. Compare mutation through a copy of the struct to mutation through a pointer.
+
+[Go method declarations and expressions](https://go.dev/ref/spec#Method_declarations) and [Effective Go](https://go.dev/doc/effective_go).

@@ -1,0 +1,28 @@
+---
+title: "Reuse and service contracts"
+description: "Choose how shared behavior and integration boundaries change over time."
+---
+
+## Learning objective
+
+Choose how shared behavior and integration boundaries change over time.
+
+## Duplicate code, libraries, shared services, and infrastructure reuse
+
+A short stable utility can be duplicated when consumers legitimately have independent schedules. A library shares code while allowing version lag, which means fixing a version in one deployment does not upgrade others. A shared service centralizes policy change and runtime operation, adding network latency and shared outage risk. Cross-cutting transport behavior can be supplied by a platform or sidecar, while a service should still own business decisions and their evidence. Measure change frequency and fault impact, then choose the lowest-coupling option that meets update guarantees.
+
+**Practice.** A discount policy must go live at one announced time across four clients. A date-format helper has stable semantics. Choose different reuse strategies.
+
+**Worked answer.** Use a uniform source for discount policy or a signed versioned configuration distributed in advance. Treat the date format helper as a library or module, and include language and locale tests in consumer releases.
+
+## Strict and loose message shapes, payload cost and evolution
+
+A strict contract enables validation and may lock callers to a schema if evolution rules are absent. A flexible field bag reduces initial friction while making assumptions harder to discover. Bulk passing a provider’s complete entity leaks fields, spreads data coupling and can make messages expensive. Task-specific values such as assignment ID, status and changed version usually last longer than a broad copy of domain objects. Publish compatibility rules and check actual consumer expectations before removing fields.
+
+**Practice.** A PDF job consumes a customer object but uses only locale and an export ID. Design a migration away from passing the whole record.
+
+**Worked answer.** Introduce an export command with ID, locale and a schema version. Dual-publish temporarily or install an adapter. Verify intermixed versions and unsupported fields. Retire the broader payload after observing known consumers on the new contract.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/software-architecture-the/9781492086888/)

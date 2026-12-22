@@ -1,20 +1,48 @@
 ---
 title: "System models and trust boundaries"
-description: "Read about finding threats from a model of the software."
+description: "Find the assumptions that determine who can access a feature and what can go wrong."
 ---
 
-## Reading focus
+## Learning objectives
 
-Read about finding threats from a model of the software. Use the [book details](/docs/threat-modeling-designing-for-security) to locate the source.
+Draw a defensible model of a bounded feature, identify the authorities that matter at its boundaries, and assign the first round of review questions. This lesson develops the first edition’s introductory workflow and strategy topics.
 
-## Worked scenario
+## Decide what to model
 
-A fleet-report exporter reads operational records and sends a report through a queue. Draw the user, service, worker, storage, and notification adapter. Mark tenant boundaries and where identities change. Include offline processes that still touch sensitive data.
+A threat model is a reviewable agreement about a system and its protection goals. Define the asset, intended state changes, actors, data lifetime, and what a failure would mean. Scope one path initially. Include dependencies whose behavior can change security properties. Mark unknown or future integrations and give an owner to each consequential assumption.
 
-## Exercise
+A useful model answers four questions in sequence: what system is in scope, what undesirable outcomes matter, how will the design address them, and how will the team check the result? Repeat those questions whenever a change invalidates the model. Bound scope so a review can lead to a release decision. Draw a context view first, then expand into data stores, external actors, processes and flows where ownership or authority changes.
 
-Draw and label one data flow diagram for report creation. Add an administrator and a service account, then review the diagram with an engineer responsible for the worker.
+A trust boundary marks a change in authority, control, validation assumptions, or data handling. Deployment zones can coincide with boundaries. A single service can also cross one when it translates a user decision into a delegated worker operation. Label arrows with data, direction and passed identity. Identify the trusted source for tenant IDs. A box labeled “network” cannot explain who should authorize a queued action.
 
-## Check your work
+<Mermaid label="Fleet reporting boundaries" chart={`flowchart TD
+  U["Dispatcher"] -->|"Authenticated request"| A["Report API"]
+  A -->|"Scoped job"| Q["Queue"]
+  Q -->|"Worker identity"| W["Report worker"]
+  W -->|"Project-scoped object"| S["Private storage"]
+  W -->|"Status only"| V["Notification vendor"]`} />
 
-Every edge communicates data and identity. The diagram makes clear where authorization, validation, and retention decisions belong.
+## Choose an analysis lens
+
+- **Software and change-oriented review** starts with the proposed diagrams, components and data flows. It suits a new API or a changed supplier integration and helps locate the appropriate enforcement control.
+- **Asset and outcome-oriented review** starts with confidentiality, integrity, availability or privacy consequences. It is useful when the design is still unclear, and when dependencies are spread across several systems.
+- **Actor-oriented review** tests assumptions about roles, privileges, capabilities and incentives. Use broad capability sets for users, support staff, workloads and suppliers. Avoid assuming every adverse outcome starts with a malicious actor. Misconfiguration and ambiguous ownership can create the same harm.
+
+Combine lenses by starting with one business outcome, locating its flow in the design and considering which role or fault could undermine the property. Timebox exploration and record open questions separately from validated risks.
+
+## Worked review
+
+A fleet-report exporter reads vehicle and assignment records asynchronously. The API establishes the user’s identity and records the authenticated project scope. The job carries a minimal identifier, and workers retrieve approved inputs under a bounded service identity. Report storage has an explicit owner and expiration. Notifications carry status data only. The scheduled cleanup and support recovery paths belong in the model because each can read or modify stored objects.
+
+Suppose two separately operated depots share a reporting service. Treat a depot ID in the request path as a routing hint, and determine permission from authoritative membership. Separate organization-wide reports from depot-scoped reports at the authorization policy and data projection. Document how membership changes propagate through queued jobs and published reports.
+
+## Exercise and solution
+
+Add a platform administrator and a new external delivery provider to the model. For each new arrow, name the data, identity, boundary, decision owner and required evidence.
+
+A defensible revision gives the administrator a distinct support role and short-lived escalation. It gives the vendor a minimal status payload and records who handles deletion. Use a test account from a separate depot to prove authorization denial and inspect the actual payload sent in a staged delivery. The model records asynchronous authorization assumptions and the intended lifetime of both the report and the provider data.
+
+## Sources
+
+- [Author’s first-edition contents and resources](https://adam.shostack.org/books/threat-modeling-book/supplemental)
+- [OWASP Threat Modeling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)

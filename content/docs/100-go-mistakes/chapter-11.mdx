@@ -140,3 +140,61 @@ func handler(w http.ResponseWriter, r *http.Request) {
 ## Summary
 
 Strong Go tests are categorized, race-aware, table-driven, deterministic in time, and honest in benchmarks. Invest in these habits and concurrency/refactors become safe instead of scary.
+
+## Design deterministic tests that expose asynchronous failures
+
+Separate small pure tests from integration tests that manage external state. Use the race flag on supported platforms, shuffle order to discover hidden shared dependencies, and parallelize only cases whose fixtures are isolated. Register cleanup when ownership begins so failure exits still release the resources. A Go example with declared output can demonstrate an API contract and run with the test suite.
+
+A sleep guesses how long an event needs to occur. Synchronize with a completion signal or a manual clock. Then use an outer deadline to prevent a failing test from blocking indefinitely. A synthetic HTTP server or reader that returns partial data can make timeouts and recovery paths deterministic. In a benchmark, prepare the shared fixture outside the timed operation, vary the workload, report allocations, and compare repeated runs rather than a single elapsed time.
+
+**Modern Go note:** Newer Go versions support the testing/synctest package for testing suitable asynchronous code with a controlled clock. Integration tests that touch external services still need observable readiness and realistic bounds.
+
+### Test a worker deadline without waiting on the wall clock
+
+In this original Go 1.25+ test, a worker exits when its context deadline expires. Save it as `deadline_test.go` and run `go test -race deadline_test.go`. The timeout and worker run inside the test's isolated clock. The first wait lets the worker reach a blocked receive without advancing the clock to the deadline. Advancing the clock to just before the deadline checks the absence of early completion; crossing the deadline and waiting again verifies that the worker exits.
+
+~~~go
+package worker
+
+import (
+    "context"
+    "testing"
+    "testing/synctest"
+    "time"
+)
+
+func TestWorkerStopsAtDeadline(t *testing.T) {
+    synctest.Test(t, func(t *testing.T) {
+        ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+        defer cancel()
+        stopped := make(chan struct{})
+        go func() {
+            <-ctx.Done()
+            close(stopped)
+        }()
+
+        synctest.Wait()
+        time.Sleep(4 * time.Second)
+        synctest.Wait()
+        select {
+        case <-stopped:
+            t.Fatal("worker stopped before the deadline")
+        default:
+        }
+
+        time.Sleep(time.Second)
+        synctest.Wait()
+        select {
+        case <-stopped:
+        default:
+            t.Fatal("worker did not stop at the deadline")
+        }
+    })
+}
+~~~
+
+The test uses only local timers and channels. For a real database request, synchronize on a successful connection or a server-observed query and use an independent test deadline. An external service does not run on this test's simulated clock.
+
+**Practice and answer:** A worker test sleeps before checking an output queue. Wait for the specific published item or use an observable state transition, with a test-level deadline. Run the test shuffling and the race detector. If it still fails intermittently, verify fixture IDs and process ownership before making the deadline longer.
+
+[Go testing package](https://pkg.go.dev/testing), [synctest package and clock behavior](https://pkg.go.dev/testing/synctest), and [testing time guidance](https://go.dev/blog/testing-time).

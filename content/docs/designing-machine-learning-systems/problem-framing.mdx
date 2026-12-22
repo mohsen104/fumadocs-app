@@ -1,0 +1,28 @@
+---
+title: "Framing an ML decision"
+description: "Decide where prediction helps, define a baseline, and align business and learning objectives."
+---
+
+## Establish the prediction contract
+
+A workshop wants fewer missed service appointments. A deterministic reminder already works for customers with a confirmed appointment and should remain the baseline. Predicting no-show risk can help prioritize scarce calls when past records contain repeatable signals, and the decision can tolerate uncertainty. A hand-written rule is easier to audit when the eligibility policy is fully specified. ML is worth evaluating when prediction quality improves a concrete decision, feedback is available, and failures can be handled responsibly.
+
+Define four separate elements: the population, the prediction time, the outcome horizon, and the intervention. For example, score confirmed appointments at 9 a.m. on the previous business day, predict nonattendance, and offer a reminder call to high-risk customers who permit contact. A classifier predicts a category or probability, a regressor predicts a numeric outcome, and a ranker orders choices. The product's capacity cap can favor a ranking metric even if the training objective is binary cross-entropy.
+
+## Model metrics and system constraints
+
+The objective optimized in training is often a proxy. Missed visits may be important to the customer and workshop, but a model with high accuracy can achieve that score by focusing on the majority who already attend. Measure precision among customers selected for the available call slots, recall for a group at risk of being neglected, the incremental visits created, and the cost of the intervention. Reliability also includes availability, a maximum latency, and point-in-time correct features. Scalability concerns throughput, while maintainability and adaptability concern safe updates when vehicle mix or scheduling policy changes.
+
+ML research often isolates model performance on a dataset. Production decisions depend on delivery, delayed feedback, interventions, and responsibility for failures. Iterate from a simple baseline to a model only when evidence supports it. Review unexpected outcomes with people responsible for scheduling and data, and preserve a deterministic fallback.
+
+## Worked example and exercise
+
+A team can call 40 people each day. The proposed ranker selects 24 of the 50 actual no-shows among 400 visits. Calculate precision and recall for the selection. A model that always predicts everyone will attend is 87.5% accurate. Explain why the accuracy figure is insufficient for this decision.
+
+Selection precision is 24/40, or 60%, and recall is 24/50, or 48%. The always-attend baseline identifies no no-shows. Compare precision within the 40 available call slots and use a randomized reminder study to test whether contacting the selected customers actually improves attendance. Document consent and compare service quality across eligible segments.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/)
+- [Author companion and resources](https://github.com/chiphuyen/dmls-book)
+- [Google Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml)

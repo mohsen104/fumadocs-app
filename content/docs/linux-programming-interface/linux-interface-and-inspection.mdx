@@ -1,0 +1,56 @@
+---
+title: "The Linux interface and process inspection"
+description: "Distinguish standards from platform-specific behavior, interpret errors, and inspect a running process."
+---
+
+Distinguish standards from platform-specific behavior, interpret errors, and inspect a running process.
+
+## Core concepts
+
+### Standards, kernels, and userspace
+
+Unix developed through multiple vendor and research branches. POSIX codifies common interfaces across Unix-like systems, and Linux adds interfaces of its own. The C library supplies wrappers that can differ from raw system calls or choose different mechanisms on different systems. Use the documented function and required feature-test macros when portability matters. Document Linux-only features such as event descriptors and isolate them behind a small interface if another platform is a target.
+
+Compare a program that uses the POSIX read interface with one that uses Linux-specific inotify. Feature-test macros establish requested interfaces at compile time. Kernel and library availability still need checking when a binary runs across distributions with different versions.
+
+### The process as an operating-system abstraction
+
+A process combines an address space, credentials, descriptor table, and execution state. User-mode instructions operate on permitted memory until a system call, interrupt, or other event enters the kernel. The kernel validates resources before executing the requested operation. A single command may start child processes, so identify which process owns a socket or file before interpreting observations.
+
+### System-call return values and errno
+
+Many C wrappers return minus one on failure and set errno. Read errno only when the documented return value signals an error. Some functions, including many pthread calls, return an error number directly. Save errno before using another function if you need to report it after cleanup. Code retries only for errors and operations whose contracts permit repeated execution.
+
+### Process layout and environment
+
+Executable mappings, stacks, shared libraries, and heap allocations occupy regions of virtual memory. Each object in an environment array is a string and programs can receive a modified environment when launched. Programs should parse and validate environment settings like any other input. Inspect the address-space map by region purpose and permissions rather than assuming a fixed order or location.
+
+### Allocation and object lifetimes
+
+malloc returns space with suitable alignment or signals allocation failure. Design ownership around clear lifetime rules so one caller knows when to free. Check multiplication before allocating arrays and avoid reading newly allocated uninitialized bytes. realloc may move a block, so assign its result to a temporary variable before replacing the original pointer when growing it.
+
+### Clock selection and calendar time
+
+Use a monotonic clock for elapsed local durations and a real-time clock for calendar timestamps. Wall-clock corrections can move a calendar time and should not extend a retry loop. A real-time timestamp can be converted using a chosen time zone for display. Record time zones and daylight transition behavior when scheduling local calendar jobs. Verify duration measurements across a wall-clock adjustment in a controlled test.
+
+### System limits and options
+
+Some limits are compile-time constants, while sysconf and pathconf can describe a runtime environment. Distinguish no finite limit from a query failure according to the function contract. Design for bounded resource use instead of allocating to a theoretical maximum. File descriptor ceilings and page sizes vary across configurations, so use a measured cap and a helpful failure path.
+
+Clear errno before a query where minus one can mean an indeterminate limit. A result can differ by pathname, so inspect the directory where you will write rather than another volume. Gather startup diagnostics for required interfaces instead of using a constant copied from a development machine.
+
+### Inspecting system and process state
+
+Linux exposes observational state through procfs and interfaces such as uname. Files under /proc may change as a process does and can disappear when it exits. Access can also depend on the reader's privileges and namespace. Read only fields necessary for the task, handle traced processes exiting during inspection, and record timestamps when comparing snapshots.
+
+## Practice
+
+An import tool retries until midnight by comparing wall-clock values and prints errno after a cleanup operation. Explain how it can overrun a duration limit or report the wrong error.
+
+## Check your work
+
+Use a monotonic deadline for elapsed retries and use wall-clock time only to report timestamps. Check the failed wrapper's return value and save errno before cleanup. Recompute the remaining duration after interruptions and specify a maximum retry count if the operation is expensive.
+
+## References
+
+- [Linux manual pages](https://man7.org/linux/man-pages/index.html)

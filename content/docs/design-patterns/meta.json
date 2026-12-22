@@ -28,6 +28,10 @@
     "chapter-23",
     "chapter-24",
     "chapter-25",
-    "chapter-26"
+    "chapter-26",
+    "compare-patterns-by-intent",
+    "editor-design-lab",
+    "pattern-notation",
+    "tenant-workflow-lab"
   ]
 }

@@ -1,0 +1,38 @@
+---
+title: "Critical state, durable schedules, and data pipelines"
+description: "Reason about uncertain ownership, duplicated runs, and verified recovery."
+---
+
+Reason about uncertain ownership, duplicated runs, and verified recovery.
+
+## Core concepts
+
+### Consensus and service state
+
+A majority-backed system makes progress when a majority of voting replicas are available. A five-voter cluster survives the loss of two individual voting replicas if a majority remains connected. A minority should not independently accept authoritative writes. Application code still needs fencing, suitable reads, and tested recovery assumptions when taking actions against external resources.
+
+Replicated logs typically establish ordered state around a leader or agreed decisions. A leader change can leave clients uncertain about whether a write committed. Use a stable request identifier and reconcile against confirmed state before redoing an externally visible action. Exercise one network partition with application traffic and record both progress and client-visible ambiguity.
+
+### Distributed scheduled work
+
+Assign each schedule a stable run identity such as job name and intended start timestamp. The process that launches a run can lose its lease after starting the work. A successor may then attempt the same identity. Store completion durably and make side effects idempotent or protect them with a fencing token understood by the destination. Decide which missed occurrences to skip, catch up, or alert on.
+
+### Reliable data pipelines
+
+Define freshness, completeness, and accuracy rather than alerting on process uptime alone. Persist checkpoints with source positions and outputs where possible. Recover with deterministic replay or reconcile mismatched records explicitly. Use backpressure to protect downstream writes, and account for late arrivals in windowed data rather than treating the latest received record as a complete batch.
+
+### Integrity and restore verification
+
+Replication protects availability from certain hardware faults and may replicate deletion or application mistakes. Backups protect against some logical failures when they are independently retained and regularly restored. Record a recovery point objective for acceptable data loss and a recovery time objective for acceptable downtime. A restore exercise counts successful reads and validates sample checksums and domain invariants.
+
+## Practice
+
+A daily ledger export retries after its scheduler loses a lease. Compare durable run identity, a lease alone, and unconditional append for preventing duplicate customer statements.
+
+## Check your work
+
+The lease alone leaves an ambiguity if the first worker made progress before losing it. Keep a stable run key at the destination and rely on a transactional upsert or fenced write. Verify each customer's statement exactly once as an observable result and reconcile the run against the input source.
+
+## References
+
+- [Google SRE online edition](https://sre.google/sre-book/table-of-contents/)

@@ -1,5 +1,14 @@
 {
   "title": "Crucial Conversations",
   "defaultOpen": false,
-  "pages": ["index", "prepare-for-dialogue", "facts-and-interpretations", "safety-and-listening", "decisions-and-follow-through"]
+  "pages": [
+    "index",
+    "prepare-for-dialogue",
+    "facts-and-interpretations",
+    "safety-and-listening",
+    "decisions-and-follow-through",
+    "choose-the-conversation",
+    "receive-difficult-feedback",
+    "dialogue-rehearsal"
+  ]
 }

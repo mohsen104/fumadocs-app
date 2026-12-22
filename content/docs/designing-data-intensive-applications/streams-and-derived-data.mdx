@@ -1,20 +1,49 @@
 ---
-title: "Streams and derived data"
-description: "Read about batch processing, streams, and derived views."
+title: "Streams, batch, and materialized views"
+description: "Design reproducible datasets and live aggregates that stay correct through retries."
 ---
 
-## Reading focus
+## Learning objective
 
-Read about batch processing, streams, and derived views. Use the [book details](/docs/designing-data-intensive-applications) to locate the source.
+Design reproducible batches and live aggregates that survive retries, duplicates, and late readings.
 
-## Worked scenario
+## Batch partitioning, shuffle, joins, and reproducibility
+
+A batch consumes a defined input snapshot and produces a bounded result. Persisting inputs and code version makes a rerun explainable. Common distributed aggregations use local pre-aggregation, then a shuffle by grouping key so each key can be reduced together. Shuffling is expensive because it transmits records and can skew toward hot keys. A broadcast join can avoid shuffling when one lookup table is small enough for worker memory. To publish a result safely, write to a versioned destination temporarily, check expected partitions and counts, then swap the visible pointer.
+
+**Practice.** A lookup table has 1,000 rows and event input contains 50 million rows, with one district producing half the data. Plan the join and detect skew.
+
+**Worked answer.** Broadcast the small stable lookup. Pre-aggregate using multiple buckets for hot districts if the reduction is associative. Publish only after input offsets, output checksums and partition counts match expectations.
+
+## Event time, CDC, joins, and sink delivery
+
+An append log supports replay and ordering within a partition. Change data capture emits changes from an authoritative record source, with a position useful for resuming snapshots. Time-based windowing should define whether it measures occurrence or ingestion, how late arrivals revise output, and when to stop accepting corrections. Joining two input feeds may require bounded state if one is delayed. A stream job can restore its checkpoints, but exactly-once external effects need coordinated transactions or idempotent sinks. A stable event identifier plus an atomic sink update provides a clear replay contract.
+
+**Practice.** A reading for 09:57 reaches the stream at 10:04 and the day dashboard already displayed a total. Decide whether to correct and demonstrate duplicate replay.
+
+**Worked answer.** With ten minutes of allowed lateness, apply one idempotent delta to the 09:00 interval and issue a visible revision. If business reports are immutable, record a correction entry rather than changing historical output silently.
+
+## Correctness across storage and application boundaries
+
+An online store, export schedule, search index and cache can all represent parts of the same reality. Assign one authority to each fact and define how derived state is rebuilt, including source retention and erasure. Commit a change plus its event in one database transaction when a direct dual write can leave stores inconsistent after a crash. A consumer should record the source version it applied and prove parity via invariants such as the same latest version or record count. Use lag, replay health and differences between online and derived views to locate drift.
+
+**Practice.** Search shows a deleted record after the owner database removed it. Specify repair and a user-visible safeguard while lag persists.
+
+**Worked answer.** Publish the deletion tombstone with its authoritative version, have consumers discard older revisions, and replay the affected partition when needed. An authorization-sensitive lookup can recheck the authority before returning a stale search hit.
+
+## Additional practice
 
 A daily distance report consumes readings that can arrive late. Track event time separately from arrival time. Store stable reading IDs and make the aggregation rerunnable, so a replay cannot double the total. Show when the report becomes provisional and how corrections are communicated.
 
-## Exercise
+### Exercise
 
 Hand-calculate a report from six events, including one duplicate and one late reading. Recompute the same partition from its source records and compare both outputs.
 
-## Check your work
+### Check your work
 
 The duplicate contributes once, the late record has a documented treatment, and the published view can be traced to an input range.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/)
+- [Apache Kafka documentation](https://kafka.apache.org/documentation/)

@@ -144,3 +144,15 @@ if err == ErrNotFound { // breaks when wrapped
 ## Summary
 
 Idiomatic error management keeps failures visible, comparable, and contextual. Reserve panic for bugs, wrap with `%w`, compare with `Is`/`As`, handle once, and never ignore close errors on important resources.
+
+## Test the error contract instead of the text
+
+For an inventory lookup, distinguish a legitimate absence from a data-source failure. Choose whether callers may test absence with a sentinel, examine structured details with a typed error, or rely on the documented broader category. Wrapping with the percent-w formatting verb exposes the underlying error to callers through matching. Use it only when the underlying category is an intended part of the API. Add context with a boundary-specific error when implementation details should stay replaceable.
+
+Use errors.Is to follow wrappers when comparing errors, and errors.As to query a documented error type. Exact comparison is suitable only when the code controls the value and promises no wrappers. Decide who logs context. If every layer emits a log and forwards the same error, an outage produces redundant alerts. One request or job boundary can usually report the full chain once.
+
+Treat expected validation and I/O failures as errors. Reserve panics for cases the function contract cannot handle safely or for programming invariants. When closing a writer can flush bytes, check whether the close fails. If both the main body and cleanup fail, retain the original failure and capture cleanup information through joining or boundary reporting consistent with the API contract.
+
+**Practice and answer:** A local database implements “missing item” with a driver sentinel, but handlers should remain independent of the driver. Translate to a package-level domain error and test behavior through that contract. Annotate operational context once at the HTTP or worker boundary.
+
+[Go error wrapping guidance](https://go.dev/blog/go1.13-errors) and [errors package](https://pkg.go.dev/errors).

@@ -12,6 +12,10 @@
     "chapter-7",
     "chapter-8",
     "chapter-9",
-    "chapter-10"
+    "chapter-10",
+    "inference-and-boundaries",
+    "models-and-type-tests",
+    "runtime-ingress",
+    "compiler-and-declarations"
   ]
 }

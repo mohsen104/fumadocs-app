@@ -1,0 +1,95 @@
+---
+title: "Predict scope, closure, and module behavior"
+description: "Use plain JavaScript runtime probes to distinguish scopes and bindings, module formats, TDZ, and closure lifetime."
+---
+
+## Establish where the code runs
+
+ECMAScript specifies grammar and semantics. Browsers, Node.js and other hosts decide how to load programs, expose APIs and schedule work. A browser classic script, an ECMAScript module and a CommonJS module have different top-level boundaries. The examples below are independent labs, using plain JavaScript to observe behavior without TypeScript assertions or compiler transformations.
+
+| Context | Top-level `var` | Top-level `let` / `const` | Top-level `this` |
+| --- | --- | --- | --- |
+| Browser classic script | In the global variable environment, generally reflected as a global-object property | Global lexical binding, absent as a global-object property | Global this value |
+| ECMAScript module | Module-scoped | Module-scoped | `undefined` |
+| Node CommonJS file | File/module-scoped by the wrapper function | File/module-scoped by the wrapper function | Initially the module’s exports object |
+
+Browsers can manage nested realms with different globals. Top-level declarations may conflict with existing names; run examples in new files or pages rather than mixing prompts from an interactive console, whose behavior is host-specific. `globalThis` reaches the global this value intentionally. An unresolved identifier and a property absent from that global are different operations. Strictness is automatic in modules, and identifier resolution differs from searching properties on an ordinary object.
+
+## Predict values from bindings
+
+Lexical scope lets a function resolve names through the nested environments in which it was defined. A call frame has its own bindings; a new call can create new state even when it executes the same source lines. Within a binding’s temporal dead zone, lexical lookup can locate the name while reading it still throws. An outer name does not resume visibility just because a closer name is uninitialized. `typeof mystery` can return `"undefined"` for an unresolved name, while `typeof` on a TDZ binding also throws.
+
+Run this probe as `node scope.mjs`.
+
+```js
+import assert from "node:assert/strict";
+
+function buildReaders(shared) {
+  const readers = [];
+  if (shared) {
+    for (var index = 0; index < 3; index += 1) readers.push(() => index);
+  } else {
+    for (let index = 0; index < 3; index += 1) readers.push(() => index);
+  }
+  return readers;
+}
+
+assert.deepEqual(buildReaders(true).map((read) => read()), [3, 3, 3]);
+assert.deepEqual(buildReaders(false).map((read) => read()), [0, 1, 2]);
+
+const depot = "outer";
+function readBlock() {
+  const evaluate = () => depot;
+  assert.throws(evaluate, ReferenceError);
+  const depot = "inner";
+  return evaluate();
+}
+assert.equal(readBlock(), "inner");
+assert.equal(depot, "outer");
+```
+
+A closure keeps access to a binding and observes its current reachable state when it reads. The `for` form with `let` creates per-iteration bindings. The `var` form has a single function-scoped binding. Neither callback invocation timing nor asynchrony is necessary for closure. A named function expression gets a name for recursion inside its function body, even if the outer reference changes. An arrow’s receiver is handled lexically, separately from ordinary scoped identifiers.
+
+A closure’s retained resources depend on reachability from active references. A listener retained by a long-lived emitter may keep state it uses alive for its whole subscription. Dispose listeners when the owning component goes away and test removal with a predictable event fixture. Exact engine memory optimizations are implementation details.
+
+## Study live module bindings
+
+Put the following three-line export in `inventory.mjs`.
+
+```js
+export let received = 0;
+export function acceptPart() { received += 1; }
+export function snapshot() { return { received }; }
+```
+
+Put this consumer in `inspect.mjs` and run it with Node.js from the same folder.
+
+```js
+import assert from "node:assert/strict";
+import { acceptPart, received, snapshot } from "./inventory.mjs";
+
+const first = snapshot();
+acceptPart();
+assert.equal(received, 1);
+assert.equal(first.received, 0);
+```
+
+An imported binding reflects changes to its exported lexical binding, and the importer cannot assign to it. An object containing a copied number preserves its earlier number. For CommonJS, `require()` typically obtains an object associated with the module’s export; copying a property into a variable copies its current value. Be deliberate about ESM/CJS interoperation. Node can expose some CommonJS properties as named exports after static analysis, and these names do not acquire general ESM live-binding guarantees for subsequent changes.
+
+A cycle can cause code to touch a still-uninitialized binding during top-level execution. An explicit initialization call after import, or moving a dependency to a leaf module, removes some fragile evaluation-order assumptions. Avoid concealing evaluation errors with global caches unless the API actually needs a process-wide lifetime.
+
+## Practice and solutions
+
+1. **Predict TDZ and file scope.** A module declares an outer name, then a nested block calls `typeof` on that name before a same-name inner `let` is initialized.
+   - Lookup finds the inner binding first and throws. Moving initialization earlier, or choosing a distinct name, changes that behavior deliberately. Top-level module bindings do not appear as global object properties simply by being declared.
+2. **Move a singleton into caller-owned state.** Replace a module's shared counter with a creator function.
+   - Define the mutable binding inside the creator and return an increment function and a read function. Create two instances and verify interleaving calls changes only each instance’s own counter.
+3. **Test disposal.** A polling callback closes over an array of results and keeps running after its owner is removed.
+   - Cancel the host timer or subscription at owner disposal. A manual test fixture can record each simulated tick and confirm there are no additional calls after disposal.
+
+## References
+
+- [Get Started table of contents](https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/toc.md)
+- [Scope & Closures table of contents](https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/scope-closures/toc.md)
+- [ECMAScript specification](https://tc39.es/ecma262/)
+- [Node.js ECMAScript modules](https://nodejs.org/api/esm.html)

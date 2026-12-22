@@ -1,0 +1,29 @@
+---
+title: "Training embeddings, classifiers, and generators"
+description: "Choose objectives and datasets for three adaptation tasks."
+---
+
+## Train or adapt an embedding model
+
+Pairs of relevant text can be created from known question-answer evidence, duplicate issue descriptions, or reviewer relevance judgments. Contrastive objectives reward related examples having larger similarities than negatives. Hard negatives should be plausible misses, such as similar descriptions for distinct devices. Exclude false negatives before training, and keep held-out clusters grouped by source. A classification-quality embedding can still be poor for passage retrieval, so measure ranking against target relevance labels. When unlabeled text dominates, a baseline can start with existing embeddings and add human labels for the most consequential missed queries.
+
+## Adapt a classification representation
+
+A frozen encoder plus a linear classification head is a useful baseline. Fine-tuning an encoder may improve domain adaptation when representative labels exist. Preserve taxonomy definitions, evaluate by cohort and class, control overfitting, and check stability on new fields. For a small set, training on few examples can improve a task only if the examples span plausible contexts. A fallback and threshold selected from real validation data reduce involuntary guesses.
+
+## Adapt a generative model
+
+Supervised instruction tuning trains against desired completions. Training data should align with the serving prompt format and mask losses where appropriate so the training objective matches generation. Low-rank adapters trade adaptation capacity for fewer trainable weights. Quantizing the frozen backbone can reduce storage during adapter training, with precision and runtime trade-offs. Preference tuning uses comparisons and carries annotation bias. Choose a method only after measuring what the untuned model can do with context and constraints. Keep novel facts in a current source when frequent updates are required.
+
+## Worked example and exercise
+
+A team has 2,500 service records across 55 hardware models. It wants retrieval for related notes, assignment to one of four teams, and a brief summary. Design three evaluation datasets and choose a baseline for each.
+
+For retrieval, annotate query-passage relevance and hold out models when generalization to new hardware matters. Start with an off-the-shelf embedding and lexical baseline. For categorization, start with frozen embeddings plus a simple classifier, comparing macro-F1 and support for unknowns. For summarization, compare a schema-constrained prompt to a tuned candidate using real, held-out report/evidence pairs. Rank desired changes by observed defects and report retrieval, correct categories, and evidence-supported claims separately.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/hands-on-large-language/9781098150952/)
+- [Author companion and resources](https://github.com/HandsOnLLM/Hands-On-Large-Language-Models)
+- [Low-rank adaptation paper](https://arxiv.org/abs/2106.09685)
+- [scikit-learn guidance on leakage and transformations](https://scikit-learn.org/stable/common_pitfalls.html)

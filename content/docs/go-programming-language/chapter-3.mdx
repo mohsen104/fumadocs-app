@@ -128,3 +128,15 @@ func addCents(a, b int64) int64 { return a + b }
 ## Summary
 
 Chapter 3 grounds you in Go’s scalars: integers, floats, bools, UTF-8 strings, and constants. Correct representation choices here prevent silent data corruption later.
+
+## Workshop: specify numeric and text assumptions
+
+An instrument record contains a 32-bit unsigned counter and a Unicode label. A Go integer literal is initially an exact constant when untyped, while storing it in a fixed-width variable requires representability. Arithmetic on variables has the width of their type. Choose int for ordinary collection indices and fixed widths for protocol fields, making boundary conversions explicit. Count overflow can represent wraparound only if the protocol says so.
+
+Floating point represents a finite set of values. Calculate error tolerance in units appropriate to the sensor and use range checks when values near zero or invalid readings are possible. Complex numbers can encode in-phase and quadrature readings, and tools such as real, imag, and the math/cmplx package make the representation explicit. Keep business comparisons of financial values in an appropriate decimal or integer representation.
+
+For a label, the string length counts bytes. Range provides index offsets in bytes along with code points. A display character can have combinations of code points, such as a base letter plus a combining mark. Define whether the consumer needs a byte budget, a count of decoded code points, or a user-perceived text boundary.
+
+**Exercise and answer:** Compare the recorded byte and code-point counts of “é” and an e followed by a combining acute accent using utf8.RuneCountInString. The two strings can look alike, while one is a single composed code point and the other two. Validate malformed UTF-8 or handle the decoded replacement as specified by your input contract.
+
+[Go constants and numeric types](https://go.dev/ref/spec) and [Go strings and runes](https://go.dev/blog/strings).

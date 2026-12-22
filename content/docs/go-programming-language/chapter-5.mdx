@@ -145,3 +145,15 @@ func Sum(vals ...int) int {
 ## Summary
 
 Chapter 5 makes Go’s behavioral model concrete: explicit errors, deferred cleanup, first-class functions, and a narrow panic/recover escape hatch. Production quality starts with how functions fail and clean up.
+
+## Workshop: carry a failure across a recursive traversal
+
+Separate iteration from the action performed for each file by taking a function value. Document when the function is called, which order is stable, and whether a returned error stops traversal. A recursive tree walk needs a base case and a recursion policy. A hostile or simply unusually deep input can exhaust resources. An explicit work queue lets the code set a maximum depth and track visited nodes when links can form cycles.
+
+A defer registered when a child is opened runs when the containing function returns. Placing that defer in a per-child function bounds open resources even when the parent scans thousands of records. A deferred closure can capture current state or modify a named result. Use explicit local variables where a callback or closure should retain a stable input. A variadic parameter is a slice inside the function, so mutation choices belong in the interface contract.
+
+Expected I/O failures should be returned. A panic unwinds the current goroutine and runs its deferred functions. Recovery only works when called directly from a deferred function during a panic. Choose a deliberate application boundary if recovering. Callers still need a sensible result, and a recover cannot magically restore partially committed state.
+
+**Exercise and answer:** Build a traversal that reports errors with the path but removes duplicated logging. Wrap the error at the traversal step and send it to one final logger. Try a missing root, a failed child, and an empty directory to confirm the intended policy.
+
+[Go function types](https://go.dev/ref/spec#Function_types) and [defer, panic, and recover](https://go.dev/blog/defer-panic-and-recover).

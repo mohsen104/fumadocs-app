@@ -1,0 +1,28 @@
+---
+title: "Agent collaboration and protocol boundaries"
+description: "Compare delegated work, MCP context exchange, and agent-to-agent task coordination."
+---
+
+## Organize collaboration around artifacts
+
+A coordinator can ask a maintenance specialist and a scheduling specialist to produce independent, structured recommendations. An alternative is a pipeline, where one specialist consumes a preceding artifact. Parallel specialists can reduce delay or surface disagreement, with an added need for message validation, result ownership, and traceable decisions. Start with one workflow and split roles only when their evidence, capability, or trust boundary differs. Use typed task briefs and a shared outcome rubric. A central coordinator is easier to inspect, while decentralized handoffs can introduce loops and uncertainty on stop or cancellation.
+
+Treat every inbound specialist response as an artifact from a defined identity and operation. Validate its schema and expected task, and check that evidence stays within caller scope. A second agent cannot approve its own resulting update. Cap the number of delegated subtasks and avoid passing all conversational state to each participant. Maintain versioned role contracts and document escalation when two recommendations disagree.
+
+## Separate tools from peer tasks
+
+MCP standardizes how a host communicates with servers offering tools, resources, or prompt-related capabilities. A client connection may discover advertised capabilities, and the host decides what is visible and allowed. The protocol does not replace application-layer policy. Use the declared protocol revision and transport, validate server identity and expected schemas, and prevent credentials or authorization decisions from being inferred from text. A tool or resource result may supply candidate data without granting new access.
+
+Agent-to-agent protocols can represent requests, longer-running tasks, status updates, and delivered artifacts among independently hosted agents. A task envelope should carry a correlation ID, permitted purpose, and progress or cancellation semantics. Inspect the actual protocol revision for details and do not infer a capability from a human-readable description. An interoperability layer is valuable when independently managed agent teams must communicate. A direct typed service call is simpler for a single owned capability.
+
+## Worked example and exercise
+
+A mock workshop workflow can retrieve a manual and ask a separate planning service for a schedule draft. Draw the two boundaries and decide how the workflow ends when the specialist expires.
+
+Use a scoped, read-only capability for current manual passages. Send a bounded schedule task to the specialist with minimal allowed inputs and a unique correlation ID. Validate the returned artifact and scope. If the specialist expires, cancel if supported or ignore stale results and put the item into the review queue. Late artifacts never bypass the recorded terminal state.
+
+## Sources
+
+- [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3)
+- [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2025-11-25)
+- [Agent2Agent specification](https://a2a-protocol.org/latest/specification/)

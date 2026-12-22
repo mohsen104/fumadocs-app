@@ -139,3 +139,15 @@ func firstLine(buf []byte) []byte {
 ## Summary
 
 Data-type mistakes are silent and expensive. Master slice and map mechanics, numeric pitfalls, and equality rules so your data structures behave the way APIs and memory budgets require.
+
+## Define ownership for buffers and totals
+
+Slice values carry a reference to the backing array, a length, and a capacity. Slicing or assigning another slice can share ownership. Appending within capacity can overwrite elements visible through a sibling slice. Restricting capacity before append avoids reuse through that new slice, but existing elements still refer to the same backing array. Copy when mutation or lifetime needs isolation.
+
+Use integer base units or an explicit decimal policy for balances. For fixed-width input, check the range of accumulated values before arithmetic and validate conversions to narrower types. An aggregate of many individually valid counts can still overflow. A float comparison should match the numerical problem. A small relative tolerance may be suitable for measured values; near zero, an absolute tolerance can be necessary. Document NaN handling if a computation can generate it.
+
+Map capacity hints affect initial allocation and should be based on expected cardinality. A map delete removes the entry, while the retained internal allocation depends on the implementation. Rebuilding a genuinely sparse long-lived map can help, but measure before adopting periodic rebuilds. In JSON, a nil slice typically encodes as null and an initialized empty slice as an empty array. Treat this as part of the contract only when callers rely on it.
+
+**Practice and answer:** The first two bytes of a 64 KiB buffer are retained across batches and one caller appends to its prefix. Predict retention and aliasing. Copy the two bytes into a separately owned slice and test both append isolation and the expected representation of empty results.
+
+[Author’s data-type topics](https://100go.co/) and [Go specification](https://go.dev/ref/spec).

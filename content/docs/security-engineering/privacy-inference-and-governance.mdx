@@ -1,0 +1,47 @@
+---
+title: "Privacy, inference, and lifecycle governance"
+description: "Design defensible data releases and account for rights, new technologies, and recourse."
+---
+
+## Learning objectives
+
+Explain inference risk, define a verifiable data governance policy, and review assurances in systems whose dependencies and use change over time. This lesson develops third-edition chapters 11, 24, 25, and 26.
+
+## Inference is about interactions between releases
+
+An authorized report can reveal information indirectly. Little changes to filters, timestamps or grouping can cause an aggregate to describe one person. Check repeated query behavior and the possibility of combining outputs with known information. Limit unnecessary detail and align aggregation with business use. Coarser reporting, minimum group policies, and carefully managed statistical methods improve privacy under different requirements and need distinct validation.
+
+Differential privacy formalizes a limit on how much a result can change in distribution when one protected contribution in a defined pair of datasets changes. The meaning depends on the chosen neighboring relation, such as whether it describes one person or one event. A privacy budget composes under an accounting method across releases. Adding random variation without specifying contribution bounds, reviewable accounting and supported methods cannot establish the same property. Test both privacy assumptions and output utility. If the team doubts its ability to validate assumptions, use a simpler aggregated report or seek specialist assurance for the proposed release.
+
+## Rights controls and bounded purpose
+
+An entitlement policy states who may access software or content and under what valid conditions. Record which organization supplies the content, who maintains entitlement records, how users recover legitimate access, and how the system behaves when an entitlement server is unavailable. Document the design's limitations where the policy relies on a user-side general-purpose device or long-lived offline access. Rights management can add privacy, interoperability, accessibility and vendor-dependence concerns. Review data collection and sunset plans for subscribers alongside the enforcement policy. This study lesson treats rights as a policy design and accountability matter.
+
+Privacy governs appropriate collection and use, including by an authorized party. Document data subjects, purpose, allowed recipients, minimization, retention, correction, deletion and appeal responsibilities. Investigatory preservation is a controlled workflow with named scope and retention. Keep chain-of-custody evidence for records used in incident response. Maintain audit policy for access to retained information. Give individuals practical mechanisms to understand or correct decisions where appropriate. Collecting additional monitoring fields can change privacy risk even when confidentiality policy remains strong.
+
+**Worked governance comparison:** a transit service revisits its incident workflow. Routine operations need aggregate failure counters, while a documented incident may justify retaining a limited set of time-stamped records for independent review. Give routine dashboards a separate store and access policy. Specify the authorized decision maker for a preservation request, a documented review date, and a process to correct decisions supported by misattributed data. Record why a narrower dataset would be insufficient before expanding collection. If management also publishes public performance statistics, give the publication workflow its own disclosure review and explain how the estimates were produced. A private audit trail, an individual appeal, and a public report serve different purposes and need separate release decisions.
+
+## Evidence for changing and high-impact systems
+
+For model-backed recommendations, retain model and dataset versions, define acceptable response behavior, and observe distribution drift or escalation. A manual review can resolve a decision when automated confidence is insufficient. Ensure the reviewer sees context and understands which authority the system actually has. A graded approach preserves the deployment if a model-dependent feature is degraded and its effects are reversible. Mark modern guidance as a supplementary reference rather than as part of the original edition.
+
+For a high-impact public workflow such as election reporting, require independently verifiable evidence, clear data provenance, separated administrative roles, audit and a defined correction method. Match claims to the specific system boundary. A result reporting dashboard and the authoritative vote record use different controls and evidence. For remote or autonomous systems, specify allowed operating conditions, oversight and recovery responsibilities. These examples illustrate assurance and accountability principles.
+
+## Exercise and solution
+
+An operator dashboard reports absences by depot. Leadership wants trend reporting, while personnel data requires strict purpose and retention controls. Create a release policy and a test plan.
+
+A reasonable solution publishes broad staffing categories at a cadence and granularity that supports trend decisions, removes personal reasons, assigns ownership for combination reviews, and limits access to any finer grained reports. A design that opts for a formal privacy mechanism needs a protected-unit definition, contribution policy and reviewed release accounting. Document the time after which trend data is removed and test deletion across cache, export and recovery copies using synthetic identities. Verify by review that readers know when data is estimates or suppressed and have an escalation route for incorrect decisions.
+
+## Separate engineering assumptions from governance evidence
+
+A subscription service proposes recording detailed device identifiers to enforce offline eligibility. Establish the minimum identity information needed, define which support integrations can read it and decide what occurs during connectivity loss. An encrypted entitlement token can still carry linkable identity information depending on its contents, reporting and distribution. For users whose devices go out of support, provide a way to regain legitimate access and a clear communication about termination and changed requirements. Record false denial and inability to recover as risks.
+
+**Practice:** compare two plans for an incident review record. One stores all raw technical logs for a year. The other retains scoped decision evidence for a set window and permits documented extensions for approved investigations. Choose evidence that can support investigation without copying unnecessary personal content. Explain when an extension begins, how it is authorized, how legal and privacy teams verify the stated requirements, and how deletion resumes once the record is released.
+
+## Sources
+
+- [Ross Anderson’s third-edition chapter listing](https://www.cl.cam.ac.uk/archive/rja14/book.html)
+- [NIST Privacy Framework](https://www.nist.gov/privacy-framework)
+- [NIST Guidelines for Evaluating Differential Privacy Guarantees](https://csrc.nist.gov/pubs/sp/800/226/final)
+- [NIST AI Risk Management Framework, supplementary](https://www.nist.gov/itl/ai-risk-management-framework)

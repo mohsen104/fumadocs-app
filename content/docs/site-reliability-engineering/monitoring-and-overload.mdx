@@ -1,20 +1,56 @@
 ---
-title: "Monitoring and overload"
-description: "Read about monitoring distributed systems and handling overload."
+title: "Monitoring, traffic, and overload"
+description: "Distinguish a symptom from saturation and control how retries, queues, and traffic shifting interact."
 ---
 
-## Reading focus
+Distinguish a symptom from saturation and control how retries, queues, and traffic shifting interact.
 
-Read about monitoring distributed systems and handling overload. Use the [book details](/docs/site-reliability-engineering) to locate the source.
+## How the parts fit together
 
-## Worked scenario
+<Mermaid label="Overload feedback and controls" chart={`flowchart TD
+  Queue["Queue age rises"] --> Timeout["Requests time out"]
+  Timeout --> Retry["Unbounded retries"]
+  Retry --> Queue
+  Deadline["Request deadlines"] --> Shed["Reject expired or low-priority work"]
+  Shed --> Queue
+  Budget["Retry budget"] --> Retry`} />
 
-A queue can absorb a burst while the oldest item is still within its usefulness window. When that age rises too far, discard or defer work with a documented priority policy. Add telemetry for delay, errors, request volume, and saturation. Alerts should lead to a human action.
+## Core concepts
 
-## Exercise
+### Operational signals
 
-Design a dashboard for a report worker with ten-minute jobs. Simulate a burst and a storage outage using metric snapshots. Decide which signal should page a human.
+Measure latency, traffic, errors, and saturation at the boundaries users care about. Split success latency from failed-request latency so fast errors cannot make a dashboard look healthy. Use percentiles or histograms for tails and rates rather than cumulative counters for comparison. Keep metric labels bounded and use traces or logs for individual request detail.
+
+### Signals that drive action
+
+An immediately actionable page has a symptom, an owner, and a next step. A long-term trend can generate a ticket. In an SLO-based scheme a burn rate of ten means errors are consuming the permitted fraction ten times as fast as planned. A longer observation window gives confidence and a shorter one confirms the fault is still active. Missing data needs an explicit policy because it can look like zero errors.
+
+### Edge traffic placement
+
+Place traffic close to users when doing so meets latency and capacity goals. DNS decisions depend on resolver behavior and cache lifetime, while an edge proxy can make per-connection or per-request decisions using fresher health signals. A regional shift should have a cap and account for destination headroom. If the destination has insufficient spare capacity, shift a bounded fraction and reduce optional load.
+
+DNS-based placement works with slow-moving decisions such as geographic affinity. For a rapid overload, observe the proxy's actual traffic shift and whether persistent connections remain pinned to the original region. Failover should be tested with a hot shard and the highest-volume customers, since spare aggregate capacity may hide a capacity deficit for one tenant.
+
+### Selecting backends inside a site
+
+Round robin is simple when workloads and endpoints are similar. Least outstanding requests can reduce skew when individual requests vary, and locality can keep expensive data transfers off the request path. Both schemes depend on the freshness of load or health observations. Verify health checks have safeguards against removing so many backends that the healthy remainder is overloaded.
+
+### Load shedding and bounded queues
+
+A queue absorbs a short mismatch between demand and throughput. Its oldest item can exceed the useful deadline while the system still accepts new work. Use immediate backpressure or shed low-priority work when queue age exceeds the budget. Preserve high-priority requests with capacity reserved for their dependencies. Return a useful outcome for rejected work, including bounded client retry instructions.
+
+### Cascading failures
+
+When latency rises, workers hold connections longer and clients may retry. Extra requests increase saturation and cause more timeouts. Set end-to-end deadlines, limit retries to one appropriate layer, use jitter and an overall retry budget, and isolate capacity per workload. A circuit breaker can protect a failing dependency while giving callers a deliberate degraded response. Check recovery traffic so synchronized probes do not recreate the overload.
+
+## Practice
+
+A single pool handles 600 exports per minute and demand rises to 840 per minute for five minutes. Users cancel exports over two minutes old. Compare an unbounded queue with prioritized shedding.
 
 ## Check your work
 
-The page describes an actual user impact and links to a response. The runbook tells operators which work can be deferred or safely retried.
+If all new jobs are queued, 1,200 jobs accumulate at the end of the burst and require two minutes of service even with arrivals stopped. Existing backlog or continuing requests makes the policy worse. Cap pending work, observe the oldest eligible job, and refuse or defer optional requests before their deadline. Limit client retries so the rejected 240 per minute do not immediately return.
+
+## References
+
+- [Alerting on SLOs, supplementary Google SRE workbook](https://sre.google/workbook/alerting-on-slos/)

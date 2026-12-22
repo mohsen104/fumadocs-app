@@ -1,20 +1,76 @@
 ---
-title: "Rollouts and resource budgets"
-description: "Read about rolling updates, workload resources, and application deployment."
+title: "Rollouts, node coverage, and batch work"
+description: "Choose a controller whose lifecycle matches the work and calibrate its capacity and recovery."
 ---
 
-## Reading focus
+Choose a controller whose lifecycle matches the work and calibrate its capacity and recovery.
 
-Read about rolling updates, workload resources, and application deployment. Use the [book details](/docs/kubernetes-up-and-running) to locate the source.
+## Core concepts
 
-## Worked scenario
+### Deployment strategy and resources
 
-A new image requests more memory. Set requests using observed steady load and peaks and review how limits affect failure behavior. Choose rollout concurrency compatible with available capacity. Watch latency and error rate while both versions serve traffic.
+A rolling update uses surge capacity and an availability limit to manage image transition. With four desired replicas, a maxSurge of one and maxUnavailable of zero permit five active replicas during rollout, with terminating Pods potentially adding temporary resource use and target four available. If the fifth Pod cannot schedule, progress stalls. A Recreate strategy accepts downtime to avoid simultaneous versions. Use rollout history for application rollback and plan independent restoration for configuration and data changes.
 
-## Exercise
+### DaemonSets and node eligibility
 
-Deploy two replicas in a local cluster and stage a version with a deliberately failing readiness endpoint. Inspect rollout progress and roll back using deployment history.
+A DaemonSet aims for one matching Pod on each eligible node and is suitable for node-oriented logs or networking. Eligibility can depend on node selectors, affinity, taints, and tolerations. Prefer a Deployment for a workload that needs a replica count independent of the node count. During DaemonSet updates, inspect per-node replacement and coverage rather than only aggregate Pod count.
+
+### Jobs and CronJobs
+
+Jobs manage completion and controlled retry for finite work. Tune completions, parallelism, retry limits, and workload deadlines. A CronJob creates Jobs on a schedule and may miss or duplicate some runs under failure conditions, so use idempotent side effects. A concurrency policy constrains overlapping Jobs from the same CronJob. It provides neither a cross-workload mutex nor protection at the destination.
+
+## Try a rollout manifest
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: library-web
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: library-web
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: library-web
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.28-alpine
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+```
+
+Save the manifest as library-web.yaml and use kubectl apply with a disposable namespace and server dry run. Then monitor the rollout and Pods after applying in that namespace. The sample image tag simplifies the exercise. Pin the verified image digest for a real release.
+
+## Practice
+
+Plan a four-replica deployment rollout, a log collector for nodes with label pool=application, and an hourly export. Add a control and observation for one predictable failure in each.
 
 ## Check your work
 
-Users still have ready replicas throughout the exercise where capacity allows it. Document a blocked rollout and show the evidence used to decide on rollback.
+Reserve surge headroom or consciously permit unavailability for the rollout. Confirm the DaemonSet eligible node count and expected tolerations. Give the export a stable hour key and verify output existence and age, even if its Job status says complete.
+
+## References
+
+- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [Jobs](https://kubernetes.io/docs/concepts/workloads/controllers/job/)
+- [CronJobs](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/)

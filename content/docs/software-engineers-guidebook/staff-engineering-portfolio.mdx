@@ -1,0 +1,35 @@
+---
+title: "Staff and principal engineering scope"
+description: "Connect cross-team reliability, business value, and architecture decisions with a sustainable portfolio of work."
+---
+
+This original workbook extends [Technical judgment](/docs/software-engineers-guidebook/technical-judgment) to work across multiple teams.
+
+## Tie technical work to business effects
+
+Learn the work that pays for a system, its primary users, which outcomes those users notice, and what failure costs. Compare a proposed performance program with the consequences of waiting. A report query that takes 40 seconds deserves different treatment if users submit it once a month, if half of support workflows block on it, or if it can exhaust shared capacity. Write a falsifiable proposal connecting the workload, a change, a measurable customer outcome, and a decision date.
+
+Calculate costs in ranges when estimates are weak. A normalization project might reduce on-call pages by 15–25 per month, but the migration and training cost are unknown. Stage the work against the highest-confidence team, publish measured impact, and keep an alternative when adoption friction is more expensive than the proposed maintenance savings.
+
+## Use architecture to organize change
+
+Good cross-team architecture decisions make dependency direction, data ownership, operational ownership, and migration sequencing explicit. Work the hardest compatibility path first, such as backfilling state while legacy events still arrive. Compare an in-place change with a dual-write or dual-read transition. When choosing any transition that duplicates state, name the authoritative copy and how divergence is detected and reconciled.
+
+A standard can improve consistency but loses value if exceptions require undocumented workarounds. Establish which rules are mandatory, provide an adoptable path, and allow recorded time-bounded deviations with an owner. Separate decision rationale from current instructions so old context remains accessible after the preferred implementation evolves.
+
+## Improve reliability beyond one team
+
+Define a user outcome and the measurement boundary before collecting dashboard data. If an export must reach storage in 15 minutes, count finished exports within that target from the user's request timestamp. Collect diagnosis signals such as oldest queue age and downstream latency separately. An availability percentage without its denominator cannot tell a team how reliable the experience was.
+
+At staff scope, fix the recurring constraint that spans several teams, such as missing runbook links or lack of ownership for shared queues. Use incident learning and service reviews to identify the common pattern. Make a small shared implementation with one adopting team and evaluate adoption cost, maintenance responsibility, and outcomes before making broader recommendations.
+
+## Exercise and sample answer
+
+Three teams maintain similar job runners, and incidents often require searching different logs. Draft the first two steps in a staff-level plan.
+
+**Sample answer:** Spend one week reconstructing recent incidents from each team and compare identification time, alert delays, and distinct deployment constraints. Pilot a common job identifier and one diagnostic query in the highest-impact runner while keeping local configuration and rollout control. If incident drill participants identify the failing stage more quickly, publish the small migration and support model. Reserve broader consolidation for an explicit decision supported by evidence.
+
+## Sources
+
+- [Author’s staff and principal scope](https://www.engguidebook.com/).
+- [Google SRE book on reliability and operational practice](https://sre.google/sre-book/table-of-contents/).

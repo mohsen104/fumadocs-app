@@ -134,3 +134,21 @@ func BenchmarkAbs(b *testing.B) {
 ## Summary
 
 Chapter 11 makes testing a first-class Go skill: table-driven clarity, toolchain integration, benchmarks, and examples. Treat tests as production-grade code.
+
+## Workshop: distinguish coverage, benchmarks, and profiling evidence
+
+A passing test with 90 percent statement coverage does not show whether failures were asserted. Add cases where a dependency returns an error, environmental input is malformed, and core invariants are challenged. Table cases can make the domain boundary visible through names and independent fixtures. Reproducible examples complement tests by documenting a supported calling sequence and checking declared output.
+
+Use a benchmark to measure a repeatable workload. Decide which initialization belongs inside the timed section and choose inputs representing production cardinality and shape. Record allocation counts as well as elapsed time when changing how values are constructed. A CPU or heap profile can then identify candidate bottlenecks. A microbenchmark does not model every production cost, so check the direction with a realistic workload before claiming system-level gains.
+
+~~~sh
+go test ./...
+go test -race ./...
+go test -coverprofile=coverage.out ./...
+go tool cover -func=coverage.out
+go test -run='^$' -bench=. -benchmem ./...
+~~~
+
+**Exercise and answer:** A parser reports high coverage but treats malformed input as success. Add a test that explicitly asserts an error and absence of a partial result. Then benchmark representative sizes and inspect where time is spent. A new branch can improve reliability before any change is visible in latency.
+
+[testing package](https://pkg.go.dev/testing) and [Go diagnostics](https://go.dev/doc/diagnostics).

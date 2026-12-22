@@ -144,3 +144,13 @@ func SetString(ptr any, s string) error {
 ## Summary
 
 Chapter 12 demystifies reflection: runtime type inspection for flexible frameworks, used sparingly. Prefer static designs; isolate reflective code behind well-tested boundaries.
+
+## Workshop: validate reflection before inspecting values
+
+Type metadata describes shape. A reflected value represents particular data. A nil interface yields an invalid Value, which needs checking before calling operations that assume a valid value. A reflected variable is assignable only through an addressable, permitted path, usually by passing a pointer and examining the element. Use CanSet and validate kind and assignability so an ordinary schema mismatch is surfaced as an error.
+
+Define a traversal boundary for pointers, interfaces, recursive fields, and cycles. A generic formatter that follows everything without a visit policy can recurse indefinitely or expose fields outside its intended schema. Treat struct tags as settings for a specific encoder and keep a missing tag distinct from an explicitly empty tag where the API requires it. List only intended methods or fields and avoid writing core domain policy around reflection strings when static checks are available.
+
+**Exercise and answer:** A diagnostic reports selected field names from a metric struct. Require a struct or pointer to a non-nil struct, skip unexported fields, check tag presence with Lookup, and report unsupported shapes as errors. Verify a normal record, a nil pointer, and a field with an empty tag. Keep application-level comparisons explicit when deep equality would depend on incidental representation.
+
+[reflect package](https://pkg.go.dev/reflect) and [laws of reflection](https://go.dev/blog/laws-of-reflection).

@@ -1,20 +1,49 @@
 ---
 title: "Authorization and data handling"
-description: "Read about application security foundations and secure coding."
+description: "Enforce safe decisions consistently at the application and data boundaries."
 ---
 
-## Reading focus
+## Learning objectives
 
-Read about application security foundations and secure coding. Use the [book details](/docs/alice-and-bob-learn-application-security) to locate the source.
+Follow an export request through identity verification, resource authorization, input handling, and audit. Define safe behavior for common web application mistakes. This lesson develops topics from first-edition chapters 4–5.
 
-## Worked scenario
+## The request boundary
 
-A project dashboard handles self-service exports. Authentication establishes the user’s identity, while the service still evaluates resource ownership and chooses which fields the export may include. Keep implementation details and secrets out of response bodies and telemetry.
+When choosing a language and framework, consider maintenance status, understandable configuration, supported authentication integrations, error handling, and team competence. A framework can provide correct primitives and consistent request handling. Its default routes, plug-ins and middleware still require review. Centralize commonly used policies and use integration tests to catch missed entry points.
 
-## Exercise
+Treat browser requests, webhook events, imported files, environment configuration and provider results as inputs to explicit contracts. Validate type, size, and domain constraints at their receiving boundary. Require an exhaustive check when converting a string to a closed set of actions. Agree on HTTP semantics. A safe retrieval should not change business state, while the application uses an explicit mutation action for creation or update. Validate content type and parse bounded input into data-only structures.
 
-Write service-level acceptance tests for an owner, a colleague in the same organization without access, and a suspended account. Make test fixtures entirely synthetic.
+## Identity, access, and session lifecycle
 
-## Check your work
+An authenticated user has a verified identity. The resource owner makes a separate decision based on the requested action, resource, and context. Resolve active membership and role server-side. Bind decisions to both resource and organization. For the project dashboard, the export list, individual detail page, file download, worker job, and support operation each enforce their own resource contract. Tenant scope in a URL is useful for routing and never establishes membership.
 
-Each expected decision is traceable to a policy and response bodies reveal only approved fields. A rejection includes sufficient diagnostics for an authorized support reviewer.
+A session represents previously verified authentication. Set reasonable idle and absolute lifetimes for the product and record revocation paths for logout, suspension, recovery and changed access. Rotate the identifier at a privilege transition using a supported framework. A delegation grant has an explicit scope, issuer, and expiry. Privileged journeys may need confirmation or recent authentication. Avoid logging authentication material or raw session identifiers. Record time, policy version, action, reason class and a correlation ID. Return a safe error externally while keeping implementation detail available to appropriately authorized operators.
+
+| Synthetic case | Expected service result | Evidence |
+| --- | --- | --- |
+| Active owner requests a retained export | Permit using the approved field projection | Output schema and decision record |
+| Active colleague belongs to a separate project | Deny regardless of organization similarity | Project and principal fixtures |
+| Suspended member presents an established session | Deny under the documented revocation window | Timed integration test with a controlled clock |
+| Worker retries after a response is lost | Return the decision of the already committed operation | Identical operation identity and single resulting state transition |
+
+## Defensive invariants for common failures
+
+- **Request integrity:** For session-authenticated browser mutations, validate a framework-provided anti-CSRF mechanism under the application’s policy. Use cookie scoping and appropriate origin checks as supporting controls. A sensitive destructive action can require confirmation, and the request still needs an applicable integrity control.
+- **Server-originated requests:** If the service retrieves content, use an approved connector with explicit destinations and network egress policy. Configure redirects and downstream destinations under the same policy. Use direct upload or a reviewed integration where arbitrary server retrieval would be difficult to control.
+- **Deserialization:** Use a data schema that describes allowed fields and types. Keep runtime object instantiation and execution separate from messages. Reject unsupported schema versions and preserve bounded compatibility for messages already in queues.
+- **Races:** Put authorization and state preconditions as close as possible to the durable change. Enforce uniqueness or use transactions with a conditional update when duplicate work would be dangerous. Document what the caller sees after a retry.
+- **Output and data handling:** Bind database values through the supported query interface and choose output encoding by context. User-supplied rich content needs a vetted sanitization policy and explicit rendering limits.
+
+## Exercise and solution
+
+The dashboard retries an export request automatically after a gateway timeout. Design the state transition and choose a response for a second request carrying the same operation identity.
+
+Scope the operation identity by tenant and business action, enforce uniqueness when creating the export, and store the normalized payload fingerprint alongside the original operation. A matching retry receives the existing operation status. A different payload under the same identity returns a conflict. Verify that a user whose access was suspended between creation and retry cannot obtain the result. Test two concurrent accepted requests using synthetic IDs and assert one durable export. Confirm that an error log reports a correlation identifier and a reason class, without contents or credentials.
+
+**Check your understanding:** one test establishes single business state under duplication. A separate test establishes continued authorization under a changed principal. Both are needed to support the service contract.
+
+## Sources
+
+- [First-edition table of contents](https://www.wiley-vch.de/en?isbn=9781119687351&option=com_eshop&view=product)
+- [OWASP Application Security Verification Standard](https://asvs.owasp.org/)
+- [NIST authentication guidance](https://csrc.nist.gov/pubs/sp/800/63/B/4/final)

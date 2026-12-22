@@ -1,0 +1,28 @@
+---
+title: "Collection and search interfaces"
+description: "Schedule permitted data collection and serve constrained prefix queries."
+---
+
+## Learning objective
+
+Schedule permitted data collection and serve constrained prefix queries.
+
+## Crawler frontiers, deduplication and politeness
+
+A permitted crawler tracks discovered, scheduled and fetched URLs separately. Normalize only URL transformations that preserve identity for the target, then deduplicate retries and repeated discoveries with stable canonical keys. Bound worker concurrency per host and honor robots directives and published acquisition policies. Store fetch status and a revisit time so popular pages can be updated without starving new links. Redirect loops and unbounded query variants need limits and reporting. Keep errors recoverable by persisting frontier state independently of page bytes.
+
+**Practice.** A documentation migration redirects 200 old pages, many repeating the same target. Plan scheduling and a stopping rule.
+
+**Worked answer.** Follow a bounded chain within allowed host policy, mark already accepted canonical targets, and schedule slow or throttled hosts later. Record why a fetch was skipped or stopped. Use a total request budget for the maintenance window.
+
+## Trie suggestions, ranking and update frequency
+
+A trie follows one edge per normalized prefix character. Caching a top-k list at popular nodes makes serving fast but increases memory and update work. An alternative index can match a sorted prefix range and rerank a bounded candidate set at query time. Build candidate scores from appropriate popularity or recency signals and filter unsafe or unauthorized suggestions before caching. Language normalization, spelling variations and long-tail coverage need distinct tests. Version the built index so readers see a consistent generation during rollouts.
+
+**Practice.** A new popular item should appear in suggestions within five minutes without making each keypress scan a table. Design an update path.
+
+**Worked answer.** Build a small recent delta alongside the base index. Merge and rerank a bounded candidate set at the prefix, deduplicate, and roll the update into the base periodically. Check popular HTTP cache keys and measure p99 latency as the delta grows.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)

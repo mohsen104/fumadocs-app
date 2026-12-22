@@ -1,0 +1,49 @@
+---
+title: "Finding threats and privacy harms"
+description: "Apply defensive review prompts, assurance trees, and privacy analysis to a bounded design."
+---
+
+## Learning objectives
+
+Apply several elicitation techniques to the same design and connect their output to assets and testable controls. This lesson corresponds to first-edition chapters 3–6. Use the [fleet reporting model](/docs/threat-modeling-designing-for-security/model-and-boundaries) as a starting point.
+
+## Apply STRIDE to concrete edges
+
+STRIDE classifies undesirable outcomes using security properties. Use it to ask what assurance the design needs before selecting a control. Capture a plausible outcome and the assumption that it depends on. Follow each observation to a design decision, owner and test.
+
+| Lens | Property | Defensive question for a reporting service |
+| --- | --- | --- |
+| Spoofing | Authentication | How does the job receiver verify the service and environment issuing a request? |
+| Tampering | Integrity | How does the worker preserve the intended report scope and parameters across the queue boundary? |
+| Repudiation | Accountability | Which records allow a reviewer to establish who approved an export without logging its contents? |
+| Information disclosure | Confidentiality | How is the correct audience enforced after export, including retention and downstream delivery? |
+| Denial of service | Availability | How does the queue protect routine exports when one tenant consumes excessive resources? |
+| Elevation of privilege | Authorization | What prevents a support or delegated role from gaining full report ownership? |
+
+STRIDE supplies prompts, and each relevant concern needs context. The same condition can affect several properties. Avoid treating a checklist count as evidence of discovery quality. Prioritize concrete outcomes and record questions whose assumptions are still uncertain.
+
+## Decompose uncertainty without procedural detail
+
+A tree makes branches of an outcome explicit. At an OR branch, independently sufficient conditions each require attention. At an AND branch, multiple conditions must hold together. Focus on defensive understandability. For a claim that a report stays within its intended audience, consider separate branches for view access, export delivery, and support access. A support concern can require both a valid escalation and an unintended scope. Test conditions that should constrain those branches, and make shared dependencies visible to avoid assuming two controls fail independently.
+
+Threat catalogs provide vocabulary and documented patterns. Match an entry to architecture and data sensitivity before importing it. Keep the catalog version and the disposition reason. Archive cases that do not apply under validated assumptions and reopen them when the relevant trust boundary changes. Catalog matches should support review, while blind copying can generate irrelevant work and conceal missing cases.
+
+**Worked defensive tree:** take the claim that a former depot member cannot access an expired report. Review each path that could disclose the report separately, such as the application viewer, download service, and restored archive. At the download branch, both current membership and an active report lifetime must hold for a successful read. Verify each guard independently and together. If the viewer and the download route also depend on the same membership service, record that single dependency before inferring that the two routes offer independent assurance.
+
+**Practice:** your review list includes “missing tenant authorization” and “overly broad object audience.” Decide which applies when the API and storage check different sources for project scope. One defensible answer records both affected boundaries, assigns a common authoritative data owner, and gives each path a fixture for a user who lacks project membership. Retain the original catalog reference and link each disposition to the corresponding model edge.
+
+## Capture harms beyond unauthorized access
+
+A valid user or service can process data within an approved permission and still cause privacy harm by joining records, exposing participation, inferring a sensitive status, or retaining data beyond the original purpose. Identify data subjects and observers. Follow data through collection, use, combinations, transfers and deletion. Decide what data is essential to the feature, what users can reasonably understand, and how correction or deletion works. Treat aggregated data as a release decision, because repeated related outputs can still reveal personal details.
+
+## Exercise and solution
+
+A depot activity report includes the driver’s name, individual shift time and absence reason. Identify one confidentiality concern, one privacy concern, and one independent control for each.
+
+For confidentiality, bind report access to verified depot membership and check cross-depot denial with synthetic users. For privacy, replace the absence reason with the minimal staffing count where detailed personal information serves no reporting purpose. Define an aggregation suppression rule or controlled statistical release where small groups would reveal an individual's status. Measure whether the remaining report supports staffing decisions and record this as evidence for the data minimization choice. Add separate alerting for exposed reports and for downstream storage retaining fields past their retention limit.
+
+## Sources
+
+- [Author’s first-edition contents and resources](https://adam.shostack.org/books/threat-modeling-book/supplemental)
+- [OWASP Threat Modeling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)
+- [NIST Privacy Framework](https://www.nist.gov/privacy-framework)

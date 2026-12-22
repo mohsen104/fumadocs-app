@@ -150,3 +150,15 @@ Deliberate contracts beat accidental behavior.
 ## Summary
 
 Chapter 7 is the coding-time discipline: stay conscious, reject coincidence, respect algorithms, refactor and test as one craft, secure the edges, and name with intent. The quality of tomorrow’s system is decided while today’s code is being typed.
+
+## Workshop: establish a property before refactoring
+
+A stock count function passes tests for three warehouses but fails when a report includes duplicate inputs. A known example checks one scenario. A property describes a relationship across many inputs. Examples of useful properties include permutation invariance for a total and preservation of identifiers when using a lossless encoding. Define domain assumptions and use generators that exercise valid as well as near-edge inputs. Record a small failing case as a regression fixture.
+
+Measure algorithm changes on representative data sizes and shapes. A nested loop may be fine with a fixed, tiny second input, while a map trades memory for input-dependent lookup time. Change one concept at a time and preserve observable behavior. Check whether identifiers, public functions, or errors gained clearer names. For external data, validate at the trust boundary and verify that unchanged callers still meet the contract.
+
+**Exercise:** Design a property test for combining per-location stock counts after duplicate rows have been filtered.
+
+**Sample answer:** For valid nonnegative counts with unique row identities, permutation must preserve the total and adding one new row must increase it by that row’s count. Include empty partitions, duplicates, and a maximum accepted total in explicit examples. Compare both versions against a simple reference and benchmark realistic cardinalities before adopting a more complex structure.
+
+[Publisher’s edition scope](https://www.pragprog.com/titles/tpp20/).

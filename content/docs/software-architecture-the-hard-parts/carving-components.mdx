@@ -1,0 +1,28 @@
+---
+title: "Mapping components and carving boundaries"
+description: "Apply progressive decomposition with structural checks and a reversible rollout."
+---
+
+## Learning objective
+
+Apply progressive decomposition with structural checks and a reversible rollout.
+
+## Decomposition strategy and code structure
+
+Trace an actual request before treating packages as bounded components. Inbound dependencies show who needs a package. Outbound dependencies show what it cannot run without. That dependency graph reveals loops and high fan-in utility packages hiding domain policy. When a codebase is already modular, extract thin interfaces and move behavior progressively. A tactical fork can make a highly tangled area independently movable, but forks duplicate bug fixes until the unused paths are removed and should be time-bounded.
+
+**Practice.** A deployment contains dispatch, inventory and visit history. Trace one visit reschedule to find the first useful seam.
+
+**Worked answer.** Find a capability with clear input, data ownership and output. Reconstruct behavior with tests, move reads behind its interface and migrate writes once a single authority is defined. Avoid cutting at a shared helper used by all three.
+
+## Component sizing, shared code, layering, and fitness checks
+
+List components and dependencies, then compare their business scope and rate of changes. Combine closely related domain elements that otherwise pull knowledge through long chains. Flatten a hierarchy when each call must drill through its layers and no independence is gained. Split a large module only if its resulting parts can state contracts and tests. A fitness check is executable evidence of a design rule, such as prohibiting direct references to another module’s persistence implementation. Permit tagged legacy exceptions with owners and due dates.
+
+**Practice.** A notification package imports account persistence and inventory helpers. Write one guardrail and decide what stays common.
+
+**Worked answer.** Declare notification’s inputs as contact preferences it may read through an interface and templates it owns. Prevent imports into other persistence packages in CI. Keep formatting utilities shared when they encode stable policy-free behavior.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/software-architecture-the/9781492086888/)

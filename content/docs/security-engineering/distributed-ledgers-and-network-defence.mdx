@@ -1,0 +1,46 @@
+---
+title: "Distributed integrity and network defense"
+description: "Maintain consistent security decisions across workloads, transaction records, domains, and mobile devices."
+---
+
+## Learning objectives
+
+Preserve policy during concurrency and failover, reconcile money movement, and place network and mobile controls where they enforce useful guarantees. This lesson develops third-edition chapters 7, 12, 21, and 22.
+
+## Names, concurrency, and degraded operation
+
+Names carry ownership claims. Document what makes a user, service instance, device or resource name authoritative in its environment. Use stable local identifiers when display names can change. When multiple deployments share a queue or storage namespace, scope identity and operations across environments. Set propagation expectations for membership changes and revoke access after a confirmed privilege change.
+
+Distributed services have partial failure patterns. A response may disappear after a successful write, so retries should be designed to return a durable result without repeating state changes. A durable idempotency key scoped to the account and operation can make this property checkable. Concurrent operations need explicit preconditions and atomic guarantees where invariants matter. A bounded lease can assign work, but the resource being updated must also reject stale owners when an old worker could resume after the lease expired. Where the storage system supports it, attach a monotonic ownership version to each permitted write and atomically reject an older version that arrives after a newer one. Availability design includes a policy for partitions, degraded reads and outstanding authorization decisions.
+
+## Bookkeeping and payments
+
+Bookkeeping uses complementary entries to preserve an accounting identity and provide traceability. Give postings ordinary identifiers, immutable lineage and a verified set of accounts under one currency and scope. Use distinct states for authorization, pending settlement, completion, and adjustment. Capture sums and batches using independent records from the external payment workflow. Reconcile partial settlement or discrepancies without replacing prior entries. A payout authorization establishes permission and scope. A ledger entry preserves accounting evidence, while settlement confirms what occurred externally.
+
+An export charge is posted as two associated entries under one durable reference. A retry after a network timeout cannot create a second charge. Daily reconciliation compares status and amount with the processor’s records, classifies unresolved items and assigns follow-up. Retention and correction policies meet the evidence requirements of each environment. Card, bank transfer and online payment workflows vary in trust relationships and settlement timing. Integrate through supported providers and document how your application verifies ownership and events instead of taking on unnecessary sensitive data.
+
+## Layer network protection
+
+Choose topology that supports ownership and containment. Separate public ingress, workload communication, storage and operations visibility. Verify workload identity where decisions matter, constrain network egress, and rate-limit based on user-visible availability risk. Maintain certificate and trust-anchor inventory with dependable renewal, correct service identity, and a tested response path. Do not assume a new subnet implies trustworthy process identity. Patch supported services and establish endpoint and application-level signals with actionable ownership.
+
+For mobile access, track operating system support, application release ownership, installation rules and device risk policies. Use approved platform attestation within its stated limits and independently authorize service operations. Recovery should retire lost-device access and protect remaining sessions. Carrier and SMS channels involve external dependencies, delivery limitations and account-recovery events. Use assurance appropriate to the transaction and verify backup recovery paths.
+
+**Boundary check:** a managed device is eligible for routine account reads, while bulk exports require a recently verified privileged session. Record the distinction between device eligibility, user authentication, and permission for the action. Using synthetic identities, verify the outcomes for an eligible device with a revoked user, an eligible device with an ordinary user, and a new device whose owner has completed approved recovery. Log the reason class and policy version. An eligible device with an ordinary account may read authorized records, while an export still requires the additional scope.
+
+## Exercise and solution
+
+During a network interruption, a mobile client repeats a payment request, while an operator revokes access for a lost device. Define the service outcomes and evidence.
+
+A stable operation identifier lets repeats discover the current charge record. Reconciliation resolves provider settlement independently of the client response. The service evaluates current user and device entitlement before disclosing status. A revocation event invalidates affected sessions within a measured period. Test duplicate acceptance on a controlled fixture, one status read under changed membership, and synthetic recovery of a legitimate owner using another approved method. Confirm alerts for unresolved settlements carry enough context for the responsible team without cardholder details.
+
+## Reconcile a synthetic settlement batch
+
+Suppose that an internal payments ledger records outbound transfers of 60 and 40 units, while the settlement report shows 60 and 30. Compare entries by currency, durable transaction reference, and reporting date. The unsettled difference is 10 units, with an explicit suspected discrepancy for the second reference. Keep financial records append-only under ordinary operation and investigate whether the reported amount represents a fee, partial settlement, different transaction, or unresolved mismatch using documented provider terms. Create an approved correction entry only after reconciliation verifies the event. A daily total that looks plausible does not replace item-level verification.
+
+**Practice:** simulate two equal-valued entries on the same day and a delayed settlement record. Specify how the reconciliation distinguishes the entries and marks pending amounts. A solution uses stable institution references, keeps timestamp uncertainty visible and applies a controlled waiting period. The comparison can be reviewed independently of signs, status codes, or balance updates passed from the client.
+
+## Sources
+
+- [Ross Anderson’s third-edition chapter listing](https://www.cl.cam.ac.uk/archive/rja14/book.html)
+- [NIST security and privacy controls catalog](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)
+- [NIST authentication and authenticator management](https://csrc.nist.gov/pubs/sp/800/63/B/4/final)

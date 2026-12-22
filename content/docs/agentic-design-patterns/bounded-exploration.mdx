@@ -1,0 +1,24 @@
+---
+title: "Prioritization and bounded exploration"
+description: "Queue work by measurable priority and conduct limited exploration using read-only fixtures."
+---
+
+## Choose which action deserves budget
+
+Prioritization ranks tasks by urgency, impact, eligibility, and resource cost. A static scheduling rule suits a small set of service-level requirements. A model can suggest priorities from text when it supplies a reason that can be checked against verified inputs. Place business constraints on top: hard deadlines, fairness across queues, maximum work per request, and explicit owner for escalations. Prevent starvation by reevaluating queued work or giving a minimum service share to lower-priority categories.
+
+Exploration means testing several possible hypotheses or informational routes. Use it when evidence is incomplete and expected information gain justifies the search. In a read-only fixture of synthetic service records, exploration can compare proposed explanations of an ambiguous error. Stop at a validated answer, low expected gain, or budget exhaustion. Include negative evidence and report uncertainty. Quality lies in distinguishing a credible result from a plausible but unsupported route.
+
+## Integrate a workshop workflow
+
+Combine a typed intake chain, a scoped policy lookup, a bounded plan for ambiguous cases, and a reviewable draft. Use stable state transitions, and evaluate quality with normal requests, ambiguous references, stale evidence, and timeouts. Where an alternative route would require external changes, move the decision to a human reviewer. Start in replay and move to synthetic or staging interfaces with read-only identities.
+
+## Worked example and exercise
+
+A queue contains routine requests, a service delay close to its deadline, and possible repeated references to a fault documented in a read-only manual. You have five lookups. Allocate them and define the stop condition.
+
+Use an exact lookup for the urgent case first, reserve one for validating revision, and assign any remaining calls according to expected information gain and fairness. Deduplicate repeated references and stop early when trusted records settle the key decision. Record which cases were deferred and why, using an auditable budget log.
+
+## Sources
+
+- [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3?page=2)

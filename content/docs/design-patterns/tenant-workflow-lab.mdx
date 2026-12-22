@@ -1,0 +1,66 @@
+---
+title: "Test pattern boundaries in a reporting workflow"
+description: "Compare construction, traversal, event lifecycle, and state transitions in one independently testable workflow."
+---
+
+## Decide what varies
+
+A report must show an index and support plain text and HTML. Each output format needs a matching renderer and checksum description. A table of factory functions can produce a consistent family. A builder assembles an approved set of steps into a complete specification when callers must choose optional sections. If reports always use a fixed schema, a checked object plus a factory can be enough. A workflow that subclasses only to choose a writer uses a Factory Method when the base workflow controls when the subclass hook runs. Avoid introducing such a hierarchy if an ordinary passed-in factory expresses the same change point.
+
+The report consists of nested sections. A Composite allows a section and a group to contribute to the same recursive traversal. Expose a uniform read operation and keep child management on branch objects if leaf objects cannot support it correctly. An Iterator lets consumers walk that tree independently of its child representation. A common contract worth testing is a stable preorder traversal over a fixed snapshot. Visiting the tree and printing it can be separate concerns. Visitor becomes useful when the set of variants is stable and new operations must dispatch by variant. In TypeScript a discriminated union with exhaustive functions can retain that split while making addition of a variant a visible compile-time event.
+
+## Observe a lifecycle without hiding the rules
+
+A queued report can transition to rendered, then published. Availability of commands is part of the lifecycle. Model the allowed transitions as data or State objects. A Strategy can separately choose how to calculate output breadth. Increasing the number of client-specific algorithms should not create new workflow states.
+
+The example below implements a small Observer subject. Copying the expected listeners before notification ensures that an unsubscribe applies to later events. This is an explicit policy: another valid API could promise that unsubscription takes effect immediately, which would require checking whether the subscription remains present before invoking each callback. The example handles ordinary synchronous callbacks and does not promise error isolation or persistence.
+
+```js
+import assert from "node:assert/strict";
+
+function createStatusFeed() {
+  const subscribers = new Map();
+  return {
+    subscribe(listener) {
+      const subscription = Symbol();
+      subscribers.set(subscription, listener);
+      return () => subscribers.delete(subscription);
+    },
+    publish(event) {
+      for (const callback of [...subscribers.values()]) callback(event);
+    }
+  };
+}
+
+const feed = createStatusFeed();
+const seen = [];
+let unsubscribeSecond;
+feed.subscribe((event) => {
+  seen.push("first:" + event);
+  unsubscribeSecond();
+});
+unsubscribeSecond = feed.subscribe((event) => seen.push("second:" + event));
+
+feed.publish("rendered");
+feed.publish("published");
+assert.deepEqual(seen, [
+  "first:rendered", "second:rendered", "first:published",
+]);
+```
+
+A Command could associate a publication request with a durable identity across retries. A Memento may be useful for a draft edit if state can be restored privately and historical metadata belongs with the snapshot. Once a report has reached another system, a previous local snapshot does not reverse delivery. Define reconciliation explicitly before advertising an undo operation. A Mediator may route signals between job state, operations, and user-interface peers, but the feed above has only subscriptions and no workflow coordination policy.
+
+## Practice and solutions
+
+1. **Require both products to agree.** An HTML writer paired with a text index is a valid pair by structure but an invalid pair by workflow. Place the guarantee and show how to test it.
+   - Return the pair from one factory selected by output format. Use a smoke test that opens each output format and verifies the matching index. Brand or tag the pair if callers could still mix parts independently.
+2. **Prevent an invalid state.** A `published` event is accidentally accepted before `rendered`. Show where to make the transition authoritative.
+   - Check the transition with the owner of durable job state, recording publication and state together when possible. Event observers can update UI, but a subscriber running late cannot authorize the change.
+3. **Decide between iteration and visitor hooks.** A new quarterly exporter needs just names in order. Another operation needs variant-specific region calculations.
+   - The names projection uses the existing traversal. For variant-specific operations, use exhaustive data dispatch or a Visitor when operations change more often than variants. Use the same tree snapshot in both tests to assess ordering and applicability.
+4. **Handle a listener failure.** The first listener throws. Predict the current result and design an adjusted contract.
+   - The throw propagates and prevents later callbacks in that event. For independent observers, catch errors per callback and record failure separately, or use an asynchronous channel if consumers need their own retries. Add a test for that explicit policy.
+
+## Reference
+
+- [Design Patterns first edition and catalog](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610)

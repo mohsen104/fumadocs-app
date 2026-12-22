@@ -5,6 +5,9 @@
     "index",
     "quality-attributes",
     "styles-and-boundaries",
-    "architecture-decisions"
+    "application-styles",
+    "distributed-styles",
+    "architecture-decisions",
+    "team-and-operations"
   ]
 }

@@ -3,8 +3,11 @@
   "defaultOpen": false,
   "pages": [
     "index",
+    "foundations-and-requirements",
     "authorization-and-data",
     "pipeline-and-dependencies",
-    "security-collaboration"
+    "security-collaboration",
+    "securing-cloud-applications",
+    "habits-and-continuous-learning"
   ]
 }

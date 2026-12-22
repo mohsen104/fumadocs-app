@@ -1,0 +1,48 @@
+---
+title: "Catalog workbench for data, behavior, and inheritance"
+description: "Use independent mechanical exercises to select and reverse refactorings without altering external behavior."
+---
+
+## Choose a move from the symptom
+
+A code smell is evidence for investigation. Compare actual edit history, client requirements, and the cost of an additional abstraction. Moves have useful inverses. Inline Function is appropriate when its body is clearer than its name or a different grouping is becoming apparent. Hide Delegate shields clients from graph structure while Remove Middle Man restores simplicity when forwarding turns into an extra API to maintain.
+
+| Observation in a parts-rental service | Catalog move | What to verify |
+| --- | --- | --- |
+| The same unexplained duration is copied across related branches | Replace Magic Literal and name the rule in one domain module | The value represents the same policy at each site |
+| Eligibility callbacks select items and collect several totals | Split Loop before exploring one pipeline per output | Iteration order and external effects are equivalent |
+| A positive counter is only used to exit a search | Replace Control Flag with Break or return a result early | Empty collections and first-match behavior are unchanged |
+| Individual consumers copy the same call preamble | Move Statements into Function | Every caller needs the operation and required dependencies move with it |
+| Different consumers acquire a lock with different guarantees | Move Statements to Callers | Lock lifetime and error behavior remain observable |
+| Many writers overwrite cached rent totals | Replace Derived Variable with Query | The calculation uses the same units and provides acceptable latency |
+| Pricing occurs in a generic parser | Move Function towards the rate rules it changes with | The parser still rejects invalid inputs and no observable exception order changes |
+| External code mutates a list kept by the booking object | Encapsulate Collection with explicit mutations and a snapshot | Tests cover previous aliasing needs and freeze/copy semantics |
+| A hierarchy uses subclasses only to choose a fixed rate | Remove Subclass or move a varying rule into a delegate | Remaining types share their contract and construction stays compatible |
+
+## Work through data ownership
+
+Suppose `pickupDepot` and `returnDepot` refer to the same depot ID but have distinct rule outcomes. Renaming both to `location` makes their meaning less precise. A parameter object can keep both named roles together. A value object for a depot ID gives structural equality where two independently constructed representations stand for the same identifier. A live depot record with availability may instead have one shared identity, fetched from a store so all readers use current information. Switching a value to a reference is observable if clients can see mutations, so first define whether a booking must remember historical attributes or read live state.
+
+Replace Temp with Query can simplify a getter when the original temporary is pure and cheap. Avoid recomputing if a previous calculation captured a single timeless snapshot or relies on expensive IO. Snapshot a value intentionally when repeated reads must agree. A field rename consumed by clients may require a compatibility mapping and later migration rather than one global search and replace.
+
+## Simplify responsibility, not just syntax
+
+An assertion documents an internal invariant and fails when the implementation violates its assumptions. A user sending an invalid request needs a deliberate validation failure. A special-case object may implement one harmless default behavior for missing optional discount rules. Missing billing policy should fail explicitly if proceeding would create a wrong quote. Guard clauses can expose normal versus alternate control paths when their predicates are side-effect free. Reordering two predicate calls changes behavior when they mutate, bill, or have observable timing.
+
+Compare replacing a conditional with delegation against keeping a clearly readable exhaustive switch. A switch is often simpler when the set of variants is small and new operations are added frequently. Use a delegate when policies vary independently, subtype checks were scattered, or shared implementation creates fragile dependencies. Verify an inverse move by reapplying the public behavior tests at every intermediate stage.
+
+## Practice and solutions
+
+1. **Move an effect carefully.** A fee summary implementation loops over lines, appends each to the log and computes the maximum. When is splitting the loop safe?
+   - Capture whether the maximum calculation can throw and whether consumers observe log entries before that happens. Splitting makes the order of log emission and maximum detection different. First make the computation pure and separate failure semantics, or keep the old schedule.
+2. **Find the value/reference boundary.** A quote must reproduce the original currency after the customer changes account currency.
+   - The issued quote should store a currency value snapshot with its cents. A customer reference alone would read a newer currency and change the meaning of the historical record.
+3. **Remove a subclass.** Goodwill and bulk pricing subclasses differ solely by a fixed divisor; persistence currently stores class names.
+   - Update serialization to read both old discriminants and a stable new rule identifier first. Add a passing fixture for old snapshots and keep separate pricing test cases. Then remove the subclass construction once clients and persisted versions have migrated.
+4. **Check a delegate move.** A report module follows `order.customer.account.team.owner` to display the responsible team.
+   - A reporting projection or an explicit `responsibleTeam(order)` query exposes the intended contract. Do not move all graph traversal into a forwarding method if the view schema should already contain a resolved team.
+
+## References
+
+- [Martin Fowler’s second-edition catalog](https://refactoring.com/catalog/)
+- [The second edition and publisher contents](https://www.informit.com/store/refactoring-improving-the-design-of-existing-code-9780134757599)

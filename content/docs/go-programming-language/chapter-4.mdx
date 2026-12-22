@@ -125,3 +125,15 @@ type User struct {
 ## Summary
 
 Chapter 4 teaches Go’s composite data model — especially slices and maps — and the practical serialization tools you will use in nearly every service. Own your backing arrays and type your JSON.
+
+## Workshop: separate transport shape from domain state
+
+A fixed array length is part of an array type, and arrays are values. Slices provide views over backing arrays. To keep a small result after releasing a large input, copy the needed elements. A slice of pointers may also keep referred objects alive even after elements are logically removed. Release obsolete references deliberately when retaining reusable storage over multiple batches.
+
+Map keys must be comparable. Use a struct key to group a tenant and day when each field is comparable. The two-result map lookup distinguishes a stored zero value from an absent value. Map iteration order is unspecified, so sort keys before rendering stable output.
+
+Decode into a transport struct whose exported fields and tags reflect the wire format. Validate it before mapping to domain state. If explicit zero and omission have different meaning, use a pointer or another type that records presence, and test how null behaves. Templates for HTML should use html/template with contextual escaping. Keep text/template for plain text where there is no HTML embedding or external interpretation.
+
+**Exercise and answer:** Choose data types for a fixed first-seen timestamp, a variable list of events, and a map of owner/day counts. Use a timestamp field in the event struct, a copied slice when retained across reads, and a comparable struct key. Write output using a sorted key list and confirm that inserting values in different orders does not change the report layout.
+
+[Go composite type specification](https://go.dev/ref/spec) and [html/template](https://pkg.go.dev/html/template).

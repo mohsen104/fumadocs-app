@@ -1,20 +1,101 @@
 ---
-title: "Process lifecycle and signals"
-description: "Read about process creation, termination, waiting, and signals."
+title: "Signals, timers, and the process lifecycle"
+description: "Use safe notification, explicit child ownership, and durable timeout decisions."
 ---
 
-## Reading focus
+Use safe notification, explicit child ownership, and durable timeout decisions.
 
-Read about process creation, termination, waiting, and signals. Use the [book details](/docs/linux-programming-interface) to locate the source.
+## Core concepts
 
-## Worked scenario
+### Signal disposition and masks
 
-A supervisor launches a child to transform files. Parent and child code diverge after a successful fork. The parent records exit status with waitpid. In a long-running process, avoid complex work in a signal handler and move shutdown handling to normal control flow.
+Each signal has a disposition such as default, ignore, or handler where permitted. A thread mask blocks selected signals, allowing a signal to remain pending until delivery is allowed. Ordinary signals can coalesce, so a handler invocation count cannot be used as an event count. Design the application around an explicit pending flag or queued work.
 
-## Exercise
+### Async signal safety
 
-Create a supervised test process that returns one known status on success and a different status for invalid input. Check that the parent reaps each child and records the actual outcome.
+A handler can interrupt execution while library code holds locks or updates internal state. Restrict handler work to safe operations, such as writing a byte to an appropriately configured pipe or setting a volatile sig_atomic_t flag. Handle shutdown and logging in ordinary control flow. A full notification pipe needs a deliberate coalescing strategy so a handler does not block.
+
+### Queued and synchronous signal handling
+
+Real-time signals have defined queuing and ordering behavior subject to limits. A multithreaded process can block selected signals across its threads and consume them synchronously in a designated handler thread with sigwait. Signal masks need to be set early so threads inherit the intended configuration. Use an ordinary queue if events require application-level acknowledgments or durable delivery.
+
+An application that integrates shutdown with its main event loop may use signalfd on Linux. Signals selected for the descriptor should be blocked in relevant threads so normal delivery does not race with reads. Keep durable work in an explicit application queue and use the signal only to request a change in operating state.
+
+### Sleeping, clocks, and timer events
+
+An interrupted sleep can return before the requested time. Retrying against the same absolute monotonic deadline prevents accumulated drift in periodic work. Linux timerfd can expose expiration events as descriptor readiness and report occurrences since the last read. Account for missed ticks explicitly, especially when doing every missed operation would overload the process.
+
+### Creating children
+
+fork returns in both parent and child with different values. On Linux, copy-on-write ordinarily lets both reference the same memory pages until they diverge. The child inherits descriptors that may share an open file description with the parent. Close unused pipe ends early and prefer posix_spawn or immediate exec in a multithreaded launcher.
+
+### Termination paths
+
+A clean exit can run registered handlers and flush stdio, while _exit terminates without running those userspace cleanup functions. A forked child that fails exec should use its intended failure reporting path and _exit to avoid flushing copied parent buffers. Document exit status meanings and confirm cleanup happened when a termination path is externally forced.
+
+### Reaping children and decoding status
+
+waitpid observes a selected child and allows the kernel to discard retained exit information. Use WIFEXITED and WEXITSTATUS for normal exits, and a separate branch for signal termination. A SIGCHLD notification may represent several children, so an event-driven supervisor drains currently waitable children rather than assuming one notification per child.
+
+### Replacing a process image
+
+A successful exec replaces the current program and does not return. The PID remains associated with the new program, and descriptors survive unless marked close-on-exec. Arguments and environment remain separate vectors. Use an explicit absolute program path and a reviewed environment when launching a known helper whose behavior should be deterministic.
+
+### Lifecycle races and supervision contracts
+
+One child can exit before a parent registers its identity in an event loop. Design the supervisor so child bookkeeping and status collection have a defined ordering and periodically check all exited children. Linux pidfds are a supplementary way to hold a stable reference and observe exit, subject to kernel support. Use separate buffers and descriptor ownership for each child if outputs drive responses.
+
+When a launcher forks and then executes another program, distinguish failure to create the process, failure to exec, and a successfully launched program that exits unsuccessfully. An explicit launch-status pipe with the intended descriptor lifetime can communicate launch failure before handing results to the normal child-wait logic.
+
+## Reap one child
+
+```c
+#define _POSIX_C_SOURCE 200809L
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+int main(void) {
+    pid_t child = fork();
+    if (child == -1) {
+        perror("fork");
+        return EXIT_FAILURE;
+    }
+    if (child == 0)
+        _exit(7);
+
+    int status;
+    pid_t result;
+    do {
+        result = waitpid(child, &status, 0);
+    } while (result == -1 && errno == EINTR);
+    if (result == -1) {
+        perror("waitpid");
+        return EXIT_FAILURE;
+    }
+
+    if (WIFEXITED(status))
+        printf("exit=%d\n", WEXITSTATUS(status));
+    else if (WIFSIGNALED(status))
+        printf("signal=%d\n", WTERMSIG(status));
+    return EXIT_SUCCESS;
+}
+```
+
+Save as wait-child.c and compile with cc -std=c11 -Wall -Wextra -Werror wait-child.c -o wait-child. Running it prints exit=7. Change the child to use a different documented exit code and check that the printed status changes.
+
+## Practice
+
+A supervisor launches three short tasks and receives only one SIGCHLD notification. Explain how it should collect results and what happens if a child's launch fails.
 
 ## Check your work
 
-Demonstrate the two statuses and describe what happens if the parent exits first. Identify who closes inherited descriptors.
+Drain available statuses with waitpid and WNOHANG until no more waitable children remain, retrying only appropriate interruptions. Report both normal exit and signal termination. Have a child that cannot exec report the launch failure and leave via _exit so it cannot duplicate the parent's buffered output.
+
+## References
+
+- [signal(7)](https://man7.org/linux/man-pages/man7/signal.7.html)
+- [waitpid(2)](https://man7.org/linux/man-pages/man2/waitpid.2.html)
+- [execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html)

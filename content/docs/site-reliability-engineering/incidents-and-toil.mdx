@@ -1,20 +1,48 @@
 ---
-title: "Incident response and toil"
-description: "Read about incident handling, postmortems, and eliminating toil."
+title: "On-call practice, incidents, and toil"
+description: "Operate a response process that captures evidence during mitigation and changes engineering priorities afterward."
 ---
 
-## Reading focus
+Operate a response process that captures evidence during mitigation and changes engineering priorities afterward.
 
-Read about incident handling, postmortems, and eliminating toil. Use the [book details](/docs/site-reliability-engineering) to locate the source.
+## Core concepts
 
-## Worked scenario
+### Finding and reducing toil
 
-A release increases export failures. Assign an incident lead, capture a timeline, and keep mitigation visible. After recovery, record why detection and rollback took time and automate recurring manual tasks that are bounded and reliable.
+Measure the repeated manual activity, how much cognitive judgment it requires, and whether effort grows with service size. A weekly, repetitive queue replay is toil when a documented condition and bounded action could automate it. Track minutes and frequency before designing a tool. Safety checks, dry runs, and audit logs can make automation less costly to trust during a response.
 
-## Exercise
+### On-call workload
 
-Write a postmortem for a synthetic outage. Add two actions with an owner, due date, and expected observable result. Identify one toil item and estimate how often it occurs.
+Define primary and backup responders, handoff schedules, and escalation ownership. Rehearse common faults and let responders decline a handoff when unresolved incidents are poorly documented. Review page count and interrupted time by rotation. Excess paging creates a reliability problem even when every individual alert is valid.
+
+### Evidence-driven troubleshooting
+
+Start with scope, onset, and blast radius, then compare hypotheses against traces and healthy controls. A cohort-based error spike after a change supports a narrower experiment than rebooting arbitrary workers. Preserve timelines and evidence before altering a system if feasible. Prefer reversible interventions and give each test a prediction that could prove the hypothesis wrong.
+
+### Emergency preparation
+
+Prepare response actions before the emergency. A product can have a region isolation plan, known-good rollback artifacts, and a way to reach humans outside the affected production stack. Rehearse loss of the normal tooling and verify participants have the necessary authorization. Treat the exercise as an operational test with an explicit stop condition and recovery check.
+
+### Incident coordination
+
+Separate commanding the response, applying operational moves, and communicating status. Keep one shared timeline and designate someone to make scope-changing decisions. A mitigation that restores service can precede root-cause investigation. Verify restoration from the user's point of view rather than using the last successful action as proof.
+
+### Learning after an incident
+
+Keep the postmortem blameless and evidence-driven. Document impact, contributing conditions, mitigation, and what amplified or limited the failure. Replace a vague action such as improving monitoring with a testable change to a specified signal. Assign an owner, a due date, and evidence that the action works.
+
+### Outage data
+
+Record start, detection and recovery times with their definitions. Store product scope, affected requests, root contributors, and known uncertainty as fields. Compare outages using the same event definitions. Repeated small failures can be more important than one severe outage when both harm the same users or repeatedly interrupt the team.
+
+## Practice
+
+An export rollout causes checksum errors after 10:10. A metric detects the issue at 10:18, rollback finishes at 10:24, and exports recover at 10:30. Draft a one-line update and two preventive actions.
 
 ## Check your work
 
-Actions address causes in the timeline and describe a verification rehearsal or metric change. The document treats incident response as shared learning.
+A usable update states affected export users, the action currently underway, and the next update time. Time to detection is eight minutes from the observed start. A viable action alerts on canary checksum divergence, and another verifies integration between old and new writers on a mixed-version dataset. Either action requires an explicit observed success condition.
+
+## References
+
+- [Incident management guide](https://sre.google/resources/practices-and-processes/incident-management-guide/)

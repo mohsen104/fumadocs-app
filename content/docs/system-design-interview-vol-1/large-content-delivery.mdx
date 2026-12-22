@@ -1,0 +1,34 @@
+---
+title: "Video delivery and file synchronization"
+description: "Store large bytes separately from metadata and make completion recoverable."
+---
+
+## Learning objective
+
+Store large bytes separately from metadata and make completion recoverable.
+
+<Mermaid label="Transcode and publish" chart={`flowchart TD
+  A[Upload] --> B[Immutable object]
+  B --> C[Transcode worker]
+  C --> D[Verified segments]
+  D --> E[Versioned manifest]`} />
+
+## Upload, transcoding, renditions and streaming
+
+Store accepted uploads as immutable versions and use jobs to generate compatible codecs and several bitrate renditions. A manifest advertises available segments, and an adaptive client uses throughput and buffer estimates to choose a rendition. Keep processing status separate from playback metadata so a partially encoded video never masquerades as fully available. A CDN can serve immutable segments efficiently, while privacy and expiry constraints belong on manifest and segment access. Configure retries and publish checks before announcing success.
+
+**Practice.** A video completed in 360p but higher renditions are queued. Decide what to present and verify recovery when a transcoder restarts.
+
+**Worked answer.** Publish a playable manifest for verified renditions with honest status, or hold publishing if policy requires all profiles. Make each rendition job keyed by source revision and profile. Retry without duplicating manifest entries and measure time to first playback.
+
+## Chunked files, versioning and synchronization conflicts
+
+Cloud file sync uses a metadata revision plus chunks keyed for retrieval and integrity checking. Upload chunks in parallel within a limit, then finalize a revision that names verified chunks. A change journal lets clients resume after interruptions. Offline edits create competing revisions, so use a compare-and-swap against the parent version or an explicit merge policy. Keep orphan chunks eligible for garbage collection only after an appropriate grace period. Disk quota and deletion propagation must include versions and pending uploads.
+
+**Practice.** Two offline devices edit the same earlier revision and reconnect. Choose a predictable user outcome.
+
+**Worked answer.** Allow the first valid parent comparison to advance the latest version, then preserve the second edit as a conflict branch or prompt a merge. Never discard an edit silently. Sync each client through a durable change cursor and confirm the final authoritative revision.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)

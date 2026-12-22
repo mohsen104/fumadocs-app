@@ -126,3 +126,15 @@ Honesty in types and errors is philosophy made concrete.
 ## Summary
 
 Chapter 1 defines the pragmatic stance: take responsibility, fight entropy, ship good-enough with eyes open, invest in knowledge, and communicate with intent. Everything later in the book assumes this mindset.
+
+## Workshop: choose a boundary for good-enough delivery
+
+A new internal admin screen has no pagination, audit retention is unsolved, and three users need it tomorrow. Technical quality is relative to its expected use and failure cost. For one tenant and 100 known records, delaying pagination can be a reversible choice. Leaving sensitive exports untracked is a different kind of risk. Agree on a measurable condition for adding pagination, such as latency over an agreed threshold, and name who can accept the remaining exposure.
+
+Small corrections prevent local disorder from becoming a normal way of working. Record a broken convention next to the affected work and make a small repair when it is safe. If an entire system is deprecated, record the sunset date and apply only necessary fixes. For a knowledge portfolio, choose one constraint you regularly encounter, study it enough to explain trade-offs, and test it in a small task. Make useful learning visible through an example or pair session.
+
+**Exercise:** Write a three-line release recommendation with the outcome, one postponable improvement, and the action required to avoid a permanent compromise.
+
+**Sample answer:** “Release tenant-limited browsing after access and audit checks pass. Delay cursor pagination with a measured request-volume trigger and revisit date. Assign history retention configuration to the service owner before exposing downloads.” This distinguishes an option you can revisit from a decision with lasting data consequences.
+
+[Publisher’s edition scope](https://www.pragprog.com/titles/tpp20/).

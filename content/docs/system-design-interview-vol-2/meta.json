@@ -4,7 +4,10 @@
   "pages": [
     "index",
     "location-indexes",
+    "events-metrics-and-counts",
     "reservations",
+    "mail-and-object-storage",
+    "ranking-and-ordering",
     "payment-reconciliation"
   ]
 }

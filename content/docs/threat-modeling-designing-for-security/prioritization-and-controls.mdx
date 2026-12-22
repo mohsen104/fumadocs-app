@@ -1,20 +1,42 @@
 ---
 title: "Prioritization and mitigations"
-description: "Read about classifying threats, tracking mitigations, and evaluating residual risk."
+description: "Turn observed risks into owned decisions with measurable requirements and verifiable evidence."
 ---
 
-## Reading focus
+## Learning objectives
 
-Read about classifying threats, tracking mitigations, and evaluating residual risk. Use the [book details](/docs/threat-modeling-designing-for-security) to locate the source.
+Prioritize with explicit assumptions, choose defensive controls against security properties, record accepted risk, and validate the design. This lesson develops first-edition chapters 7–10.
 
-## Worked scenario
+## Triage with evidence
 
-For a report export, accidental access across tenants and stale links have distinct consequences. Choose mitigations suited to the failure and name their owners. Compare prevention, detection, and impact reduction. Before release, check controls against the original scenario.
+Write one concern per asset and outcome. Name the locus in the model, the precondition, affected users, likelihood rationale, and possible consequence. Assess impact and exposure from available evidence. Unknown exposure deserves investigation rather than an arbitrary probability. Group repeated concerns only when their ownership, effects and controls are genuinely shared. Renumber or list references rather than losing the flow each risk came from.
 
-## Exercise
+| Risk | Decision | Owner and proof | Review trigger |
+| --- | --- | --- | --- |
+| Cross-depot report visibility | Enforce depot-grant and report-audience checks in the resource service | Report service owner, fixture tests across project and role combinations | Scope rule, support role or new export route |
+| Undelivered queued exports during demand peaks | Limit concurrent jobs per tenant and preserve capacity for interactive operations | Platform owner, timed synthetic load rehearsal with fairness measures | New workload class or changed SLO |
+| Reports persist after permitted retention | Apply verified lifecycle controls and track deletion lag across derived copies | Data owner, synthetic expiry trace through report metadata and storage | New replica, cache, recovery procedure, or vendor |
 
-Build a risk register for three concrete report issues. Record one policy invariant and a synthetic acceptance test per issue, plus a review date.
+Choose among reducing, avoiding, transferring and accepting risk in the context of the chosen outcome. Transferring work to a supplier can shift control responsibility, while the product still needs defined assurance and response ownership. Acceptance needs scope, named authority, a rationale, and a review date. Closure of a ticket is distinct from satisfied security evidence.
 
-## Check your work
+## Choose controls by property
 
-Each entry connects asset, scenario, control, owner, and evidence. Reviewer signoff states what residual risk remains.
+Preventive controls constrain behavior before it causes harm. Detective controls create actionable evidence. Recovery controls bound the time and impact of damage. Use layered controls when their failure modes differ. A resource-side grant check can work even if a gateway routing configuration drifts. A separate reconciliation scan can flag over-retention even if an application lifecycle job is delayed. Keep logging narrow, use an accountable responder and specify when an alert is useful.
+
+Evaluate the operational cost of a control, the fallback if it is unavailable, and the new data it collects. Short-lived access can reduce exposure and add workflow friction. Measure practical need and choose an explanation and recovery plan. Availability conflicts with strict denial in some life-impacting services. Document the particular operation, who approves exceptional access, expiry, evidence and revalidation.
+
+## Verify at multiple layers
+
+Start from a security property expressed as an expected behavior. Use unit checks for policy rules, integration fixtures for data scope and delegation, configuration checks for lifecycle rules, and staged operational rehearsals for system behavior under failure. Tie the test to the mitigation, tested build, and affected model edge. Include ordinary successes and expected denials. Update the model when evidence reveals a dependency or constraint that was omitted.
+
+## Exercise and solution
+
+The team wants a 24-hour export lifetime. Define a verification plan, then explain what risk remains if metadata access ends on time but storage deletion arrives later.
+
+Use a known creation timestamp and controlled test clock. Confirm access denial after expiry under multiple authorized identities, verify object deletion and a second test for backup lifecycle, and record alerts when storage deletion exceeds the design limit. Write down the allowed recovery window, storage scopes and owners separately. If a retained backup still holds encrypted data during the recovery period, document its protection and expiry, and enforce the original deletion policy upon restore. The release cannot claim instantaneous erasure from all systems based solely on an API denial.
+
+## Sources
+
+- [Author’s first-edition contents and resources](https://adam.shostack.org/books/threat-modeling-book/supplemental)
+- [OWASP Threat Modeling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)
+- [OWASP Application Security Verification Standard](https://asvs.owasp.org/)

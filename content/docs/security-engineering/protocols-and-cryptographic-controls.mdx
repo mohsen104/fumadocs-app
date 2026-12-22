@@ -1,0 +1,52 @@
+---
+title: "Protocols and cryptographic controls"
+description: "Review established cryptographic integrations, secret lifecycles, and assurance boundaries."
+---
+
+## Learning objectives
+
+Identify the protection a protocol provides, distinguish cryptographic services, and review keys and operational boundaries. This lesson develops engineering concepts from third-edition chapters 4–5 and 19–20.
+
+## Peer identity, endpoint, and state
+
+An authenticated channel requires a verifiable peer name and current trust information. Decide which endpoint terminates the channel, which identity is verified, who manages certificates, and which business decisions still require authorization. Transport confidentiality applies across the named connection. After a proxy terminates a session, document how downstream services establish identity and confidentiality. Protect the data before and after transmission under separate controls.
+
+Understand freshness and message context as protocol requirements. A transaction may need a service-defined operation ID or documented expiry to establish that a request is expected for that context. Where repetition can change state, use an idempotency contract at the application. Keep the accepted protocol version and configured trust policy reviewable. Review ordinary interoperability, expected rejection using synthetic trust fixtures, and supported migration behavior. Favor maintained protocol implementations and supported library defaults. Capture what certificate renewal and expiry look like in observed application behavior.
+
+## Match established services to the requirement
+
+| Primitive or service | Use | Engineering responsibility |
+| --- | --- | --- |
+| Authenticated symmetric encryption | Keep content private and detect alteration when parties share a key | Use the approved high-level API, document key purpose and lifecycle, follow the library's randomness and nonce contract |
+| Message authentication | Detect alteration and authenticate data within the trust boundary of a shared key | Define context and key scope, use the library's verification routine |
+| Digital signature | Verify an artifact against a verification key that can be distributed separately | Protect the signing key and validate key trust, intended purpose and artifact identity |
+| Cryptographic hash | Record a content fingerprint under an appropriate integrity design | Protect the source of the expected fingerprint and use appropriate established libraries |
+| Key management service | Centralize key authorization, audit, lifecycle and operational access | Define separate signing, encryption, administration and recovery permissions |
+
+A protocol combines services with roles, state and trust rules. A design review confirms that implementation, configuration, and ownership satisfy the whole trust contract. Keep an inventory of active keys and certificate identifiers, owners, dependencies and expiry. Verify that supported rotation maintains business continuity and that deactivation leaves the expected verification or recovery capability under policy. Use a dedicated cryptographic library or service and document its support assumptions.
+
+## Reason about protection boundaries
+
+Storage encryption can reduce exposure of detached media and backup copies. Once applications have access to decrypted records, enforce process and resource authorization as usual. End-to-end encryption changes who controls recovery and indexing, and often leaves operational metadata subject to separate handling. Isolated key modules can restrict direct key handling while still depending on authorization of key operations, supply-chain assurance and recovery. Enclaves also introduce platform and attestation assumptions. Distributed trust models require governance for validation, configuration and policy changes. Choose these architectures by the trust assumptions that fit the product, then state what evidence people can inspect.
+
+Software or physical components can expose information through unintended channels. Use supported providers with relevant assurance, avoid unnecessarily sharing sensitive processing environments, reduce sensitive information in observability by design, and review hardware and deployment choices for the intended sensitivity. Keep design decisions and the boundaries of evidence explicit. Low-level side-channel analysis and cryptographic assessment are outside this defensive lesson.
+
+**Defensive review:** the payroll service processes employee statements alongside application diagnostics. Draw a separate owner and retention policy for each data store. Check the configured logging schema, backup plan, and support roles against approved data classes. Use synthetic statements to demonstrate that application diagnostics contain correlation identifiers and decision categories rather than statement values. For platform isolation, record the service version and the included scope of the provider’s assurance, then define which change triggers reevaluation. These checks establish relevant operational evidence without assessing the cryptographic primitive.
+
+## Exercise and solution
+
+A payroll export is encrypted at rest and sent through a managed API gateway. Name the layers that authorize data use and produce a staged certificate rotation rehearsal.
+
+**Solution:** the connection, gateway, record service, report worker, and storage-and-key service each have a distinct policy. Verify the intended gateway identity and downstream service identity. Confirm the worker's actions remain project-scoped regardless of channel success. Rotate a staged certificate, confirm availability during the supported overlap, verify replacement at every deployment, and ensure obsolete registration is retired on schedule. Record evidence and keep the expected business throttling and logging behavior independent of TLS renewal.
+
+## Trace the lifecycle of financial statement exports
+
+Suppose an application generates a signed artifact whose recipient may need to validate it after the signing key rotates. Record the relationship between issuance and verification windows. Establish an appropriate trusted verification key history, an expiry policy and an approved renewal path. The storage service should not gain permission to create artifacts merely because it distributes them.
+
+**Practice:** Prepare a test matrix with a current artifact, a legitimately issued artifact using the prior approved verification key, a document outside its supported verification period, and an artifact of unknown origin. Write expected release decisions as business requirements. Explain the evidence required to show that only documented identities may use the active signing operation. A sample plan uses the supported library for all verification, checks current and retained trusted identities according to policy, rejects unknown origin, and isolates key administration from routine publication.
+
+## Sources
+
+- [Ross Anderson’s third-edition chapter listing](https://www.cl.cam.ac.uk/archive/rja14/book.html)
+- [TLS 1.3 specification](https://www.rfc-editor.org/rfc/rfc8446)
+- [NIST key management recommendations](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)

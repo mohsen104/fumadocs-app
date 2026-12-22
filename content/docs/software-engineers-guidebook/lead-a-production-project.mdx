@@ -1,0 +1,35 @@
+---
+title: "Lead a project through production"
+description: "Surface dependencies, negotiate stakeholder decisions, and turn operational readiness into visible exit criteria."
+---
+
+Use this original practice module with [Ownership and delivery](/docs/software-engineers-guidebook/ownership-and-delivery), [Collaboration and influence](/docs/software-engineers-guidebook/collaboration-and-influence), and [Leading and growing others](/docs/software-engineers-guidebook/leading-and-growing-others).
+
+## Build a delivery plan that exposes risk
+
+Start with a one-page agreement that records the outcome, deadline and why it matters, explicit exclusions, who can trade scope for time, and what evidence makes the project ready to ship. Sketch dependencies as handoffs with owners and dates. A common path dependency for an authentication rollout is agreeing on an identity contract before multiple clients code against it. Prioritize resolving the uncertain handoff over polishing tasks whose scope is already understood.
+
+Report decisions and blockers while stakeholders can still act. A useful update says “the legacy client cannot send the new claim until June 14; choose whether to retain the old behavior for this client or move the cutoff.” Attach evidence, name a decision owner, and state when the default becomes expensive to reverse. Resolve disagreements about goals with the responsible product owner rather than treating them as estimates.
+
+## Define operational readiness
+
+A staged release needs an entry condition, expected measures, warning thresholds, and an explicit stop rule. Observe a cohort large enough to reveal a relevant change and small enough to limit recovery cost. Define who watches rollout signals, who can reverse the change, and how state is recovered if a schema or data migration has already taken effect. A feature flag is sufficient only when disabling it also bounds the downstream effects.
+
+Write a short runbook that starts at a real alarm and ends at an action another person can execute. Include where to observe impact, how to distinguish the primary failure modes, what to tell support, and how to validate recovery. If users cannot succeed without a manual fix, schedule an appropriate fallback for the release window.
+
+## Shape the team's work
+
+Team structure influences feedback speed. A joint project squad can shorten coordination while making ownership ambiguous once the project is over. A stable owning team has clearer operations responsibility but may need named partner contacts and agreed response times. Record decision and ownership boundaries in the project plan and test them during an incident drill.
+
+For team dynamics, notice recurring work patterns such as every disagreement moving to private messages or one specialist reviewing every change. Ask affected people what they need to take more responsibility. Introduce a rotating lead or paired review with a specific handoff criterion, and collect feedback without attributing motives.
+
+## Exercise and sample answer
+
+Two services must switch to a new export contract and one legacy client needs an extra week. Write the rollout decision and specify what happens if the first cohort fails.
+
+**Sample answer:** Keep the old contract behind a clearly bounded compatibility route for one client. Publish deprecation and cleanup dates, compatible schema constraints, and an on-call owner. Test that retries do not create duplicate export records. Pause the rollout if new export failures move materially above the baseline or storage backlog threatens delivery. Disable the new client path and verify both recovery and the state of jobs already queued.
+
+## Sources
+
+- [Author’s project and tech-lead scope](https://www.engguidebook.com/).
+- [Google SRE book contents for release engineering and incident practice](https://sre.google/sre-book/table-of-contents/).

@@ -1,0 +1,64 @@
+---
+title: "Trace iteration, ownership, and cleanup"
+description: "Compare callable forms, generator cleanup, reference sharing, and module-owned resources in ordinary JavaScript."
+---
+
+## Separate the container from one traversal
+
+An iterable answers a request for an iterator. An iterator keeps one traversal's state and returns the next result on demand. A generator object implements both interfaces but delegates repeated `next()` calls to one execution. A new generator call is needed if the caller wants a second cursor. A collection's iterator factory can create independent cursors without exposing where items are stored.
+
+A generator can pair acquisition and cleanup with `try/finally`. A `for...of` loop that exits early calls the iterator's `return()` method when one exists, which gives the generator a chance to release its resource. Calling `next()` manually then leaving an iterator suspended does not perform that protocol on your behalf. Establish the ownership boundary in your API rather than assuming the garbage collector closes the resource promptly.
+
+```js
+import assert from "node:assert/strict";
+
+const lifecycle = [];
+const inventory = {
+  records: [{ part: "A" }, { part: "B" }],
+  *[Symbol.iterator]() {
+    lifecycle.push("open");
+    try {
+      yield* this.records;
+    } finally {
+      lifecycle.push("closed");
+    }
+  }
+};
+const first = inventory[Symbol.iterator]();
+const second = inventory[Symbol.iterator]();
+assert.equal(first.next().value.part, "A");
+assert.equal(second.next().value.part, "A");
+first.return();
+second.return();
+assert.deepEqual(lifecycle, ["open", "open", "closed", "closed"]);
+
+lifecycle.length = 0;
+for (const record of inventory) {
+  assert.equal(record.part, "A");
+  break;
+}
+assert.deepEqual(lifecycle, ["open", "closed"]);
+```
+
+The method shorthand above has a receiver determined by the call. Replacing it with a helper generator is possible if you pass the data explicitly. An arrow function closes over its receiver rather than receiving the caller's receiver. Those callable choices affect how functions behave after passing them into other modules or detaching them from an object.
+
+## Inspect which objects are shared
+
+JavaScript passes argument values. When the value gives access to a mutable object, the parameter and original binding can refer to the same object. Changing a property is visible through both references. Rebinding the parameter does not rebind the caller's variable. In the iterator above each iterator is independent but both iterate over the same collection; if callers can mutate returned records, a subsequent traversal can observe those changes. Choose and test whether returning a record promises a snapshot, a shared object, or a read-only view.
+
+A module can keep an iterator factory private and export a method that hands an independent iterator to each caller. If a utility registers a callback at module initialization, know who must unregister it and when. Independent factories plus explicit disposal are useful when multiple application instances share one module in a single runtime.
+
+## Practice and solutions
+
+1. **Observe shared references.** Replace the assertion on the first iterator’s first item with `first.next().value.part = "changed"`, before starting the second iterator. Predict what it yields if the yielded record is used directly. Then change the generator to yield copies.
+   - Through shared references the first object has changed, so the second traversal observes `"changed"`. A shallow copy prevents writing its top-level part from affecting the original. A nested mutable property would still need its own ownership decision.
+2. **Observe suspended cleanup.** Take one item with a manual call and skip `return()`. Which log entries are deterministic?
+   - The generator starts and logs `"open"`; cleanup has not run. Call its `return()` in `finally`, or use structured iteration that closes it when interrupted.
+3. **Detach the factory.** Compare `const open = inventory[Symbol.iterator]; open()` with `open.call(inventory)` in a module.
+   - The former has no inventory receiver, so the generator throws on traversal when it reaches `this.records`. The latter receives the inventory explicitly. A closure over a per-instance record list is an alternative if caller-selected receivers have no purpose.
+
+## References
+
+- [Author's public edition and volume status](https://raw.githubusercontent.com/getify/You-Dont-Know-JS/2nd-ed/README.md)
+- [ECMAScript iteration statements](https://tc39.es/ecma262/#sec-iteration-statements)
+- [ECMAScript generator objects](https://tc39.es/ecma262/#sec-generator-objects)

@@ -1,20 +1,42 @@
 ---
-title: "Rate limits and caching"
-description: "Read the book\u2019s rate limiting and key allocation material."
+title: "Traffic limits and fast lookup"
+description: "Bound admission under bursts and define how cached data can be invalidated."
 ---
 
-## Reading focus
+## Learning objective
 
-Read the book’s rate limiting and key allocation material. Use the [book details](/docs/system-design-interview-vol-1) to locate the source.
+Compare admission policies and design a revocation deadline that holds across caches.
 
-## Worked scenario
+## Distributed quotas and overload protection
+
+A fixed window is compact but allows two full windows of traffic at the boundary. A sliding log approximates exact admission with event storage, which grows under load. A token bucket permits an explicit initial burst and refills over time, giving knobs for both peak and steady arrivals. Apply increments atomically against the appropriate tenant and route key. Replicated counters need a policy for replication delay or replica loss. A local limiter restores some protection during central-store failure while weakening global fairness. Expose rejections with a retry hint that aligns with policy.
+
+**Practice.** A bucket starts with 30 tokens and refills 10 each second. At time zero an actor sends 40 calls, then sends 15 at one second. Find accepted numbers and record a fairness limitation.
+
+**Worked answer.** Accept 30, then 10, assuming no other traffic and no refill until one full second elapsed. Multiple independently configured gateways can multiply the global allowance. Test contention and define behavior when quota state cannot be loaded.
+
+## Short-link ID generation, redirect reads, and expiry
+
+A short link stores a key-to-target mapping with lifetime and owner. Low-latency reads can use CDN and cache layers, but permanent client caches may outlive a later revoke, so redirect status and cache controls are product decisions. An atomic insert protects the mapping when IDs are drawn from a bounded key space. Preserve request keys for safe retries, record the minting timestamp and partition by prefix or hash according to traffic. A delete must prevent stale cache fallback from reviving a mapping after the policy permits no redirect.
+
+**Practice.** Design a reversible link product where owners expect revocation to take effect within two seconds. Choose cache handling during a temporary datastore outage.
+
+**Worked answer.** Use a response cache lifetime and invalidation path that fit the stated maximum. Require a state check or fail closed for revoked/security-sensitive links when cache freshness cannot be proven. Measure drift with real client, CDN and edge cache behavior.
+
+## Additional practice
 
 A shared quota limits total work, while a per-tenant quota allocates capacity fairly. Token buckets allow controlled bursts. Put frequently read link mappings in cache with an expiry, but treat invalidation after removal as a product requirement and test it separately from load.
 
-## Exercise
+### Exercise
 
 Design limits for standard and premium tenants. Then describe behavior if the limiter loses its backing store or if a frequently requested link expires while many clients refresh it.
 
-## Check your work
+### Check your work
 
 The policy specifies burst size, refill rate, failure behavior, and whether support staff can explain a rejection. The cache design records the longest allowed stale response.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)
+- [Redis throughput and rate limits](https://redis.io/learn/howtos/ratelimiting/)
+- [HTTP semantics](https://www.ietf.org/rfc/rfc9110.html)

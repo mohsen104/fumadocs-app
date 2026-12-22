@@ -1,0 +1,30 @@
+---
+title: "Source-controlled workloads and multiple clusters"
+description: "Organize the same workload across environments and route across clusters with explicit data ownership."
+---
+
+Organize the same workload across environments and route across clusters with explicit data ownership.
+
+## Core concepts
+
+### Multicluster deployment models
+
+Start with the failure objective. Independent regional replicas can serve requests even when a region loses ingress, but data in each region may differ. Regional sharding keeps a tenant's writes with its owner, and cross-region calls need deadlines and availability plans. Before enabling automatic redirection, check available capacity and whether the destination can satisfy the source region's consistency, residency, and recovery contract.
+
+For replicated regional silos, test the ingress switch independently of a full data failover. For geographic sharding, retain the tenant-to-region mapping during redirects and plan for a stale or unreachable directory. A service-level routing layer adds flexibility but can also create cross-region dependencies. Measure latency, regional user impact, and the state visible immediately after redirection.
+
+### One release definition across environments
+
+Keep reviewed base manifests, environment overlays, and release parameters in source control. Use templates or Helm when the variation is reusable and observable in rendered output. For local development use the smallest equivalent environment, then promote a fixed image digest to progressively broader stages. Record revision, region, and release health so operators can identify skew and control rollout without relying on one globally mutable template.
+
+## Practice
+
+A team deploys a regional report service into two clusters with different storage classes. Choose a repository pattern, state partition, and failover gate.
+
+## Check your work
+
+Share the workload base, express storage and frontend differences through reviewed environment overrides, and verify generated manifests at review time. Move traffic only after checking the target has capacity, appropriate credentials, and a valid data copy with an understood freshness threshold. Monitor the two regions separately before aggregating global success.
+
+## References
+
+- [O'Reilly third-edition scope and contents](https://www.oreilly.com/library/view/kubernetes-up-and/9781098110192/)

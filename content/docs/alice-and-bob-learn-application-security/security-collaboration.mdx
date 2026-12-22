@@ -1,20 +1,41 @@
 ---
 title: "Security review and collaboration"
-description: "Read about working with developers and creating a security practice."
+description: "Build an application security program that helps teams deliver and measure effective controls."
 ---
 
-## Reading focus
+## Learning objectives
 
-Read about working with developers and creating a security practice. Use the [book details](/docs/alice-and-bob-learn-application-security) to locate the source.
+Create an application security charter, define early review triggers, and prove that a policy drives delivery outcomes. This lesson develops first-edition chapters 7 and 11.
 
-## Worked scenario
+## Inventory before automating
 
-A team ships several small releases per week. Give it review triggers for permission changes, new data classes, and new integrations. Security champions can catch routine gaps early. Escalate design questions with a small model of the data and trust boundaries.
+Track the application, owner, repository, deployment locations, important data, user populations, entry points, suppliers, and dates for continued support. Identify a second point of contact for a critical system and record its response path. A high-risk service with no deployment record warrants investigation before scanning coverage is summarized.
 
-## Exercise
+Define security activities that produce artifacts teams need. Examples include privacy and security requirements at design, review of identity and permissions before merging, deployment evidence before release, and response plans during operations. Give developers templates and reference implementations for recurring decisions. Assign independent escalation to changes in roles, data classes, third-party flows, or recovery methods.
 
-Create a pull-request checklist for one internal service and a short handoff for a new vendor integration. Decide who can accept a residual risk.
+| Participant | Owns | Evidence |
+| --- | --- | --- |
+| Product owner | Scope, acceptable business outcomes, and resource prioritization | Recorded acceptance and review date |
+| Engineering owner | Implementation, production ownership, and remediation | Tested controls and deployed versions |
+| Security partner | Guidance, challenge, and policy consistency | Mapped requirement and review result |
+| Response lead | Incident communication and recovery coordination | Rehearsal results and follow-up owners |
 
-## Check your work
+## Measure outcomes that can improve
 
-The checklist is small enough to use and the handoff identifies where data flows, which mitigation is required, and who verifies it.
+Measure what changes a decision. A raw count of scanner warnings can rise because inventory or detection has improved. Compare the rate of findings with measured exposure and service coverage. Record median remediation by risk cohort, time to owner assignment, and proportion of critical services with verified response paths. Investigate the oldest open findings as well as summary numbers to avoid hiding extreme delays. Use feedback from developers to remove checks that rarely produce actionable results.
+
+A team shipping several releases per week can work with a short review card. Ask whether a change alters a trust boundary or access entitlement, copies a new data class, introduces a supplier, or changes recovery. Set an owner and next action for an escalation. Give high-impact residual risks to an owner with explicit authority and an expiration date. Leadership can fund a narrow pilot with an agreed success measure. Use that evidence to decide when to widen adoption.
+
+## Exercise and solution
+
+A service is adding a vendor to deliver project notifications. Prepare a small decision packet.
+
+A strong packet states which fields are shared, why the vendor needs them, how credentials are revoked, how failed sends are queued, and whether retention and deletion are verified. The engineering owner verifies that notifications still work after test key rotation. The vendor owner records response times and data handling commitments. A release gate requires no production data in test logs and a working response contact. Management sees the cost of delaying rollout alongside the impact and evidence for any accepted residual risk.
+
+**Check your work:** the packet is short enough to use during a review and records what would cause the team to stop rollout or reconsider a prior decision.
+
+## Sources
+
+- [First-edition table of contents](https://www.wiley-vch.de/en?isbn=9781119687351&option=com_eshop&view=product)
+- [NIST Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final)
+- [NIST incident response recommendations](https://csrc.nist.gov/pubs/sp/800/61/r3/final)

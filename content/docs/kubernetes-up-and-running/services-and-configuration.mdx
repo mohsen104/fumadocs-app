@@ -1,20 +1,34 @@
 ---
-title: "Services and configuration"
-description: "Read about Services, service discovery, ConfigMaps, and Secrets."
+title: "Service discovery, HTTP routing, and configuration"
+description: "Trace network traffic from DNS through endpoints and understand configuration refresh behavior."
 ---
 
-## Reading focus
+Trace network traffic from DNS through endpoints and understand configuration refresh behavior.
 
-Read about Services, service discovery, ConfigMaps, and Secrets. Use the [book details](/docs/kubernetes-up-and-running) to locate the source.
+## Core concepts
 
-## Worked scenario
+### Service identities and data plane
 
-A worker service accepts requests from a dashboard. Label selectors connect the Service to the correct pods. Store regular settings separately from secrets and give workloads only the permissions they need. Mounted and environment-based configuration can refresh on different schedules.
+A Service offers a stable identity independent of replaceable Pods. DNS usually resolves a standard Service to its virtual IP and a headless Service can return endpoint addresses. EndpointSlices describe eligible endpoints and a Service data plane programs routing. A successful DNS lookup only proves name resolution. Inspect ports, readiness, endpoints, and network policy separately when troubleshooting.
 
-## Exercise
+### Ingress and controllers
 
-Draw the traffic path from a client to the selected endpoints. Change a sample nonsecret setting and observe when a new pod and an existing pod see it.
+An Ingress expresses HTTP routing by host and path and requires a compatible controller to implement it. Choose the intended IngressClass, arrange external DNS and TLS, and match the controller's supported features. Diagnose routing by establishing whether the request reached the controller, matched a host and path, and reached a ready backend. Gateway API is a modern supplementary option for designs that need attachment and delegation models beyond Ingress.
+
+### ConfigMaps and Secrets
+
+Use ConfigMaps for non-sensitive configuration and Secrets for sensitive data. Kubernetes stores Secret values as base64-encoded API data, and encryption at rest requires cluster configuration. Limit which accounts can read Secrets and avoid exposing them through logs. ConfigMap values consumed in environment variables remain fixed for the life of the container. Projected volume files can update eventually, except when mounted with subPath, and the application must still reload new values.
+
+## Practice
+
+A route returns a proxy error after applying a non-sensitive timeout change. Choose checks that distinguish a controller problem, an empty backend pool, and a stale runtime configuration.
 
 ## Check your work
 
-Verify selectors match the intended pods and state the actual configuration refresh behavior for each consumption method.
+Validate host and path against the controller, check EndpointSlice state and ready Pods, and inspect volume content versus the application’s reported effective setting. If configuration comes from an environment variable, recreate Pods under a reviewed rollout instead of waiting for the environment to change.
+
+## References
+
+- [Kubernetes Services](https://kubernetes.io/docs/concepts/services-networking/service/)
+- [Kubernetes Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/)
+- [ConfigMaps](https://kubernetes.io/docs/concepts/configuration/configmap/)

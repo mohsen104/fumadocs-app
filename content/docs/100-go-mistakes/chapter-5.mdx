@@ -114,3 +114,15 @@ func retainPrefix(huge string) string {
 ## Summary
 
 Strings in Go are UTF-8 bytes with immutable semantics. Iterate and trim with the right abstraction, build efficiently, minimize conversions, and copy substrings you keep — or Unicode and memory will tax you later.
+
+## Draw a boundary between bytes, UTF-8, and visible text
+
+A user-facing string label can have multiple Unicode code points for one visually perceived character. An editor selection may need grapheme clusters and producer-side normalization policy. Go string indexing and length are byte operations. Range decodes UTF-8 and yields byte offsets with code points. A malformed byte sequence may produce the replacement code point. Validate UTF-8 if malformed input must be rejected or kept distinct from the literal replacement character.
+
+Use exact-prefix removal for a version marker. TrimLeft treats its second argument as a set of code points and can strip multiple different characters in any leading order. If the set is the real policy, use it deliberately and test mixed order. Build dynamic strings with an explicit builder when a loop concatenates many pieces and measure allocations. Avoid avoidable conversions between strings and byte slices and benchmark before assuming the compiler will remove every copy.
+
+Substrings share their original string storage on typical implementations. Cloning a small retained string can help when a long-lived cache key would otherwise depend on a large payload. Cloning each request string adds work and allocation, so confirm whether the object actually outlives the request.
+
+**Practice and answer:** Strip one leading “v2-” from “v2-v2-report.” The result is “v2-report.” An exact-prefix operation preserves the second marker, while trimming by character set cannot enforce that boundary. Add a separate UTF-8 validity test for byte-oriented labels imported from another system.
+
+[Go strings, bytes, runes, and characters](https://go.dev/blog/strings) and [strings package](https://pkg.go.dev/strings).

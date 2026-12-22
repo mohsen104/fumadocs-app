@@ -1,20 +1,56 @@
 ---
-title: "Styles and component boundaries"
-description: "Read about modular boundaries, coupling, and architecture styles."
+title: "Components, modularity and dependency boundaries"
+description: "Choose capabilities and deployment units from evidence about change and operational dependencies."
 ---
 
-## Reading focus
+## Learning objective
 
-Read about modular boundaries, coupling, and architecture styles. Use the [book details](/docs/fundamentals-of-software-architecture) to locate the source.
+Compare deployment boundaries using evidence about coupling, network failures, and who owns the release process.
 
-## Worked scenario
+## Cohesion, static coupling and metrics
+
+A cohesive module groups collaborators that serve related business purposes. Afferent dependencies point into it and efferent dependencies point outward. A module with few outbound dependencies may be stable in the sense of change pressure, while a highly depended-on concrete structure is expensive to evolve. Abstractness, instability and shared assumptions can identify candidates for review. Use such measurements alongside code-change histories and team interviews. Reducing a dependency count makes no sense when it scatters a necessary invariant or makes usage indirect.
+
+**Practice.** An order module imports tax, warehouse and settlement internals, and three teams usually edit its core files together. Propose a measurable simplification.
+
+**Worked answer.** Introduce a small public API for a capability such as capacity reservation, then check that order code depends on that interface rather than private persistence. Compare affected files and team coordination across similar changes.
+
+## Logical component roles, slices and dependency timing
+
+Start with user stories and assign existing behavior to logical components. Draw what each component owns and what information it receives. A logical responsibility such as fare policy may span a library, table and test suite in one deployable package. Physical nodes answer deployment and failure-domain questions. Static coupling concerns build-time references, while temporal coupling concerns which runtime components must answer together. Inspect both with an import graph and actual traces. Limit the knowledge exposed across boundaries to reduce changes leaking between components.
+
+**Practice.** A register kiosk needs to quote fares when disconnected, but its logical fare component depends on a network endpoint. Separate responsibilities.
+
+**Worked answer.** Distribute an approved versioned fare policy for local quoting and give quote results an expiry. Confirm settlement later under an explicit contract, including how version conflicts are handled. Show the logical boundary and offline physical deployment.
+
+## Style foundations and distributed assumptions
+
+A style prescribes top-level structure and interactions. A pattern solves a smaller recurring problem within a style. Client-server is a common split that can appear in many systems. A unitary deployment may simplify local calls and tracing but shares a release and failure unit. Distributed components add independent operation opportunities and require compensation for latency, unreliable networks, bandwidth limits and evolving topology. Design retries, discovery and partial-failure behavior explicitly. When comparing styles, specify whether teams, databases or request paths are independently managed.
+
+**Practice.** An app is distributed into six services with one synchronous chain. Estimate the impact of adding a fixed 25 ms network delay to each of five hops.
+
+**Worked answer.** A sequential path gains 125 ms from that fixed delay alone, before queueing and retries. Parallel calls and failure containment can alter the total. Verify critical path with tracing rather than treating every network call as free.
+
+## Choosing a style with evidence
+
+Select styles by critical user action, expected change pattern, deployment constraints and team capabilities. Start with hard constraints, then compare the meaningful differences among feasible designs. Sketch consequences under a realistic surge and a managed dependency outage. A high-volume product may have a modular application for shared consistency and an independent rendering worker for elasticity. Architecture selection does not require one style throughout every slice. Write down the assumptions and schedule a test of the highest-impact unknown.
+
+**Practice.** A six-person team operates a reservation product with a single invariant and a spiky image upload workflow. Compare a modular app and six separate services.
+
+**Worked answer.** A modular core maintains capacity decisions locally. A worker can isolate thumbnail resource use without breaking reservation ownership. Reassess if teams need independently scheduled deployments or if operational measurements show broader coupled failure.
+
+## Additional practice
 
 A small team maintains billing and support workflows in one deployable application. Explicit interfaces between modules can keep release overhead small. Independent services can help when ownership and deployment requirements genuinely diverge, at the cost of contracts, telemetry, and coordination across the network.
 
-## Exercise
+### Exercise
 
 Draw both a modular application and a service-based alternative. Trace one customer update and one planned release in each. Score them against your quality scenarios.
 
-## Check your work
+### Check your work
 
 The score includes both testing and operating costs, and the proposed decision names the evidence that would justify revisiting it.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/)

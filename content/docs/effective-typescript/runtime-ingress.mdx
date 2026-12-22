@@ -1,0 +1,85 @@
+---
+title: "Validate unknown data at a typed boundary"
+description: "Build and test a decoder, fix structural typing misconceptions, and isolate unsound operations."
+---
+
+## Model what arrives and what the domain accepts
+
+A dashboard loads maintenance records from a third-party API. The provider accepts several representations for an ID. Inside the dashboard, every successfully parsed record should have one canonical representation and one explicit lifecycle state. Type annotations disappear in emitted JavaScript, so a static type alone cannot validate provider data. Convert an untyped value to `unknown`, prove the necessary properties, and return a decoded value that downstream code can consume.
+
+A type acts as a set of allowed values. A structural object type generally admits objects with additional fields if they satisfy its requirements. A fresh object literal passed directly to a typed assignment additionally receives excess property checks. That diagnostic is a usability check, not runtime sanitization. Use runtime checks where extra fields or faulty values matter, and copy only fields that belong to your contract.
+
+| Input problem | Misleading shortcut | Boundary decision |
+| --- | --- | --- |
+| Field may be missing or present as null | Assert the whole body as a domain object | Normalize allowed empty states and reject unsupported shapes |
+| API request whose JSON is dynamically shaped | Use `any` so property reads are convenient | Enter typed code through `unknown` and verify values |
+| Provider sends strings such as `"101"` | Use `Number()` to guess all formats | Specify accepted lexical formats and reject unsafe integers or unexpected coercions |
+| Extra fields from a provider | Pretend a structural interface strips them | Construct only the fields expected by your domain |
+| Collection indexed with an arbitrary key | Trust an index signature to guarantee a value | Use a possibly missing result and document the lookup fallback |
+
+## Decode and return an explicit state
+
+This TypeScript example can be type-checked with `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. The record guard checks that input is object-shaped; the decoder’s contract assumes ordinary JSON-derived values, rather than objects with accessors and custom prototypes. Run a separate test with malformed text for the JSON parsing step.
+
+```ts
+type WorkOrder =
+  | { state: "open"; id: string }
+  | { state: "closed"; id: string; closingNote: string };
+
+type Decode =
+  | { ok: true; work: WorkOrder }
+  | { ok: false; reason: "shape" | "id" | "state" | "closing-note" };
+
+function isJsonRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function decodeWork(value: unknown): Decode {
+  if (!isJsonRecord(value)) return { ok: false, reason: "shape" };
+
+  const id = typeof value.id === "number" && Number.isSafeInteger(value.id)
+    && value.id > 0 ? String(value.id) : value.id;
+  if (typeof id !== "string" || !/^[1-9][0-9]*$/.test(id)) {
+    return { ok: false, reason: "id" };
+  }
+  if (value.state === "open") return { ok: true, work: { state: "open", id } };
+  if (value.state !== "closed") return { ok: false, reason: "state" };
+  if (typeof value.closingNote !== "string" || value.closingNote.trim() === "") {
+    return { ok: false, reason: "closing-note" };
+  }
+  return { ok: true, work: { state: "closed", id, closingNote: value.closingNote } };
+}
+
+const result = decodeWork({ id: 101, state: "open", unexpected: true });
+if (!result.ok || result.work.id !== "101" || "unexpected" in result.work) {
+  throw new Error("Unexpected decoding result");
+}
+if (decodeWork({ id: 101, state: "closed" }).ok) {
+  throw new Error("A closed work order requires a note");
+}
+```
+
+Model the result as a union of complete cases so narrowing resolves the right fields. An interface with a state union and optional closing note makes both invalid states easy to create. Reserve an optional field for genuine field absence. If an update has three meanings such as leave unchanged, clear, or set a value, encode each explicitly or use missing, null, and actual values with a documented contract. `exactOptionalPropertyTypes` differentiates writing explicit `undefined` from omitting a property, while reading an optional property still admits `undefined`.
+
+Prefer primitive annotations such as `string` for text rather than wrapper object types. A signature `const canClose: (order: WorkOrder) => boolean = ...` checks the callable contract in one place. Use the editor to inspect narrowed types at the point of use before replacing the constraint with an assertion.
+
+## Avoid stale proofs
+
+Mutability and external calls can invalidate an assumption even when some TypeScript narrowings survive them. If a callback mutates a field assumed to be present, read and validate a snapshot before the call or keep that mutable object inside a component that owns changes. `readonly` restricts assignments through a view and does not freeze runtime objects or other aliases. Use explicit cloning or immutable state as appropriate for the ownership boundary.
+
+A declaration for an existing JavaScript extension can improve editor checks, but adding a declaration does not implement the extension at runtime. Prefer combining objects through supported extension points. If a library wrapper must assert a type because of an incomplete declaration, isolate the assertion beside a verified runtime check rather than exporting the escape hatch. Track `any` and newly added type suppression as separate quality signals. Type coverage can identify drift but does not measure domain correctness.
+
+## Practice and solutions
+
+1. **Protect a dynamic lookup.** Mark missing keys explicitly when choosing a template from `Record<string, string>`.
+   - Enable `noUncheckedIndexedAccess` for open indexes, or call an API that returns `string | undefined`. When allowed keys form a known finite union, declare that union and use a total `Record`. Check arbitrary user strings before using that total table.
+2. **Add a narrow defensive case.** A provider starts sending `"0"` as a missing-ID sentinel. Which layer should handle it?
+   - Recognize that exact input at ingress and return the domain’s explicit missing result. Avoid adding `"0"` and `null` to a supposedly valid ID type used by every caller.
+3. **Design a callback type.** A filter accepts decoded orders and includes boolean flags for eligibility and archival behavior.
+   - Use a named policy or options object with distinct fields if both vary. Add a table exercising each valid case and assert the callback returns a boolean. Confirm the decoder and filter have independent behavior tests.
+
+## References
+
+- [Effective TypeScript second-edition contents](https://www.oreilly.com/library/view/effective-typescript/9781098155056/)
+- [TypeScript narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)
+- [TypeScript compiler configuration](https://www.typescriptlang.org/tsconfig/)

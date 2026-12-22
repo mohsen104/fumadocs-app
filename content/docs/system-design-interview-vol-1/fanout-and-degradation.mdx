@@ -1,20 +1,55 @@
 ---
-title: "Feed fan-out and graceful degradation"
-description: "Read the news feed design and compare write-time fan-out with read-time merging."
+title: "Fan-out, notifications and chat"
+description: "Separate acceptance from distribution and make stale or delayed delivery observable."
 ---
 
-## Reading focus
+## Learning objective
 
-Read the news feed design and compare write-time fan-out with read-time merging. Use the [book details](/docs/system-design-interview-vol-1) to locate the source.
+Design safe resumable delivery for notifications, feeds, and chat under backlog and reconnect.
 
-## Worked scenario
+<Mermaid label="Hybrid feed distribution" chart={`flowchart TD
+  A[Content publication] --> B{Audience size}
+  B -->|Small| C[Per-reader timelines]
+  B -->|Large| D[Shared timeline]
+  C --> E[Reader feed merge]
+  D --> E`} />
+
+## Notification routing, scheduling, and delivery state
+
+Persist notification intent with a unique request identifier, user preferences and a send-by window. A scheduler expands it into channel-specific jobs with their own retry budgets. Provider acceptance usually means the provider took responsibility, while device display and user reading are different states. Avoid duplicating messages after ambiguous responses by using provider deduplication keys where supported, limiting retries and preserving delivery evidence. Keep timezone and quiet-hours calculations tied to the intended recipient, not to the host.
+
+**Practice.** A mobile provider reports throttling while email remains healthy. Describe client-visible status and an operator signal.
+
+**Worked answer.** Queue deferred mobile deliveries until their expiry and show email success separately. Observe oldest queued work, throttled request volume and final failure. Never report a notification read without a supported receipt.
+
+## Feed write fan-out, merge and consistency
+
+Precompute per-user feed entries for small audiences and make the data owner clear for content and visibility. For a high-fan-out author, retain a shared stream and merge at read time. Give ordering a stable tuple, such as publication time and identifier, and store last-seen cursor values with that ordering. Updates after publication can create duplicates or missing items if pagination assumes a frozen timeline. Show freshness bounds for materialized feeds and recheck authorization on read when stale entries might expose removed content.
+
+**Practice.** Two announcements share the same timestamp and one is inserted between page reads. Define the cursor and decide whether new items appear mid-session.
+
+**Worked answer.** Use a cursor on timestamp and ID and optionally a consistent upper boundary for the browsing session. A newly inserted item before that boundary may still alter pagination absent a snapshot. Explain which behavior the product permits and how a refresh catches up.
+
+## Chat sequence, offline synchronization, and presence
+
+A durable conversation log can assign increasing sequence numbers per conversation. Real-time transport delivers updates to online devices, while offline clients resume from their last durable sequence. A messaging gateway’s connection ID is temporary and cannot be the owner of message state. Use an idempotency key for resends, represent sent, delivered and read separately, and let typing and presence expire as soft state. Partitions across conversations scale well but a large shared conversation can require its own workload policy.
+
+**Practice.** A device reconnects at sequence 45, receives 47 from a live session and requests history. How should it process 46 and 47?
+
+**Worked answer.** Record the durable cursor at 45 until the known gap is filled. Fetch history from 46 and deduplicate 47 by conversation and server sequence. Thread ordering should not depend on the individual device clock.
+
+## Additional practice
 
 A team activity feed can push updates into per-user timelines for small groups. A company-wide release announcement would make the same approach queue thousands of writes. Keep high-fan-out announcements in a shared stream and merge at read time. Give pagination a stable cursor that handles duplicate timestamps.
 
-## Exercise
+### Exercise
 
 Draw a queue for routine events and a shared stream for announcements. Simulate a delayed worker, a duplicate event, and a two-page read across a burst.
 
-## Check your work
+### Check your work
 
 Define the freshness budget, identify a deduplication key, and show that the cursor does not repeat or skip an already published event in the example.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)

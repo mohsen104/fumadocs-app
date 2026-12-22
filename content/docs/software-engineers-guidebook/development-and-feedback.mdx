@@ -1,0 +1,35 @@
+---
+title: "Reliable individual delivery"
+description: "Build a repeatable loop around clarification, coding, review, testing, and useful development tools."
+---
+
+Start with [Ownership and delivery](/docs/software-engineers-guidebook/ownership-and-delivery). This workbook applies the book’s development, tooling, and testing themes to an engineering task that crosses the UI, API, and data store.
+
+## Move from request to slice
+
+A feature request should name whose workflow changes, which result that person needs, and what will indicate that the change worked. Convert unknowns into questions with deadlines. Separate genuine sequencing dependencies from work that can happen concurrently. When the query behavior is uncertain, plan an early end-to-end slice that proves browser, authorization, API, and database integration with one known fixture.
+
+Distinguish work completion from delivery. A pull request can land while a feature flag stays disabled, and a deployed feature can remain unusable if a downstream dependency is missing. Write an agreed definition such as “support can export its own queue for one tenant, see an explicit failure, and find the resulting audit record.” Include a rollback choice and one observation after release.
+
+## Code for the next reader
+
+Choose names from the problem domain and place policy and input conversion at identifiable boundaries. Keep nested failure cases in tests before changing branching logic. Add comments to preserve reasons that are hard to infer, such as why an export cutoff uses the account time zone. When the code depends on a third-party API, record relevant behavior with a small contract test so later readers can distinguish a deliberate workaround from obsolete plumbing.
+
+A useful review describes risk and intent. Make comments explicit about whether they block delivery, ask a question, or suggest a preference. A reviewer should be able to rerun the smallest reproduction and see the change in behavior. A useful developer tool shortens that loop, for example a command that seeds one representative account and starts only the relevant services. Automate stable repetition and document manual checks whose inputs still vary.
+
+## Choose a test by the risk it controls
+
+Keep pure policy checks fast. Exercise database transactions, date conversion, and permission wiring against real boundaries or faithful fixtures. Use a small end-to-end test for the highest-value user path. A risk like cross-account data exposure calls for an explicit denied case at the boundary and a positive case for the same role in the correct account. Track intermittent tests by failure reason before adding retries, since retries can hide race conditions and leaking test state.
+
+If a team is blocked by flaky tests, collect failed-run IDs, record the weakest isolation assumptions, and make one test deterministic with a controllable clock, fixture identity, or readiness signal. Select tooling that remains comprehensible to a teammate and produces a reviewable result. Measure time to diagnose one failure before and after.
+
+## Exercise and sample answer
+
+Implement the first restricted export for a support queue. Write a three-slice plan and identify which risk each test controls.
+
+**Sample answer:** First ship a hidden export for one fixture through the real API and database. Next add permission rules, bounded pagination, and tests for owner and unrelated tenant. Last add support instructions and monitor aggregate error and completion rates. A unit test establishes row selection. A database integration test establishes isolation when a tenant ID is present in both the URL and query. An end-to-end test exercises the intended support workflow.
+
+## Sources
+
+- [Author’s book scope](https://www.engguidebook.com/).
+- [Go testing documentation for a concrete tooling example](https://pkg.go.dev/testing).

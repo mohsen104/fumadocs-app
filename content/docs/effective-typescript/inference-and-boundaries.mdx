@@ -1,0 +1,62 @@
+---
+title: "Model inference boundaries explicitly"
+description: "Compare contextual types, widened literals, complete object construction, readonly views, and async callback contracts."
+---
+
+## Trace the source of an inferred type
+
+TypeScript often infers types from the expression as written. A mutable object property initialized to a string can widen to `string`, even when the variable holding the object uses `const`. The variable cannot be rebound, while its properties can still change. When an API needs a known set of states, give the object a contextual type, or use `satisfies` to validate the shape and inspect what TypeScript infers at that point. A liberal assertion can hide an invalid shape and give the caller a misleading contract.
+
+Use contextual typing on an entire function expression when parameter and return types form one contract. Prefer a fresh local name for a value with a different role over reusing a binding with an evolving type throughout a long function. Initialize required properties in one expression where possible. A partially assembled object invites assertions and makes it hard to see when the value satisfies the public type.
+
+```ts
+type TicketState = "open" | "closed";
+type Ticket = { id: string; state: TicketState; retries: number };
+type TicketListener = (ticket: Readonly<Ticket>) => Promise<void>;
+
+const ticket = {
+  id: "T-41",
+  state: "open",
+  retries: 0,
+} satisfies Ticket;
+
+const logState: TicketListener = async (current) => {
+  const status: TicketState = current.state;
+  if (status === "open") console.log(current.id);
+};
+
+async function update(
+  current: Ticket,
+  state: TicketState,
+  notify: TicketListener,
+): Promise<Ticket> {
+  const next = { ...current, state };
+  await notify(next);
+  return next;
+}
+
+void update(ticket, "closed", logState);
+```
+
+The inferred type of the original `ticket.state` is the literal `"open"`. A later caller receives a `Ticket` from `update`, which may have either valid state. `Readonly<Ticket>` prevents assignment through that view and says nothing about whether another alias can write. Shallow object spread copies top-level fields and shares nested references. An actual runtime immutability requirement needs its own ownership policy and implementation.
+
+## Select precise keys and await the right work
+
+An indexed accessor can tie the input key to the output type, whereas `Record<string, string>` pretends every string has a string value unless you explicitly model absent entries or enable an appropriate compiler option. For a closed set, derive the key union from durable domain data or use an explicit union and check that a lookup table is complete. For externally supplied keys, first establish whether the key is one of those the table owns.
+
+Capture a narrowed binding before handing work to a callback if another part of the program can mutate the original. For batches of independent promises, use `Promise.all` when the caller must wait and failures should reject the aggregate. A plain array `forEach` does not await the promises returned by its callbacks. Make a timeout or cancellation policy explicit when a callback represents more than a local notification.
+
+## Practice and solutions
+
+1. **Find the widened literal.** Remove the `satisfies Ticket` clause and inspect `ticket.state`. Explain why passing the object to `update` now fails.
+   - The property is mutable and is inferred as `string`. A general string cannot stand in for the closed `TicketState` union. Restore validation at the declaration or use an explicit `Ticket` annotation where you want the full union.
+2. **Review a callback change.** A teammate replaces an awaited notification with `listeners.forEach(async (listener) => await listener(next))`.
+   - The loop returns before the notifications settle. Return or await `Promise.all(listeners.map((listener) => listener(next)))` for concurrent work, or use an awaited `for...of` when order matters. Neither approach automatically cancels the other work if one listener fails.
+3. **Explain readonly views.** Keep a mutable reference to an object passed to a listener as readonly. Predict what the listener sees if a nested entry changes after the call.
+   - The readonly type did not clone or freeze the object. If a consistent snapshot is required, transfer ownership or snapshot the relevant data deliberately and check it with a runtime test.
+
+## References
+
+- [Effective TypeScript second-edition item index](https://github.com/danvk/effective-typescript)
+- [TypeScript inference and contextual typing](https://www.typescriptlang.org/docs/handbook/type-inference.html)
+- [TypeScript object and index signature types](https://www.typescriptlang.org/docs/handbook/2/objects.html)

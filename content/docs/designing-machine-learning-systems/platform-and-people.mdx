@@ -1,0 +1,26 @@
+---
+title: "MLOps platforms and responsible operation"
+description: "Create a small platform contract and align it with user and team needs."
+---
+
+## Build the platform around recurring failures
+
+A repeatable environment captures code dependencies, container image, inputs, resource settings, and the resulting artifact. A scheduler starts work, and an orchestrator manages dependencies, retries, backfills, and lineage. A model registry ties an artifact to metadata, quality results, and approvals. A feature store may provide shared definitions and historical or online access. Place these capabilities behind clear owners and interfaces, and start with small tools when there are few teams. A platform is valuable when repeated work and coordination costs outweigh its maintenance cost. Evaluate managed versus internal tools against control, availability, data locality, and support.
+
+Compute and storage differ between laptop experiments, high-throughput training, and online serving. Move from development to production by testing a compatible deployment artifact and input contract under real resource constraints. Preserve prior artifacts, permission boundaries, and a change record. Limit how much sensitive user data platforms copy. Apply retention, access review, and test fixtures that do not depend on private datasets.
+
+## Design the error experience
+
+A “mostly correct” system can repeatedly affect a small cohort or cause a severe error. Provide a review path when confidence or source quality is insufficient. Tell the user what happened and how to correct it, and track the burden of corrections and delays. Product, domain experts, operations, and data teams need an owner for each failure path. Responsible operation includes deciding whether a prediction should be collected, who it affects, and who can appeal or shut it off. Test common and high-severity failures separately.
+
+## Worked example and exercise
+
+Three teams each deploy their own feature transforms. One production incident arose because a category encoder changed after training. Propose the smallest platform improvement and a corresponding acceptance test.
+
+Version the transformation with the model artifact, add an automated offline/online parity test on a frozen example set, and document the owners of encoding and deployment. Capture where a shared transformation is used before adopting a feature store across all teams. Include fallback and user guidance if an unfamiliar category is handled differently from the documented contract.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/)
+- [Author companion and resources](https://github.com/chiphuyen/dmls-book)
+- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)

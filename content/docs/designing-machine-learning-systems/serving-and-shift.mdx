@@ -1,20 +1,28 @@
 ---
-title: "Serving and distribution shift"
-description: "Read about model deployment and detecting distribution shifts."
+title: "Prediction services and distribution shift"
+description: "Choose serving and compression strategies and identify common production failure modes."
 ---
 
-## Reading focus
+## Decide when predictions are created
 
-Read about model deployment and detecting distribution shifts. Use the [book details](/docs/designing-machine-learning-systems) to locate the source.
+Batch prediction suits stable, scheduled decisions and can use inexpensive compute and offline features. Online prediction suits interactions where fresh context changes an outcome. A hybrid precomputes stable features and joins recent state at query time. Record artifact versions and features used, and define fallback behavior if data is stale or absent. For a vehicle risk score, use yesterday's snapshot while a streaming aggregate catches recent system events if the product needs that freshness. When latency is critical, use timeouts and surface a clear degraded state.
 
-## Worked scenario
+Memory and latency matter when deploying at the edge. Quantization lowers precision and often model memory. Pruning removes some weights or units, while distillation trains a smaller model against a larger teacher. A smaller serialized artifact may not yield faster inference on a given runtime. Benchmark model equivalence, latency, memory, and energy on the target device and compare performance within important input ranges. On a service, plan concurrency and worker scaling around actual request patterns.
 
-A newer vehicle generation has different sensor units. Features can shift even if service latency looks healthy. Compare distributions and missingness by cohort. Monitor eventual labels and establish a fallback for unsupported cohorts. Use service and decision metrics together.
+## Tell infrastructure and modeling failures apart
 
-## Exercise
+A sensor reporting a different unit changes input values despite healthy latency. A missing producer creates schema or availability failures. A change in the proportion of vehicle models can shift inputs. The baseline incidence of failure can shift too, and concept drift occurs when relationships between inputs and outcomes change. Use cohort-level missingness and distributions, model output frequencies, service metrics, and mature label metrics. A distribution alarm is evidence for investigation. A different seasonal mix can change feature distributions even when the model still meets goals, while changed labels can reveal failures with little input change.
 
-Define a monitoring card that lists units, expected ranges, lag, and metric owner. Simulate a unit change by rescaling one input in a synthetic dataset.
+Add traces that carry schema and model versions, input feature timestamps, reason codes, and sampling decisions, with appropriate privacy controls. Document the metric owner and escalation decision. Compare training and serving transformations using test rows to distinguish a unit conversion bug from a legitimate population shift.
 
-## Check your work
+## Worked example and exercise
 
-The evaluation identifies the affected cohort and describes the control that prevents silent wrong-unit inference.
+A new vehicle model reports pressure in a different unit. Distribution alarms fire and the fraction of vehicles labeled high-risk doubles, but labels take two weeks. Define the first investigation and a temporary fallback.
+
+Check producer metadata and conversion tests, isolate the cohort, compare expected units against actual values, and route affected predictions to a safe baseline until the contract is repaired. Reevaluate the corrected input path against archived fixtures. Track delayed outcomes before concluding generalization failed. Do not retrain on incorrectly scaled data.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/)
+- [Author companion and resources](https://github.com/chiphuyen/dmls-book)
+- [Google Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml)

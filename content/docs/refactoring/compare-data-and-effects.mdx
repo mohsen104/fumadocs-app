@@ -1,0 +1,60 @@
+---
+title: "Preserve order when extracting data transformations"
+description: "Distinguish changes to shape from changes to effect ordering, and verify each refactoring with a deterministic trace."
+---
+
+## Name the observations before selecting a catalog move
+
+A billing import normalizes each record, writes its decision to a log, and queues accepted work. Pulling all validation into a preliminary phase can make the code easier to read, but can also change when effects are emitted. If the importer deliberately stops at the first invalid record, preprinting all inputs can reveal information about records that would never have been handled. Preserve which effects happen, their order, failure behavior, object ownership and public output before changing structure.
+
+A good test at this seam combines output checks with an independently recorded event trace. Give fixtures values that separate the alternatives: two distinct accepted IDs, one rejected record between them, and one adapter that throws. If only one record is used, a refactoring that changes ordering can pass accidentally. Preserve the old failure contract through the cleanup and examine a product change separately.
+
+## Split a phase while preserving the contract
+
+In the small local example, behavior is fail-fast and accepted jobs remain in issue order even when later items are rejected. The pure classifier can own the vocabulary; the method applying effects still processes each input once.
+
+```js
+import assert from "node:assert/strict";
+
+function classify(raw) {
+  const id = raw.trim();
+  return id ? { kind: "queue", id } : { kind: "reject", reason: "missing-id" };
+}
+
+function applyImport(inputs, io) {
+  for (const raw of inputs) {
+    const decision = classify(raw);
+    if (decision.kind === "reject") {
+      io.audit(decision.reason);
+      break;
+    }
+    io.audit("queue:" + decision.id);
+    io.enqueue(decision.id);
+  }
+}
+
+const seen = [];
+applyImport([" A ", " ", " B "], {
+  audit: (value) => seen.push(["audit", value]),
+  enqueue: (value) => seen.push(["queue", value]),
+});
+assert.deepEqual(seen, [
+  ["audit", "queue:A"], ["queue", "A"], ["audit", "missing-id"],
+]);
+```
+
+A location with two consumers of the same normalization policy may justify moving the classifier to a shared module. Keep strings private until the vocabulary is stable, and avoid globally sharing an import-specific representation because two variables have the same shape today. Encapsulate the result schema before altering how consumers read it. Where equivalent conditions differ only in error tags, use a named predicate only if callers agree on why the conditions are grouped. A change that replaces an ID string with a domain object also needs a serialization check at the persistence boundary.
+
+## Practice and solutions
+
+1. **Detect accidental eager mapping.** Suppose a record can throw from its normalization hook. Show how `inputs.map(classify)` could alter observables.
+   - Mapping calls the classifier on entries after the first reject before any effects occur. That may throw where the old program stopped safely. Use the element-wise loop shown or confirm the stronger pure/total assumption before moving a phase across effects.
+2. **Introduce one redundant-looking adapter.** Both old and new modules currently call the same function, but the new module will move to an object-shaped result. Explain when to make that adapter.
+   - Route calls through the local adapter while its behavior is identical, measure the public contract, then change internal shape behind the adapter. Remove the adapter once both callers share a stable contract and there are no independent releases or consumers relying on it.
+3. **Expose a behavior you would deliberately change.** An invalid record should eventually go to quarantine while the process continues.
+   - That is a policy change. Preserve fail-fast during the structural cleanup. Then add a test for accepting a later valid item, add quarantine and retry semantics, and make a separate change.
+
+## References
+
+- [Martin Fowler’s second-edition catalog](https://refactoring.com/catalog/)
+- [Refactoring second-edition publisher listing](https://www.informit.com/store/refactoring-improving-the-design-of-existing-code-9780134757599)

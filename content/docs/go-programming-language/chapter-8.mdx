@@ -35,7 +35,7 @@ Stage functions receive on an input channel and send on an output channel. This 
 
 ### Select
 
-`select` waits on multiple channel operations. A `default` case makes select non-blocking. Timeouts use `time.After` or timers carefully (avoid timer leaks in loops).
+`select` waits on multiple channel operations. A `default` case makes select non-blocking. Timeouts use timers. In legacy timer modes, allocating a timer on each loop iteration can retain timers until expiration. Use a single owned timer when an explicit lifecycle is part of the design.
 
 ### Cancellation
 
@@ -140,3 +140,24 @@ func run(ctx context.Context, jobs <-chan int, results chan<- int) {
 ## Summary
 
 Chapter 8 establishes Go’s CSP concurrency: goroutines, channels, pipelines, select, and cancellation. Concurrent programs stay maintainable when ownership and exit paths are explicit.
+
+## Workshop: design a cancellable scan pipeline
+
+A group of collection tasks can read multiple directories or fetch independent status records. Separate the task producer, bounded worker pool, and consumer. The producer closes its jobs channel. The last worker, or a coordinator that observes all workers finishing, closes results. Have workers observe cancellation at each potentially blocked operation, including actual I/O and result publication.
+
+An unbuffered send and a corresponding receive coordinate ownership immediately. A buffered channel can absorb bursts, but queue delay and memory grow with its capacity. Receiving from a closed channel yields the zero value after buffered data is drained. Check the received status when the zero value is valid business data. A nil channel neither sends nor receives and can be used to make a select case inactive.
+
+<Mermaid label="Cancellable Go worker pipeline" chart={`
+flowchart TD
+  P[Task producer] --> J[Bounded job channel]
+  J --> W[Workers]
+  W --> R[Result channel]
+  R --> C[Report consumer]
+  T[Request cancellation] --> P
+  T --> W
+  T --> C
+`} />
+
+**Exercise and answer:** A network consumer disconnects after its first response. Have cancellation flow to the producer and all workers, close results only after the workers exit, and build a test with explicit readiness channels to ensure the request cancels even during a blocked send. Keep worker count fixed and test overload behavior rather than starting an unbounded goroutine per path.
+
+[Go pipelines and cancellation](https://go.dev/blog/pipelines) and [context package](https://pkg.go.dev/context).

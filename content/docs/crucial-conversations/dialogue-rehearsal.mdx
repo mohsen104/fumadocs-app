@@ -1,0 +1,39 @@
+---
+title: "Full dialogue rehearsal for a risky release"
+description: "Practice a high-stakes disagreement from preparation through decision, escalation, and follow-through."
+---
+
+Two engineering teams disagree about an authentication release. One sees a deadline promised to a partner. The other sees a failure to renew sessions in a test cohort. Your role is to make the rollout decision explicit with the relevant people and protect their ability to work together afterward. This original exercise brings together [Safety and listening](/docs/crucial-conversations/safety-and-listening) and [Decisions and follow-through](/docs/crucial-conversations/decisions-and-follow-through).
+
+## Prepare the case
+
+Record facts, hypotheses, relevant time bounds, and decision authority separately. Facts include that four of twenty synthetic sessions failed in the staging scenario and that the partner date is Friday. The hypothesis is that refresh state is carried differently through the older client. Ask what evidence would distinguish client behavior from staging configuration, why the deadline matters, and which users would be exposed.
+
+Use a prepared opening: “On the older client, four staging sessions stopped renewing. I’m concerned those customers could be logged out during the rollout. I may be missing a configuration difference. Can we check the affected path and identify what we can still ship on Friday?” Then give the other person a chance to respond and identify any common purpose.
+
+## Handle silence, pushback, and authority
+
+If the partner owner becomes quiet after the test result is shown, invite their view without requiring an immediate response. If they hear your proposal as a demand to cancel, say your goal is preserving both the partner commitment and session continuity, and ask whether a change excluding the old client would meet that goal. If the discussion concerns a general authority gap, agree to talk about decision rights explicitly rather than treating one disputed release as the entirety of the problem.
+
+Where safety concerns or manager retaliation exist, comply with the formal escalation and reporting processes that apply to your team. Dialogue skills are suitable for a conversation in which people can meaningfully participate, and formal procedures can establish necessary safeguards or decision authority.
+
+## Select a decision method and check execution
+
+| Method | Use when | Release example |
+| --- | --- | --- |
+| Assigned owner | Time is short and authority is already clear. | The incident or release commander stops a risky rollout. |
+| Consultation | One person owns delivery and needs affected teams' information first. | Release owner consults support, clients, and the partner team before narrowing scope. |
+| Vote | Participants are legitimate decision-makers and the options fit a finite ballot. | A working group chooses between two meeting dates. |
+| Consensus | A collective commitment is necessary and time is available. | Partner teams agree to an ongoing release contract. |
+
+Write the decision, owner, deadline, expected evidence, and escalation rule. Explain the effect on people who were absent. If the test result changes after the decision, reopen the decision using the same criteria.
+
+## Exercise and worked outcome
+
+Assign roles for rollout owner, partner owner, client engineer, and observer. Decide before Friday whether to ship, delay, or narrow the rollout. The observer records one statement grounded in facts, one test of an interpretation, one correction acknowledged, and an owned next step.
+
+**Worked outcome:** Ship only the verified client cohort after confirming that the partner milestone still holds. The client engineer owns investigating the old client by noon Thursday. Rollout owner validates renewal on the agreed fixture and publishes the go/no-go signal. If renewal fails in an eligible client, halt and notify the partner owner. After release, compare observed session failures against the agreed baseline and schedule any unresolved conversation.
+
+## Source
+
+- [Official third-edition contents and learning scope](https://www.mheducation.com/highered/mhp/product/crucial-conversations-3e.html).

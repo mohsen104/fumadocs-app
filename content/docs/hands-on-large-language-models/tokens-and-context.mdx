@@ -1,20 +1,28 @@
 ---
-title: "Tokenization and context"
-description: "Read about tokens, inputs, and transformer representations."
+title: "Tokens, representations, and context"
+description: "Connect a tokenizer's output to embeddings and choose representation or generation models."
 ---
 
-## Reading focus
+## Choose a representation
 
-Read about tokens, inputs, and transformer representations. Use the [book details](/docs/hands-on-large-language-models) to locate the source.
+A bag-of-words vector counts terms and ignores order. Two tickets can share most words yet assign blame to different components. A dense embedding represents text with many real-valued coordinates learned for an objective. Semantic similarity is useful for broad paraphrases, while exact codes and rare names still benefit from lexical search. Compare both rephrasings and exact IDs when selecting a method.
 
-## Worked scenario
+Encoder-only models build representations using both left and right context and often support retrieval or classification. Decoder-only models predict the next token from preceding context and can generate text. Encoder-decoder models can encode a source input and generate a separate output, such as a translation. Some decoders can produce embedding-like outputs through custom pooling or training, but a generation objective alone does not establish retrieval quality. Use a representation model trained and evaluated for the needed granularity and domain.
 
-The same model may tokenize a short English phrase and a Persian phrase differently. Tokens are modeling units, not a measure of words or meaning. A long prompt can crowd out evidence and change what the model can use.
+## Text to vectors
 
-## Exercise
+A tokenizer maps input to an integer sequence from a defined vocabulary. Word-level units can be interpretable but handle novel forms poorly. Character and byte units cover unusual text, with a potential cost in sequence length. Subwords split uncommon words into reusable units. Vocabulary, pretokenization, casing, special tokens, and Unicode handling are tied to the model. Unit counts can differ across Persian and English when lengths and meaning appear similar. Never assume a character count gives the model's context budget.
 
-Compare token counts on equivalent messages in English and Persian using one fixed tokenizer, then add a part number and a typo. Fit a selected passage and recent context into a fixed budget.
+Each input ID selects a learned token vector. Transformer layers make token representations contextual, so "seal" in a hydraulic manual can differ from "seal" in a wildlife note. A text embedding pools or otherwise encodes a whole sequence. Pooling and normalization depend on the model contract. Standalone word embedding methods such as Word2vec learn fixed vectors from co-occurrence objectives. A contrastive objective learns whether inputs belong together and can also learn embeddings for songs or other sequences if suitable pair data and negative examples exist.
 
-## Check your work
+## Worked example and exercise
 
-Record tokenizer and version, truncation policy, and whether the key identifiers and evidence survived the budget.
+Write two equivalent one-line service messages in English and Persian, then append diagnostic code AB-42 to each. Count IDs using the same tokenizer and record the model revision. Fit the messages and a policy excerpt under a 400-token budget with 90 tokens reserved for generation.
+
+Use the real tokenizer count including delimiters and special tokens. A valid context leaves at most 310 input tokens after reserving the answer. Preserve the diagnostic code and high-priority policy passage before optional chat history. Check normalization on identifiers and never compare counts from different tokenizers as if they were interchangeable.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/hands-on-large-language/9781098150952/)
+- [Author companion and resources](https://github.com/HandsOnLLM/Hands-On-Large-Language-Models)
+- [Transformer paper](https://arxiv.org/abs/1706.03762)

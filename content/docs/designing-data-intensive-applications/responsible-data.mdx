@@ -1,0 +1,20 @@
+---
+title: "Responsible data products"
+description: "Review data decisions for consequences on access, privacy, and incentives."
+---
+
+## Learning objective
+
+Review data decisions for consequences on access, privacy, and incentives.
+
+## Bias feedback, privacy, retention, and accountability
+
+A quality metric for a dispatch model can rise while a subgroup receives fewer viable requests. Slice availability and error measures by relevant cohorts, inspect data collection gaps, and include a process for challenging decisions. Feedback loops matter because routing affects which outcomes are observed, changing the training population. Operationally, propose the least data needed per purpose, enforce retention in primary and derived stores, and log who approved access. Link issue ownership to remediation dates and reassess after changes. Privacy obligations vary by jurisdiction, so seek a qualified review for production handling.
+
+**Practice.** A team wants to retain precise technician locations indefinitely to improve prediction. Design a narrower experiment and its deletion test.
+
+**Worked answer.** Aggregate routes to coarse cells where exact traces add no validated value, set a retention window, restrict data access, and include derived feature stores in deletion verification. Measure aggregate and subgroup outcomes before deciding whether continued collection is warranted.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/)

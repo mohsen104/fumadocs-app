@@ -1,20 +1,47 @@
 ---
-title: "Payments and reconciliation"
-description: "Read about the payment system and digital wallet cases."
+title: "Payments, journals, and reconciliation"
+description: "Keep customer state, provider events and financial records understandable through ambiguity."
 ---
 
-## Reading focus
+## Learning objective
 
-Read about the payment system and digital wallet cases. Use the [book details](/docs/system-design-interview-vol-2) to locate the source.
+Trace the uncertain outcome of a payment attempt and prove that a wallet retry preserves ledger balance.
 
-## Worked scenario
+<Mermaid label="Payment evidence and settlement" chart={`flowchart TD
+  A[Customer request] --> B[Payment state]
+  C[Provider evidence] --> B
+  B --> D[Settlement comparison]
+  C --> D
+  D --> E[Owned discrepancies]`} />
+
+## Authorization, capture, refunds and reconciliation
+
+Authorization reserves capacity at a provider, capture moves the transaction toward settlement, and a refund is a distinct operation with its own records. A closed HTTP connection cannot establish either success or failure. Store stable request identity, provider references and a monotonic application transition based on verified evidence. Ignore duplicate events by their stable identity, while out-of-order events should trigger a state lookup or waiting rule. Settlement reconciliation compares amounts, currencies, fees and references and routes a discrepancy to an owned queue.
+
+**Practice.** A provider accepts capture, the client times out, and two later events describe the same capture. Which record changes and when?
+
+**Worked answer.** Record a pending capture, query or await provider confirmation under the original identity, then advance state once. Compare settlement records separately. Keep unmatched records for operator investigation rather than auto-creating a second charge.
+
+## Double-entry wallet ledger, available funds and retry safety
+
+Model an account balance as a projection of durable postings. A transfer posts equal debit and credit amounts for the same supported currency, in one atomic local transaction or under documented clearing semantics. A wallet may expose available funds after holds separately from posted balance. Prevent double spending using a transactional constraint or guarded update on available funds. Treat corrections as reversing postings so investigators can explain prior state. Make the projection rebuildable and compare it against journal invariants.
+
+**Practice.** A wallet has 90 units available. At the same time, two calls request distinct transfers of 60. Then the accepted call is retried.
+
+**Worked answer.** At most one distinct transfer should settle. Reserve funds or check and update the authority atomically. The duplicate idempotency key returns the accepted transfer, and postings still balance, with 30 units remaining before fees.
+
+## Additional practice
 
 A provider accepts a charge just before the client times out. Treat the outcome as pending until a trusted event or reconciliation confirms it. Use a stable idempotency key and keep a durable ledger of transitions. Accept that webhook arrival may be duplicated or reordered.
 
-## Exercise
+### Exercise
 
 Model authorization, capture, and refund for one order. Feed in a timeout, two copies of a confirmation, and a daily settlement record with a conflicting amount.
 
-## Check your work
+### Check your work
 
 The order is charged once from the customer standpoint. The discrepancy produces an operator-owned work item and preserves the evidence needed to resolve it.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)

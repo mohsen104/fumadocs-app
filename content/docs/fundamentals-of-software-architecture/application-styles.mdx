@@ -1,0 +1,50 @@
+---
+title: "Layered, modular, pipeline, and plug-in styles"
+description: "Match code structure to the shape of feature change and its runtime extension needs."
+---
+
+## Learning objective
+
+Match code structure to the shape of feature change and its runtime extension needs.
+
+<Mermaid label="Pipeline flow with recovery" chart={`flowchart TD
+  A[Accepted file] --> B[Normalize]
+  B --> C[Bounded queue]
+  C --> D[Enrich]
+  D --> E[Output record]`} />
+
+## Layers and dependency direction
+
+A layered codebase organizes presentation, domain and persistence responsibilities into dependency tiers. Closed layers require traversal through adjacent layers. Open layers permit approved shortcuts to avoid needless pass-through components. Explicit dependency direction helps keep domain policy reusable and testable. Technical layers can scatter one business change across several directories, so test common end-to-end change sets for cohesion. Separating a logical layer does not require a separate process or data store.
+
+**Practice.** A read-only reference list flows through three classes that only pass arguments. Where can you reduce work without creating a broad shortcut?
+
+**Worked answer.** Introduce an approved query port with narrow output and use it where a domain policy does not add meaning. Keep write validation in the domain and add an architecture test for accidental direct persistence access from ordinary controllers.
+
+## Modular monoliths and internal contracts
+
+A modular monolith deploys as one unit with explicit interfaces between business capabilities. It supports local transactions and a small operational footprint. Independence weakens if modules query each other’s tables or share mutable state. Design interfaces around operations and declare which module owns its persistence. Use package visibility and dependency tests to keep boundaries enforceable. One deployment can still scale by adding replicas, though resources cannot be fully isolated per module within the process. Keep extraction decisions driven by measured needs.
+
+**Practice.** A new promotions feature needs the stock level already held by Inventory. Decide how to access it inside one deployable application.
+
+**Worked answer.** Call an inventory interface that returns the needed value and freshness rather than querying a private table. Validate shared data ownership in tests. If promotions begins saturating the process, measure isolation needs before changing deployment architecture.
+
+## Pipeline stages, bounded buffers, and recovery
+
+A pipeline decomposes work into filters that consume and emit typed records. Pipes carry results through memory, durable queues or files. Independent steps can handle different throughput or implementation needs. Bounded queues expose backpressure when a downstream step is slower. Retries require a step identity and output version so a replay does not double-apply results. A pipeline suits a mostly one-way flow and becomes difficult if many stages call back into prior state. Record checkpoint and poison-input policies.
+
+**Practice.** A media job reads, normalizes, and enriches 500 files per minute, but enrichment safely serves 100. Design protection.
+
+**Worked answer.** Use bounded buffering and limit upstream acceptance or scale enrichment based on measured capacity. Persist an identifier and version at each stage. Keep separate retry and poison-input handling so invalid files do not block valid traffic.
+
+## Microkernels, registries, and extension contracts
+
+A microkernel architecture provides a small stable core and plugs in variants through a documented registry and API. It works when a product has a common workflow but deployments need different adapters or policy implementations. A core bloat problem arises if every plug-in feature requires a core change. Keep plug-in loading, compatibility, resource isolation and failure reporting explicit. Select in-process plug-ins for low overhead and trusted shared fate, or separate them when the isolation requirement justifies the cost.
+
+**Practice.** A file inspection product supports internal parsers for four formats. One parser freezes the process on large files. Compare two next steps.
+
+**Worked answer.** Add explicit size and time bounds at the plug-in contract, then benchmark. If a parser must be terminable independently or its dependencies clash with the core, run it as a separate worker while maintaining the extension contract.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/)

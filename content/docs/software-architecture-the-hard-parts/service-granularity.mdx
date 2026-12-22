@@ -1,20 +1,56 @@
 ---
 title: "Coupling and service granularity"
-description: "Read the material on architectural modularity, decomposition, and granularity."
+description: "Find boundaries where business changes, operational ownership and maintenance costs actually differ."
 ---
 
-## Reading focus
+## Learning objective
 
-Read the material on architectural modularity, decomposition, and granularity. Use the [book details](/docs/software-architecture-the-hard-parts) to locate the source.
+Sketch which units must be available together and identify an operational reason to split or retain an existing module.
 
-## Worked scenario
+## Context before a design rule
+
+Start with a concrete change and quality attribute before deciding that one style is better. A single application can offer one release train and uniform debugging, while independently deployable services can isolate a high-volatility area at the cost of contract and infrastructure work. A maintenance team serving ten depots should identify which dispatch changes have independent value and where release risk arises. Treat the first decomposition as a hypothesis. Give it a time window, an observable threshold and a fallback if evidence contradicts it.
+
+**Practice.** Define a condition to consider splitting two modules that currently deploy together.
+
+**Worked answer.** If billing has an independent weekly release cadence and unrelated updates repeatedly block billing fixes, test a narrow boundary and measure cross-team coordination and incident ownership for a month.
+
+## Static coupling, runtime coupling, and deployable units
+
+A package dependency appears at build time. Temporal coupling also occurs when a request cannot complete unless services answer together during the same interval. Deployment independence may be illusory when a schema migration requires synchronized releases or a synchronous chain shares one availability contract. Count cross-unit calls per operation and sketch the co-deployments revealed by actual changes. Draw separately what teams own and what must be healthy during the user’s action.
+
+**Practice.** A reporting API calls five teams synchronously for every chart. Identify coupling tests even when no repositories import each other.
+
+**Worked answer.** Run a fault-injection exercise with one dependency delayed and record blast radius. Track contract compatibility during mixed-version releases. Async projections can reduce temporal coupling when stale reads are acceptable.
+
+## Modularity as an operational investment
+
+Cohesion keeps behaviors that change together inside a clear boundary. Testability can improve when dependencies are facades or ports that allow a replayable fake. Deployability and availability improve only if change and runtime isolation hold in practice. More processes also mean more telemetry and contracts. First measure cycle time, touched modules and how difficult it is to run one slice locally. That creates evidence for internal cleanup or separating a component at deployment time.
+
+**Practice.** Gather five sample maintenance changes and decide whether a hard process split is required.
+
+**Worked answer.** Make each change enter through a public operation and record which modules it touched. When release and scaling needs remain shared, a cohesive internal module with a coherent test suite may satisfy the goal at lower cost.
+
+## Service boundary size and its competing forces
+
+Smaller deployable units can match independent scale, team ownership and change frequency. They can also scatter one business invariant across failed network calls. Group capabilities that need atomic state changes or always travel in one critical workflow, and separate a stable high-volume workload if its contract is simple. Keep a service from turning into a tiny wrapper around a shared table. Boundary cost should include deployment coordination as well as throughput and blast radius.
+
+**Practice.** Assignment and capacity validation share two rows and must commit together. Notification traffic spikes on Mondays. Propose one split and how to verify it.
+
+**Worked answer.** Keep validation with assignment ownership and record notification intent in the same transaction. Queue the independent notification worker, then measure correct assignment commits and peak notification backlog separately.
+
+## Additional practice
 
 Inventory and dispatch change together when the definition of availability is updated, but each has a different peak load. Measure both coupling and scale before splitting. A new service may isolate resource use while forcing coordinated deployments if its contract exposes the other domain’s internals.
 
-## Exercise
+### Exercise
 
 For a week of example changes, mark which components change together. Map read and write ownership, then propose one boundary and one place to retain a shared module.
 
-## Check your work
+### Check your work
 
 Name the owner of every mutable record. Demonstrate which change becomes independently deployable and identify one new operational cost.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/software-architecture-the/9781492086888/)

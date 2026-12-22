@@ -1,0 +1,91 @@
+---
+title: "Prove type models with small compile-time tests"
+description: "Use domain unions, named options, conditional types, and targeted type assertions to test a TypeScript API."
+---
+
+## Select the smallest model that expresses the invariant
+
+When an inventory dashboard routes events, each action has attributes that travel together. One union per event keeps those attributes correlated. A type with independent unions for event kind and payload admits combinations the implementation cannot handle. Derive an exhaustive table with a mapped type where keys and handlers evolve together, and use an intentional default at the external protocol boundary for versions the local union has not seen.
+
+A type-level transformation relates known input types to output types. Start with a concrete type and introduce a parameter where changing the argument influences another type position. Type-level string patterns can connect `"audit:received"` to a payload shape. External strings still need parsing. If a domain grows into a large input grammar, generate validated types from a source schema or keep the runtime grammar and public type deliberately small.
+
+## Test the relation and the rejection
+
+This example targets TypeScript 6 under `strict` and `exactOptionalPropertyTypes`. A branded ID gives compile-time distinction; the boundary constructor performs validation and is the narrow assertion site. A compile-time negative test checks that an illegal API call stays illegal.
+
+```ts
+declare const assetIdBrand: unique symbol;
+type AssetId = string & { readonly [assetIdBrand]: true };
+
+function assetId(value: string): AssetId {
+  if (!/^asset-[1-9][0-9]*$/.test(value)) throw new Error("Invalid asset ID");
+  return value as AssetId;
+}
+
+type InventoryEvent =
+  | { kind: "received"; id: AssetId; depot: string }
+  | { kind: "retired"; id: AssetId; reason: string };
+
+type EventKind = InventoryEvent["kind"];
+type EventOf<K extends EventKind> = Extract<InventoryEvent, { kind: K }>;
+type EventChannel = `inventory:${EventKind}`;
+type EventHandlers = { [K in EventKind]: (event: EventOf<K>) => string };
+
+const render = {
+  received: (event) => event.depot,
+  retired: (event) => event.reason,
+} satisfies EventHandlers;
+
+function unreachable(value: never): never {
+  throw new Error("Unknown event " + String(value));
+}
+function describe(event: InventoryEvent): string {
+  switch (event.kind) {
+    case "received": return render.received(event);
+    case "retired": return render.retired(event);
+    default: return unreachable(event);
+  }
+}
+
+type AssetSelection =
+  | { byId: AssetId; bySchedule?: never }
+  | { bySchedule: string; byId?: never };
+
+const selection: AssetSelection = { byId: assetId("asset-42") };
+const channel: EventChannel = "inventory:received";
+
+// @ts-expect-error external strings require validation
+const rawId: AssetId = "asset-42";
+// @ts-expect-error a selection must specify just one search mode
+const ambiguous: AssetSelection = { byId: assetId("asset-42"), bySchedule: "rental" };
+
+if (describe({ kind: "received", id: selection.byId, depot: "west" }) !== "west") {
+  throw new Error("Event rendered incorrectly");
+}
+console.log(channel);
+```
+
+A negative assertion suppresses the error on its immediate next line. Keep that line short and single-purpose so an unrelated diagnostic cannot disguise an accidental loss of the intended error. Combine it with normal passing examples. Run the emitted assertions separately to verify the runtime parser. The brand is phantom metadata in the type system, and `as AssetId` can never be the only check for external inputs.
+
+### Understand distribution and when to keep it
+
+For `type Wrap<T> = T extends string ? { text: T } : { value: T }`, the conditional distributes over a union because the checked expression is the naked type parameter `T`. `Wrap<"ready" | 42>` is `{ text: "ready" } | { value: 42 }`. When you intend to check the entire union at once, wrap both arguments in a tuple, e.g. `[T] extends [string]`. Replacing overloads with a conditional can compact a pattern, while a small public overload set can yield clearer documentation and error messages. Keep the exported type readable in editor hovers.
+
+Variadic tuple types preserve positional information across forwarding APIs. For example, a wrapper around a function expecting an ID and last-seen sequence can accept a typed rest tuple, forward those arguments in order and append timing without weakening the original call shape. Test the correct arity and one out-of-order case. For long recursive types, prefer finite data, an accumulator form where useful and measured compiler feedback. Avoid designing an unbounded type language when a runtime table or generation step can express the same contract.
+
+## Practice and solutions
+
+1. **Extend the domain.** Add a maintenance event with a ticket ID. Identify what the compiler checks.
+   - The handler table requires the new key. The exhaustive switch can no longer call `unreachable` with a `never` value without handling it. Add the new external decode case and a runtime test separately.
+2. **Constrain a wrapper.** Use a rest parameter to preserve the tuple `[AssetId, number]` in an audit helper.
+   - Write an argument type parameter `Args extends unknown[]` and a return type parameter shared by the source function and wrapper. The wrapper receives `...args: Args` and invokes the source with those arguments. Add positive calls and an isolated negative call with arguments swapped.
+3. **Choose a stable parameter design.** An operator supplies two IDs with identical shapes and optional timeout.
+   - A named options object protects parameter order. Introduce distinct branded IDs when both represent events in separate identity domains and cross-assignment would be costly. Reject unsupported timeout values at runtime.
+4. **Use a display check.** Hover an exported type inferred from a deeply composed conditional.
+   - Compare the public signature and compiler traces with a simpler named interface. Match the exported abstraction to use cases and move complex helpers into internal types when they make consumer errors harder to read.
+
+## References
+
+- [Effective TypeScript second-edition contents](https://www.oreilly.com/library/view/effective-typescript/9781098155056/)
+- [TypeScript conditional types](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
+- [TypeScript compiler configuration](https://www.typescriptlang.org/tsconfig/)

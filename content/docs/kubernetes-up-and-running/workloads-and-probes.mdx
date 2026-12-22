@@ -1,20 +1,33 @@
 ---
-title: "Workloads and health probes"
-description: "Read about Pods, ReplicaSets, Deployments, and probes."
+title: "Workloads, labels, reconciliation, and probes"
+description: "Use Pod conditions, replica ownership, and selectors to explain rollout and routing behavior."
 ---
 
-## Reading focus
+Use Pod conditions, replica ownership, and selectors to explain rollout and routing behavior.
 
-Read about Pods, ReplicaSets, Deployments, and probes. Use the [book details](/docs/kubernetes-up-and-running) to locate the source.
+## Core concepts
 
-## Worked scenario
+### Pod boundaries and health
 
-A dashboard container needs time to load configuration. Readiness controls traffic eligibility, liveness requests replacement of a stuck process, and startup probes can delay the other checks while initialization runs. Keep liveness independent of a shared downstream service to avoid coordinated restarts.
+A Pod is a scheduling and network unit that can contain multiple cooperating containers. Containers share the Pod IP and can communicate through localhost. Resource requests affect scheduling and limits constrain use. An emptyDir volume can survive a container restart in a Pod but is removed when the Pod leaves its node. Readiness controls normal traffic eligibility, liveness can restart an unhealthy container, and a startup probe delays other probes until initialization succeeds. Keep shared downstream dependencies out of liveness checks to avoid fleet-wide restarts.
 
-## Exercise
+### Labels as part of the workload contract
 
-Roll out a small app with separate startup, readiness, and liveness endpoints. Make readiness fail and observe endpoint membership without deleting the workload.
+Labels identify attributes used by selectors for workloads and Services. Annotations carry metadata such as build identity or integration settings. Use a stable serving label across rollout versions if a single Service should route to both. Encode version or debugging annotations separately. Overlapping workload selectors can cause unintended ownership, so plan label namespace and selection rules before rollout.
+
+### ReplicaSets and ownership
+
+A ReplicaSet maintains a replica count based on its selector and Pod template. It may adopt matching orphan Pods under specific ownership conditions. A Deployment normally creates and manages ReplicaSets for revision transitions. Changing one Pod manually leaves the owning template unchanged and can prevent repairs from persisting. Use owner references to trace a failed Pod to the revision controlling it.
+
+## Practice
+
+A deployment is healthy in kubectl, but one release cohort receives zero traffic. The Service selects app=fleet, track=stable and the new Pods show app=fleet, track=canary. Determine what to inspect and two valid routing approaches.
 
 ## Check your work
 
-Identify which probes drove each state transition in the example and verify that an unready pod stops receiving new service traffic.
+Inspect the Service selector and EndpointSlices in the correct namespace. Use a dedicated canary Service for controlled routing, or make one Service select only the common label once both versions are intended to share normal traffic. Explicitly verify readiness and the caller's target Service before shifting traffic.
+
+## References
+
+- [Workloads and Pods](https://kubernetes.io/docs/concepts/workloads/pods/)
+- [Container probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/)

@@ -1,0 +1,66 @@
+---
+title: "Permissions, resource ceilings, and process supervision"
+description: "Identify which identity authorizes access, bound resource consumption, and supervise services predictably."
+---
+
+Identify which identity authorizes access, bound resource consumption, and supervise services predictably.
+
+## Core concepts
+
+### Name service and account data
+
+A UID and GID identify users and groups to the kernel. Applications resolve account names through interfaces such as getpwnam, which can consult sources beyond local flat files. Do not assume that names or numeric identifiers mean the same thing across hosts. Handle missing and unavailable identity resolution separately where the API permits and keep identity comparisons consistent.
+
+Use getpwnam_r when you need caller-owned storage and concurrent lookups. Its function status and result pointer carry distinguishable information, so parse both as documented. For file metadata displays, falling back to a numeric identifier preserves information when the name service has no mapping.
+
+### Real and effective credentials
+
+Real identities often refer to how a process was started. Effective identities and supplementary groups participate in Linux access checks, with additional context for some filesystem operations. Drop unneeded privileges early and verify all credential API results. Preserve a decision record of the account used to create each sensitive file and check ownership across backup and restore operations.
+
+### Job control
+
+Process groups collect related processes and sessions organize groups. A controlling terminal tracks a foreground process group and sends certain terminal-generated signals to it. A shell pipeline usually has more than one PID in the same group. A supervisor needs to distinguish stopping its one child from terminating an entire job it owns. Test interactive behavior only with an isolated child you created.
+
+### Scheduling and priority
+
+Normal Linux tasks share CPU according to scheduler policy and relative priorities. Real-time policies can severely affect other tasks and require controlled resource management. Measure latency and CPU contention before changing priority. For a batch service, lowering priority or imposing a CPU budget can preserve responsiveness without starving system work.
+
+A normal background task competes with peers, and a request to change priority can fail because of scope or permissions. Test a service under contention and record queue time and tail latency before adjusting scheduler policy. Use explicit partitioning or quotas when predictable capacity matters more than relative priority.
+
+### Process limits and resource observations
+
+rlimits give a process an enforceable bounded range of resources for configured categories. Descendants may inherit those limits. Some limits also interact with account identity or system-wide resource ceilings, so keep the relevant layer explicit. Measure open file and memory usage before raising a cap that may mask a leak. Verify both successful saturation handling and clean recovery.
+
+### Daemon lifecycle
+
+A traditional daemon may detach from the terminal, close inherited descriptors, and set up a known working directory. With a modern service manager as supplementary practice, it can normally run in the foreground under supervision. Give it explicit readiness, orderly shutdown, controlled restart behavior, and observable logs. Avoid persisting a stale PID file as the only source of truth.
+
+### Privilege as a small boundary
+
+Design a privileged operation behind a narrowly scoped process or routine. Review its identity, file ownership, configuration inputs, and executable paths. Use restrictive defaults and test that rejected operations leave no partial state. Treat the environment and inherited descriptors as inputs, and preserve enough evidence to explain the rejected operation without exposing protected data.
+
+### Capability-based privilege
+
+Linux divides some privileges into capability classes. A service that listens on a privileged port can often use a supervisor-provided socket and no additional capability. Effective, permitted, and bounding sets influence current and possible authority, and container runtimes may apply additional constraints. Inventory required operations, grant the smallest available capability set, and verify the result as the service account.
+
+A capability check applies to a specific resource and context, and a user namespace can change the scope. Keep an inventory recording the operation justifying each grant. Verify the operation with intended credentials and test that unrelated privileged actions remain disabled.
+
+### Account records and session evidence
+
+Session accounting can expose login durations and recent terminal usage, but its completeness depends on the host's logging stack and retention. Terminal multiplexers, containers, and remote applications may have separate session records. Use accounting as one source when confirming a planned access window and correlate with structured service or authentication reports.
+
+Historical tools may record recent logins differently from an authentication service or an auditing system. Preserve the data source, time zone, retention and timestamps when using records for operations. Avoid equating no terminal login record with no successful application login.
+
+## Practice
+
+A report worker leaks upload descriptors and the on-call proposal is to run it as root and double the open-file limit. Design a safer operating change.
+
+## Check your work
+
+Keep the account narrow, track open descriptors per job, ensure each file is closed on error and cancellation, and apply a documented cap based on service load. Verify the worker rejects or defers new jobs predictably at the cap and recovers once active work finishes.
+
+## References
+
+- [credentials(7)](https://man7.org/linux/man-pages/man7/credentials.7.html)
+- [getrlimit(2)](https://man7.org/linux/man-pages/man2/getrlimit.2.html)
+- [capabilities(7)](https://man7.org/linux/man-pages/man7/capabilities.7.html)

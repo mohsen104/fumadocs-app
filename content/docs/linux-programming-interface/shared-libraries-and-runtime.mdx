@@ -1,0 +1,31 @@
+---
+title: "Shared libraries, symbol resolution, and compatibility"
+description: "Distinguish compile, link, and load failures and design changes across shared-library versions."
+---
+
+Distinguish compile, link, and load failures and design changes across shared-library versions.
+
+## Core concepts
+
+### Shared libraries and ABI
+
+Compilation turns a source reference into a symbol dependency. The linker records dependencies and relocation requirements, and the runtime loader finds compatible libraries when the process starts. A stable source-level function signature alone cannot ensure binary compatibility if structures, calling conventions, or related symbols changed. Use controlled versioning for an ABI that other processes depend on.
+
+### Dynamic loading and library operations
+
+Runtime loading can locate optional modules and resolve named symbols with dlopen and dlsym. Validate the extension interface and compatibility before creating shared objects from it. A module cannot be unloaded safely while callbacks or owned data still refer to it. Treat search paths and build provenance as part of deployment design and exercise both first start and upgrades in a clean environment.
+
+Load a module contract by an explicit versioned symbol and validate its declared lifecycle before registering callbacks. Record the actual object and binary path in start logs. For an upgrade require a reproducible package of all runtime dependencies and test startup with the previous compatible extension.
+
+## Practice
+
+A tool builds against library version two on a developer workstation but reports a missing symbol in a deployment container. Plan observations to isolate a stale loader input.
+
+## Check your work
+
+Record the expected embedded dependency and compare with the libraries packaged in the container using trusted build tools. Verify the exported symbol and version. Either deploy a compatible library at an intentional load location or rebuild against the supported ABI. Retest in a clean image.
+
+## References
+
+- [ld.so(8)](https://man7.org/linux/man-pages/man8/ld.so.8.html)
+- [dlopen(3)](https://man7.org/linux/man-pages/man3/dlopen.3.html)

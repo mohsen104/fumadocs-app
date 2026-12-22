@@ -131,3 +131,15 @@ func nilTrap() {
 ## Summary
 
 Chapter 7 teaches Go’s polymorphism: small, implicit interfaces and careful interface values. Design contracts around behavior, keep them tiny, and watch the nil trap.
+
+## Workshop: implement a narrow interface per job
+
+An interface only states what a caller can invoke. Define semantic requirements separately, such as whether input errors leave configuration unchanged, whether Sort order is stable, or whether an HTTP handler owns the response writer after returning. Build adapters at the point where these requirements change. A handler implementing ServeHTTP can adapt a normal function. A flag parser can use a custom value that handles a small syntactic domain without dropping validation.
+
+Review nil at the interface boundary. A stored typed nil pointer is distinct from an interface that contains no type and no value. Use the checked form of an assertion for optional behavior, and return a useful fallback when unsupported. A type switch chooses among explicitly recognized cases, but repeated type switches in unrelated packages can indicate that one interface contract was never stated.
+
+For a stream of structured text, an XML decoder can emit tokens without loading the whole document into memory. Track the enclosing element path in your code and avoid retaining decoder-owned byte data past its documented lifetime. For an expression evaluator, model permitted operators directly and give malformed input an error path. These use different mechanisms despite both using dynamic dispatch.
+
+**Exercise and answer:** Write one simple HTTP handler over a report interface and supply an in-memory stub. Verify a good request and a malformed input. Use an optional health capability via the checked assertion, and return a documented fallback if the implementation has no health method.
+
+[Go interfaces specification](https://go.dev/ref/spec#Interface_types), [net/http](https://pkg.go.dev/net/http), and [encoding/xml](https://pkg.go.dev/encoding/xml).
