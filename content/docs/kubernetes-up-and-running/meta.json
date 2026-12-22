@@ -3,8 +3,13 @@
   "defaultOpen": false,
   "pages": [
     "index",
+    "cluster-and-container-fundamentals",
     "workloads-and-probes",
     "services-and-configuration",
-    "rollouts-and-resources"
+    "rollouts-and-resources",
+    "access-mesh-and-policy",
+    "storage-and-api-extension",
+    "organizing-multicluster-workloads",
+    "regional-rollout-rehearsal"
   ]
 }

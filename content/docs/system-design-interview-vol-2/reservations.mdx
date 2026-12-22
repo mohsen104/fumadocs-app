@@ -1,20 +1,32 @@
 ---
-title: "Reservations and capacity"
-description: "Read about designing a reservation service and protecting capacity."
+title: "Held inventory and reservation confirmation"
+description: "Protect scarce capacity through expirations, races and retries."
 ---
 
-## Reading focus
+## Learning objective
 
-Read about designing a reservation service and protecting capacity. Use the [book details](/docs/system-design-interview-vol-2) to locate the source.
+Define what can be cached and show which authority enforces a reservation hold through a confirmation race.
 
-## Worked scenario
+## Reservation state transitions and inventory invariants
+
+Browsing availability can rank data that is mildly stale. Acquiring a hold must enforce capacity in the authoritative store on the capacity unit, such as property and date. A transaction over all requested date rows avoids partial booking when a multi-night stay spans multiple availability buckets. Give holds unique IDs, expiration instants and explicit states, then apply expiration as a guarded transition. A confirmation and expiry racer can both read the same row, so guard each by previous status and enforce a consistent time policy. Compensation is needed when an external payment succeeds after the hold expired.
+
+**Practice.** Two clients each request one bed on Friday and Saturday, with one left each night. One confirmation races expiry. Define the safety property.
+
+**Worked answer.** The final reservation cannot consume only one of the two nights. Both rows are claimed in one transaction. Conditional transition to confirmed wins only if allowed by current state and time policy. Test both expiry-before-confirmation and confirmation-before-expiry.
+
+## Additional practice
 
 Two users see the same last room. A hold can expire, be confirmed, or be released. Put overlapping capacity decisions in one authoritative transaction and make a retry reference the same hold ID. Remaining availability may be cached for browsing with a clear freshness expectation.
 
-## Exercise
+### Exercise
 
 Write a state chart and a concurrent two-client timeline. Include a clock advancing past hold expiry and a repeated confirmation request.
 
-## Check your work
+### Check your work
 
 At most one hold consumes the last room. A duplicate confirmation returns the existing result and the expiry logic returns capacity exactly once.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)

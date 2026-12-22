@@ -4,7 +4,11 @@
   "pages": [
     "index",
     "slis-slos-and-budgets",
+    "release-engineering-and-testing",
     "monitoring-and-overload",
-    "incidents-and-toil"
+    "incidents-and-toil",
+    "critical-data-and-scheduling",
+    "sre-team-practice",
+    "regional-failure-rehearsal"
   ]
 }

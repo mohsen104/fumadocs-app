@@ -151,3 +151,15 @@ class OrderService {
 ## Summary
 
 Chapter 2 is the pragmatic design toolkit: keep knowledge DRY, keep modules orthogonal, keep decisions reversible, learn fast with tracers and prototypes, model the domain clearly, and estimate as honest communication. Approach is how philosophy survives contact with changing requirements.
+
+## Workshop: test reversibility before introducing abstraction
+
+A shipping estimate depends on a carrier API and a future policy for same-day eligibility. Keep carrier protocol details behind a narrow adapter. Keep eligibility rules at the application boundary so a new carrier does not silently change local policy. Two similar branches are duplication only when they encode the same authoritative knowledge. Give two independent pricing policies separate owners even if their current calculations match.
+
+A thin production-ready tracer slice can exercise one tenant, one carrier, a small API response, and telemetry. A throwaway prototype can answer whether a carrier’s API includes enough data for time-window calculation. Record which one will live in production and what shortcuts require replacement. A domain-specific rule format is useful when policy authors need to edit understandable rules. Start with referenced data rather than creating a parser when the vocabulary is unsettled.
+
+**Exercise:** Estimate when the first trace and the first production cohort can be ready. State the unknown that changes each range.
+
+**Sample answer:** “One to two days for a trace against fixtures if the credential owner approves a sandbox. Three to six working days for a cohort after timeout and authorization tests pass. Longer if the carrier cannot represent service outages.” Keep the integration boundary testable by simulating a slower or malformed response.
+
+[Publisher’s edition scope](https://www.pragprog.com/titles/tpp20/).

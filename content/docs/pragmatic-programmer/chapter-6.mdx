@@ -153,3 +153,15 @@ Serialization at the boundary beats ad-hoc shared counters.
 ## Summary
 
 Chapter 6 faces concurrent reality head-on: break hidden time assumptions, treat shared mutable state as hazardous, isolate with actors/processes, and coordinate carefully. Correctness under overlap is a design problem, not a later optimization.
+
+## Workshop: choose a concurrency coordination model
+
+A shared lock can protect the invariant that only one worker holds a local permit. A message queue can decouple work submission from execution when latency can vary. An actor can own a state machine and handle one message at a time. A shared fact store can suit loosely coordinated agents that add conclusions over time, provided updates carry provenance and consumers can live with intermediate states.
+
+Ordering depends on where ownership lives. Messages can arrive again or out of order after retries, and serialization within one worker does not impose a global order. A local mutex does not protect a database update from another process. When a business operation must run once, enforce the invariant where all writers meet and document the strategy for duplicate requests.
+
+**Exercise:** Separate independent work from shared state in a product import pipeline.
+
+**Sample answer:** Parse and validate files in bounded worker tasks. Give a single coordinator local ownership of progress tracking. Let the database enforce uniqueness at the write boundary, because later deployments may run separate worker processes. Give the queue an explicit maximum and the producer an observable delay or rejection when overloaded.
+
+[Publisher’s edition scope](https://www.pragprog.com/titles/tpp20/).

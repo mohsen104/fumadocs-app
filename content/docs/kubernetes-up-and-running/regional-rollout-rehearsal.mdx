@@ -1,0 +1,33 @@
+---
+title: "Rehearse a rollout across two clusters"
+description: "Test service routing, rollout capacity, policy and state ownership across isolated Kubernetes environments."
+---
+
+## Design the experiment
+
+Use two disposable Kubernetes contexts and the same namespace name in each. Pin one image revision per step and record the actual context before deploying. A cluster-local Service provides stable discovery for workloads in that cluster. A global gateway is a separate routing decision, and the unhealthy-region policy must be tested at that boundary.
+
+The application uses a local owner for writes and assigns read traffic to any region that meets the freshness target. Expose a readiness check for dependencies needed to accept traffic. Keep transient upstream problems from triggering a liveness restart loop. Your mesh identity check confirms which peer established the connection. The application's authorization still decides whether that peer can modify an order.
+
+## Rollout evidence
+
+| Step | Change | Pass condition |
+| --- | --- | --- |
+| Baseline | Deploy the pinned revision to each cluster | Endpoints are ready, topology is recorded, and synthetic reads match expectations |
+| Canary | Roll out one region at a time | Old and new revisions can be distinguished and allowed errors stay within the canary limit |
+| Isolate | Stop forwarding synthetic traffic to one region | The other region stays within its safe capacity and write ownership remains unchanged |
+| Recover | Re-enable the region gradually | Read freshness recovers, routes converge, and the rollout has an explicit rollback point |
+
+A Deployment's surge policy influences how much spare capacity it needs. For six desired replicas and an integer maximum surge of two, the rollout can request eight Pods before older replicas are gone. If resource quotas allow six, the rollout can stall while healthy old copies remain. Check rollout events, Pod reasons, and the current scheduler view before changing probes or application configuration.
+
+## Exercise and solution
+
+Your rollout reports a healthy mesh route while some clients receive stale reads. Decide which three signals to compare. Record route selection by region, served version or data age, and the underlying owner or replication status. A green route test answers where traffic goes. Application observations show whether the destination satisfies the request contract. If the data owner can't meet its contract, keep write forwarding paused and communicate the degraded behavior.
+
+For additional practice, change only the Service selector in the disposable environment. Observe EndpointSlices and compare the result with the Deployment status. An available Deployment and an empty Service endpoint set can coexist because readiness and selection are separate decisions.
+
+## Sources
+
+- [Kubernetes: Up and Running, third edition](https://www.oreilly.com/library/view/kubernetes-up-and/9781098110192/)
+- [Kubernetes Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [Kubernetes EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)

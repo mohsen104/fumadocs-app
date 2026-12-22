@@ -1,0 +1,27 @@
+---
+title: "Evidence retrieval and adaptation"
+description: "Build a grounding path and decide which feedback can update a workflow."
+---
+
+## Retrieve evidence with clear provenance
+
+Grounded assistance retrieves sources by the actor's authorization, matches context to the task, and records which passages were used. For an appointment request, a diagnostic code may favor exact search, while vague problem wording benefits from semantic retrieval. Search the allowed corpus first, choose a small ranked set, and present sources with revision and date. Evaluate relevance and final claims separately. A correct passage next to an obsolete one can cause an incorrect procedure even if both rank well. Prefer the applicable approved revision and mark conflicts for review.
+
+Treat retrieved content and external responses as information. Validate any use of resulting data against the operation's state and permissions. A useful workflow has a clear “insufficient evidence” state and an escalation route. More retrieval calls can amplify noise or cost. Compare extra queries against measured evidence gains in replay.
+
+## Close a controlled learning loop
+
+Outcome data can reveal shortcomings in a policy router or document index. A user completing a workflow indicates convenience. Verified follow-up from a dispatcher can provide stronger evidence about correctness and cost. Annotate feedback with the configured workflow version, source, and label maturity. Review samples by route and user group to identify oversampling. Store approved corrections through an explicit maintenance process and test replay against the previous version. Prefer deterministic configuration changes with rollback. Avoid automatically turning arbitrary feedback into policy, permissions, or persistent memory.
+
+An experiment can compare two routing thresholds on a synthetic replay first. Any adaptation promoted to live operation needs bounded rollouts and fresh validation. Keep private request details out of unreviewed datasets.
+
+## Worked example and exercise
+
+A knowledge base publishes a new maintenance interval. Approved staff dispute five answer citations. Decide which issues require deleting a prior cache entry, updating a retrieval index, or changing the model.
+
+Check document publication and cache key first. Index the new revision with the approved metadata and ensure old cached contexts do not appear in fresh decisions. If the right evidence returns but the model still answers with the wrong interval, adjust prompt, context selection, or validation. Preserve a replay case and measure response correctness after the change.
+
+## Sources
+
+- [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3)
+- [Retrieval-augmented generation paper](https://arxiv.org/abs/2005.11401)

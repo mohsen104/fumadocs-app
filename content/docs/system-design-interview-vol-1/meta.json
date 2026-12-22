@@ -5,6 +5,9 @@
     "index",
     "requirements-and-estimation",
     "limits-and-caching",
-    "fanout-and-degradation"
+    "data-placement-and-ids",
+    "fanout-and-degradation",
+    "search-and-collection",
+    "large-content-delivery"
   ]
 }

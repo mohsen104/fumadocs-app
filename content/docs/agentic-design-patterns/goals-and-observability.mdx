@@ -1,0 +1,27 @@
+---
+title: "Goals, resource budgets, and evaluation"
+description: "Define completion, track execution, and weigh operational costs against quality."
+---
+
+## Set a testable goal
+
+A request such as “handle this maintenance problem” invites excessive work. A useful contract says which output is needed, which actions are in scope, and when to stop. For a mock workshop, completion can mean producing a reviewable draft with a verified vehicle ID and the currently applicable policy. Keep criteria in typed state: evidence version, draft version, validation result, and final disposition. Use remaining deadline and progress indicators to decide whether to continue or defer.
+
+Plan budgets across the full task rather than counting one response at a time. Model calls, tool calls, queue delays, review load, and completion latency all matter. Start with a deterministic path. Replace a specialized step with a cheaper model or a cached result if it passes comparable release fixtures. Cache keyed by corpus revision and permission scope, and prioritize tasks by declared urgency. A larger model can recover some failures but may consume budget needed for required validation.
+
+## Monitor both outcomes and trajectories
+
+Track outcome success, correct deferral, incomplete work, human override, unauthorized action proposals blocked, call counts, and latency by route. Keep a correlation ID from request through each permitted task. Evaluate sequence invariants, such as approval follows presentation of the exact draft and expired plans do not commit. Replay transient timeouts and duplicate events. A trace should identify operation and decision points without collecting unneeded untrusted or sensitive text. Score trajectory constraints as well as a high-quality final response.
+
+Quality eval needs fixtures with independent expected outcomes. A model grader may help screen subjective results, and high-consequence cases need reviewed ground truth. Separate latency and cost from correctness so routing optimizations cannot mask increased failure. Define who investigates regressions and a rollback target.
+
+## Worked example and exercise
+
+A typical mock task takes 2 model calls and 2 tool reads. A retry policy gives each of 4 operations two retries. Calculate the worst-case number of external calls under composed independent retry policies, and give a tighter design.
+
+A naive maximum is 12 calls. Specify a task-wide cap, a deadline, and a retry budget for temporary read errors only. Add a trace test proving a repeated error terminates. Preserve brief evidence for the human reviewer rather than starting a second attempt with a new unbounded budget.
+
+## Sources
+
+- [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3)
+- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)

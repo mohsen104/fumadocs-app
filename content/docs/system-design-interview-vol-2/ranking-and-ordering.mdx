@@ -1,0 +1,28 @@
+---
+title: "Rankings and sequenced trades"
+description: "Study two cases where ordering, tie rules and partition boundaries define correctness."
+---
+
+## Learning objective
+
+Study two cases where ordering, tie rules and partition boundaries define correctness.
+
+## Ranking structure, ties, and regional boards
+
+A ranking store needs updates and ordered retrieval. A sorted index can return the top-k and a user’s nearby neighbors without scanning everything. Define ties using a deterministic secondary key and document whether tied players share rank. An exact global rank may be expensive when regional shards update independently. Maintain per-region boards for exact local ordering or merge top-k with known freshness. Treat epochs such as weekly boards as keys so score resets do not erase historical results.
+
+**Practice.** Regional top three lists are merged to make a global top three. Does this work with a single consistent comparison and one score per player?
+
+**Worked answer.** Yes for a snapshot with comparable scores and a deterministic tie policy when each player appears once. A candidate excluded from one region’s top three already has at least three globally preceding candidates in that region. Delayed shards make the merged view stale.
+
+## Ordering authority, order books, and durable event replay
+
+A matching engine needs a documented priority rule, such as price priority with arrival order for equal price, and one ordering authority per instrument under that rule. Separate command intake, matching, account risk and public market data. A market data snapshot plus sequence-numbered increments allows a client to detect gaps and rebuild. Durable input and result journals support recovery, and failover must protect against two active matching writers for a symbol. In testing, verify reproducibility before optimizing microseconds. Use synthetic instruments and prices for practice.
+
+**Practice.** Two same-price synthetic buy commands arrive at equal wall-clock times and a sell crosses both. Define how replay produces the same fill.
+
+**Worked answer.** Use the committed input sequence to break ties under the declared rule. Replaying the same checkpoint plus commands must produce the same fills and output sequences. A stale standby cannot accept new authoritative commands until ownership is fenced.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)

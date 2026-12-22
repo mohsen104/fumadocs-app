@@ -4,7 +4,13 @@
   "pages": [
     "index",
     "chaining-routing-and-budgets",
+    "planning-and-reflection",
     "tool-contracts-and-memory",
-    "approval-and-recovery"
+    "collaboration-and-protocols",
+    "knowledge-and-adaptation",
+    "goals-and-observability",
+    "approval-and-recovery",
+    "bounded-exploration",
+    "agent-interfaces-and-supplements"
   ]
 }

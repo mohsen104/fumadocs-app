@@ -1,0 +1,46 @@
+---
+title: "Read structure and collaboration diagrams"
+description: "Translate participants, relationships, and foundational abstractions into testable code boundaries."
+---
+
+## Work from roles and operations
+
+The first edition includes appendices for terminology, notation and supporting abstractions. Start with one public operation and trace the participants that collaborate. A role is a responsibility under the pattern; it may be implemented as a function, object or class. A participant name such as Product or Handler denotes its role within the design. Names such as CalendarReport and PdfOutput communicate the application’s actual vocabulary.
+
+| Evidence | What it communicates | Question before implementation |
+| --- | --- | --- |
+| Interface and implementation | Objects can satisfy a shared operation contract with different internal behavior. | What observable test must all implementations pass? |
+| Association through a stored reference | A participant knows or owns another object across calls. | Who establishes and frees the relationship? |
+| Temporary dependency | One operation calls another or accepts it as input. | Does the caller need durable ownership to do this? |
+| Inheritance | A subtype participates under a base abstraction and can access permitted behavior. | Do all client assumptions about the base remain valid? |
+| Factored collaboration | Participants split one operation across several boundaries. | Where do failures and return values cross? |
+
+A collection used by a pattern may be a list, set, map or lazy sequence with different ordering and lifetime. An API returning a nullable object needs an explicit absent-outcome convention. A cursor may need disposal. These are design details that the high-level structure does not capture. Add them in method contracts or tests.
+
+## Compare a structural view with a sequence view
+
+A structural sketch says the editor owns a history and depends on a renderer. A sequence diagram for Undo describes which operation uses history and how it restores state. Distinguish runtime calls made during Undo from static import dependencies. An undo implementation may use an in-memory stack or a persistent transaction log under the same domain API.
+
+<Mermaid label="Undo collaboration" chart={`sequenceDiagram
+  participant U as User
+  participant S as Session
+  participant H as History
+  U->>S: Request undo
+  S->>H: Read last accepted edit
+  H-->>S: Snapshot or no entry
+  S-->>U: Return visible editor state`} />
+
+A data type called `History` could expose only `push()` and `pop()`. Another consumer may need replay by sequence number. Keep the two application requirements separate when deciding whether to generalize. If undo needs a complete snapshot version, make that state explicit instead of relying on a mutable reference that happens to point to old data. Explain the ownership policy in one contract test for pushing and restoring a state.
+
+## Practice and solutions
+
+1. **Translate a diagram into code responsibilities.** A collection class exposes an Iterator. Which structural relationships and runtime steps matter?
+   - The collection supplies an operation to obtain an iterator. The iterator must access traversal state, while the caller uses only iteration methods. Draw the caller asking for a value twice and handling completion. If the traversal opens a resource, include cancellation or cleanup.
+2. **Decide who owns a wrapper.** A renderer wrapper adds audit metadata and a caller uses it for one export.
+   - The wrapper depends on the shared rendering contract and temporarily receives or owns the inner renderer for the operation. Document order if more wrappers are introduced. Callers should exercise the same checks of text encoding and errors.
+3. **Check an abstraction after adding a pattern.**
+   - Compare before and after implementation using the same executable observable contract. A switch replaced by a Strategy should give the same output for supported algorithm choices while isolating the intended change.
+
+## Reference
+
+- [Design Patterns first edition and appendix outline](https://www.pearson.com/en-gb/subject-catalog/p/design-patterns-elements-of-reusable-object-oriented-software/P200000009480)

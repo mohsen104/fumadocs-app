@@ -1,20 +1,54 @@
 ---
-title: "Location queries and indexes"
-description: "Read about proximity services and location-based lookup."
+title: "Location indexes, presence, and routing"
+description: "Combine spatial candidate queries with exact predicates, audience controls and road network costs."
 ---
 
-## Reading focus
+## Learning objective
 
-Read about proximity services and location-based lookup. Use the [book details](/docs/system-design-interview-vol-2) to locate the source.
+Choose a spatial search method, bound location freshness, and define the rules for a current route.
 
-## Worked scenario
+<Mermaid label="Radius search candidate flow" chart={`flowchart TD
+  A[Radius query] --> B[Cover intersecting cells]
+  B --> C[Fetch position candidates]
+  C --> D[Filter exact range and freshness]
+  D --> E[Authorize and return results]`} />
+
+## Radius search, spatial index precision and updates
+
+A spatial index reduces the number of points checked by grouping neighboring positions. A candidate search needs every cell overlapping the requested radius, followed by exact geometric distance to remove false positives. Very coarse cells inflate reads in dense areas. Very fine cells multiply lookups for larger radii. Position timestamps and TTLs prevent stale assets from appearing available. Perform a cheap authorization and freshness check before returning coordinates. Boundary and time tests matter more than a map image that simply looks correct.
+
+**Practice.** At a river crossing, one depot is 1 km away in straight-line distance and 8 km by road. Decide which distance each user query should apply.
+
+**Worked answer.** Use geometric radius for finding facilities within a logical circle, and road-network cost for travel recommendations. Explain distinct indexes or ranking stages, and test an asset on the neighboring cell boundary.
+
+## Nearby presence, privacy and fan-out
+
+Keep location presence ephemeral and model sharing relationships separately from the position feed. A user may publish only to a consented audience. Subscriptions can be regrouped by current areas to avoid updating every contact at every location change, and stateless reconnect can restore the authorized view. Coalesce frequent movement into a bounded update rate and expire silent devices. Deleting permission should stop delivery for all channels, so use versioned audience membership and limit cached access lifetimes.
+
+**Practice.** One user disables sharing while a friend has an old subscription and cached location. Define the semantics on both server and client.
+
+**Worked answer.** Revoke access under a new relationship version and stop sending data on the old subscription. Invalidate or expire cached values in the proposed privacy window and remove presence in the UI. Document delivery and leakage bounds for offline clients.
+
+## Map tiles, routing graphs and traffic
+
+Serve precomputed versioned tiles for spatial display, but route over a graph whose edge direction, permissions and cost capture the travel mode. Graph weights can include live traffic mixed with baseline estimates. A shortest-distance route may differ from the fastest route when congestion changes. Separate durable road updates from short-lived congestion signals. Cache tile resources by zoom, cell and data generation. Routing caches should include constraints and a freshness policy because a road closure can invalidate an answer.
+
+**Practice.** A delivery crossing is closed now but the corresponding map tiles remain cached for an hour. Which components must update immediately?
+
+**Worked answer.** Publish closure in the routing overlay and invalidate route results using affected road edge versions or TTL. Style tiles can refresh later if the product provides a current closure overlay and marks the underlying map generation.
+
+## Additional practice
 
 A dispatch screen finds drivers within 4 km. Use spatial cells to fetch a bounded candidate set, then apply actual distance and freshness checks. Neighboring cells matter at cell edges. Dense zones need smaller cells or a secondary filtering strategy to avoid hundreds of false candidates per request.
 
-## Exercise
+### Exercise
 
 Choose a cell resolution for a dense city and a rural area. Draw a request close to a cell edge and specify position update interval and retention.
 
-## Check your work
+### Check your work
 
 A driver just across the edge appears if in range. A stale record is excluded. Compare candidate counts before and after the precise distance filter.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)

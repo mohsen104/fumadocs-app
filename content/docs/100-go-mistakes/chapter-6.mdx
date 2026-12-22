@@ -149,3 +149,15 @@ func main() {
 ## Summary
 
 Clean functions and methods make mutation, lifetimes, and failure explicit. Choose receivers deliberately, treat named results with care, return true nils, inject I/O dependencies, and understand `defer` evaluation so cleanup code does what you think it does.
+
+## Specify method and cleanup semantics as part of the API
+
+A value receiver copies its receiver. If a receiver contains a slice or map, the copy can still share the referenced data. Use pointer receivers for mutations and noncopyable state such as a locked counter. Value and pointer method sets differ when checking interface satisfaction, even if Go implicitly takes an address for an addressable local variable when calling a method.
+
+A returned interface has a dynamic type and a dynamic value. Returning a typed nil pointer as an error typically produces a non-nil interface. Return a literal nil on success. Named results can help document related result values and let deferred cleanup assign a final error. Prefer explicit returns when the function has multiple long paths, and remember that a deferred closure can observe and modify named return variables.
+
+Deferred calls evaluate arguments and receivers when registered. A deferred closure can read the final value of a variable when it runs, which is a separate intent. Accept an existing reader for pure parsing and keep filesystem selection and cleanup in the caller. This admits in-memory tests and separates behavior from operating-system error handling.
+
+**Practice and answer:** A function defers emitting a status string before validation updates it. Replace the direct deferred call with a closure if the desired value is the final status. Add a test for the validation failure and assert the final status appears. For file output, decide whether a finalization error must change the returned error.
+
+[Go method sets](https://go.dev/ref/spec#Method_sets) and [defer, panic, and recover](https://go.dev/blog/defer-panic-and-recover).

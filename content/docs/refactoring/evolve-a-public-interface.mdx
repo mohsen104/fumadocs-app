@@ -1,0 +1,51 @@
+---
+title: "Evolve an interface in reversible steps"
+description: "Refactor a public operation with compatible wrappers, explicit commands, migration evidence, and rollback."
+---
+
+## Start from the consumer contract
+
+An inventory client has been calling an SDK function named `getAndReserve(assetId, true)`. It both fetches and changes availability. The boolean is ambiguous, and consumers run different versions of the SDK. An in-repository rename can use compiler feedback; externally versioned clients need a compatibility path. Start by recording arguments, result shape, status codes, emitted events, and idempotency guarantees. Separate a no-side-effect read query from the explicit operation selected by the boolean. Retain the original wrapper for consumers until they migrate.
+
+<Mermaid label="Expand and contract a public interface" chart={`flowchart TD
+  A["Expand: add explicit read and reserve"] --> B["Delegate the old entry point"]
+  B --> C["Migrate and measure clients"]
+  C --> D{"Old callers observed?"}
+  D -->|Yes| C
+  D -->|No| E["Contract under deprecation policy"]`} />
+
+## Migrate along one canonical path
+
+Implement old and new interfaces in terms of the same underlying behavior where possible. If an old read returns `null` for absence, an adapter can map a new tagged absent state back into `null`. Make the adapter’s translation explicit in a compatibility test. A field that previously echoed exact request text must preserve that text until the old contract expires.
+
+| Phase | Reservation example | Verification |
+| --- | --- | --- |
+| Expand | Introduce query and command entry points, keep existing old wrapper | Contract suite exercises both call forms |
+| Migrate | Move internal callers and track remaining authorized consumer usage | Counts and source search cover known consumers, including background jobs |
+| Contract | Remove compatibility after the published window | Owners confirm migration and rollback artifacts remain available |
+
+With remote state, a rollout can contain old and new clients concurrently. One canonical store or atomic migration guarantees are essential for writes that reserve one resource at a time. Replaying a request during rollout should not allocate another asset for the same retry identity. Run a coordinated deployment test including an old client to check that compatibility survives service version swaps. Avoid instrumentation fields that capture customer content. Use operational counts and supported version labels.
+
+## Compare inverse API moves
+
+- **Replace Parameter with Query** suits a dependency when the receiver has authoritative data and a clear lifetime. It reduces duplicate or inconsistent caller input.
+- **Replace Query with Parameter** supports a reproducible pure calculation using explicit inputs. Callers must agree on where to obtain them, and the caller can pass the wrong snapshot unless ownership is clear.
+- **Preserve Whole Object** communicates related inputs and prevents repeating field order at several call sites. Passing a huge entity across a narrow boundary can couple two modules, so prefer a small object type when possible.
+- **Replace Constructor with Factory Function** clarifies alternative creation policies or validation. Keep a constructor when instantiation is uniform and public subclassing is not being changed.
+- **Replace Function with Command** gives a multi-stage operation explicit state, trace and execution lifetime. Use a function for a straightforward transformation, or revert an unnecessary command object to a function while preserving the supported call signature.
+
+When a rare failure uses a numeric result code, replacing it with an exception changes the public contract. Introduce the typed boundary first if callers must keep decoding the old value. A precheck can clarify expected invalid conditions, while a time-sensitive precheck cannot guarantee a concurrent write will succeed. Keep backend validation as the source of truth.
+
+## Practice and solutions
+
+1. **Introduce a compatibility suite.** Define cases for an absent asset, a successful reservation, an already-reserved asset and a retried command.
+   - Run both APIs against a deterministic store, compare results through the documented translation and assert events or counters. A retry should map to the earlier command result if the ID and payload match. Tests need to observe resource state as well as the reply.
+2. **Plan for rollback.** An upgraded client starts using the new method while a service is still on the original backend version.
+   - Release server support for both contracts before activating or upgrading clients. Keep clients capable of following the old compatible path through the rollback window.
+3. **Find the stopping point.** No old calls appear in one day of traffic, but a maintenance job runs monthly.
+   - Cover the job’s execution period through version records, an explicit migration rehearsal, or owner validation. Missing sample traffic alone is not sufficient evidence to remove the function.
+
+## References
+
+- [Martin Fowler’s second-edition catalog](https://refactoring.com/catalog/)
+- [Parallel Change by Danilo Sato](https://martinfowler.com/bliki/ParallelChange.html)

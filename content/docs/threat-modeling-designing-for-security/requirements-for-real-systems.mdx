@@ -1,0 +1,43 @@
+---
+title: "Requirements for web, cloud, and identity"
+description: "Model practical trust failures and specify controls that can be verified in normal engineering work."
+---
+
+## Learning objectives
+
+Turn security properties into verifiable requirements for browser applications, shared infrastructure, credentials, human workflows and cryptographic services. This lesson develops first-edition chapters 12–16 through defensive design.
+
+## Write requirements by property
+
+| Property | Requirement for a delegated reporting tool | Evidence |
+| --- | --- | --- |
+| Identity | Service principals are verified for the intended environment and audience | Identities with correct and incorrect audience tested in a staging fixture |
+| Integrity | Report settings match the approved job specification | Conditional state transition and integrity check under duplicate delivery |
+| Privacy | Notifications omit report contents and derived personal data | Payload schema, provider retention review, and synthetic delivery inspection |
+| Availability | High-priority work receives capacity under queue saturation | Timed load test with a documented fallback for lower-priority work |
+| Accountability | Support approvals have named owners, scope and expiry | Policy record with search restricted to authorized auditors |
+
+A requirement should state what the design guarantees and where. When a control is shared, document the platform owner, how the application obtains assurance, and who responds when its condition is violated. Audit logs need independent protection from deletion by actors whose actions they record. Capture the context needed to interpret an event without collecting private payloads by default.
+
+## Web and cloud boundaries
+
+Review session state, browser-to-service requests, tenant scoping, account recovery and access to secondary copies. Separate customer workloads from support and build identities. Identify who controls the settings of managed storage, hosted services, outbound connectors and platform runtime. A storage provider may keep platform software current while the customer owns organization permissions, sharing policies, and retention. Add declared policies and check running state after rollout.
+
+Review lifecycle events including enrollment, suspension, offboarding, delegated access and recovery. Verify that identity claims are consumed in the intended service context and checked against current permissions. Privilege elevation needs a scope, reason, approver, expiry, and a safe fallback. An “allow” dialog needs concrete language about the affected workspace and action. Ask an unfamiliar operator to explain it, then check how often support handles errors or reversals.
+
+## Cryptographic dependencies
+
+Use established protocols and maintained libraries under a reviewed service configuration. Record the expected confidentiality, integrity and authentication properties and the boundary at which they end. Transport encryption protects a defined connection. After termination the service controls data access and storage separately. Track keys and certificates through creation, active use, rotation, revocation and recovery. Decide who can use the key, who can administer the policy, and which evidence can demonstrate both the configured and observed behavior. Include references to the applied versions of standards and support policies.
+
+## Exercise and solution
+
+A new provider will send status messages after a report completes. Draft requirements for enrollment, service authorization, user notifications, and protected key management.
+
+Use an owned registration with a narrow service role and an expiring credential. The provider receives only an opaque operation ID and approved status text and validates transport for the intended integration. Record a clear customer-facing view showing status and how to recover when delivery fails. Exercise credential rotation in staging, and observe that new workers can authenticate and old authorization is retired on schedule. Include no protected content in the event payload or status logs. Document the provider’s support and retention contract as assumptions requiring periodic evidence.
+
+## Sources
+
+- [Author’s first-edition contents and resources](https://adam.shostack.org/books/threat-modeling-book/supplemental)
+- [OWASP Application Security Verification Standard](https://asvs.owasp.org/)
+- [NIST digital identity guidelines](https://csrc.nist.gov/pubs/sp/800/63/B/4/final)
+- [NIST key management recommendations](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)

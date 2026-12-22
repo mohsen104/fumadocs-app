@@ -1,20 +1,72 @@
 ---
 title: "Architecture characteristics"
-description: "Read the discussion of architecture characteristics and their scope."
+description: "Discover structural and operational constraints, and give each quality a testable interpretation."
 ---
 
-## Reading focus
+## Learning objective
 
-Read the discussion of architecture characteristics and their scope. Use the [book details](/docs/fundamentals-of-software-architecture) to locate the source.
+Translate an operational concern into a measurable quality objective and design a check at the right scope.
 
-## Worked scenario
+## Architecture decisions and ongoing analysis
+
+An architecture establishes boundaries, styles and policies that affect how a system behaves or evolves. An architect identifies expensive-to-reverse decisions, names affected teams, and keeps the structure understandable as it changes. A broad architecture decision such as keeping payment settlement synchronous needs owners and failure goals. A package-internal helper can be decided locally. Review existing decisions as conditions change, and couple guidance to observable outcomes. Architecture work includes facilitating disagreement and ensuring adopted rules continue to serve the business.
+
+**Practice.** Classify choosing a list rendering helper and asking all teams to deploy through one queue. Who should participate?
+
+**Worked answer.** The helper has local effects and can be decided by its owner. The deployment policy affects change lead time and failure impact across teams. Involve operations and affected owners and define a baseline plus review date.
+
+## Strategic versus tactical thinking and technical breadth
+
+Designers solve immediate implementation problems and architects must also preserve future options. A design choice becomes architectural when its change cost, dependency reach, operational risk or governance impact spreads beyond one component. Technical breadth helps compare capabilities while relying on specialists for deep verification. Write down business drivers and tie trade-offs to the relevant scope. A proof of concept is worth running when an uncertain assumption changes the decision, especially before recruiting teams to own new infrastructure.
+
+**Practice.** A team proposes changing serialization at a popular service boundary. Distinguish local implementation choices from the shared strategy.
+
+**Worked answer.** A service can change internal data representation locally. A wire schema affects every consumer and durable message replay, so assess compatibility, deployment sequence, and a measured failure budget before governing the change.
+
+## Operational, structural, and cross-cutting qualities
+
+Operational qualities describe runtime behavior, such as recovery time. Structural qualities describe how a design can evolve, such as separation of deployment responsibilities. Cross-cutting concerns such as authorization and audit can constrain multiple components. Give each quality a stimulus, environment, response, and measurable threshold. Separate software architecture from product feature names so a statement such as adding reporting resolves into its availability, freshness, data retention and access characteristics. Prioritize qualities because maximizing one can undermine another.
+
+**Practice.** Define two measurable quality objectives for publishing an incident report during peak load and name a conflict.
+
+**Worked answer.** One objective is “95% of saved reports render within one second at 60 concurrent authors.” Another is “operator edits are searchable within two minutes.” Report freshness and load isolation can compete if indexing blocks writes.
+
+## Deriving and prioritizing qualities from domain concerns
+
+Listen for business risks behind vague goals. “We cannot be late” might imply responding promptly to a customer, completing a bank batch before a deadline, or avoiding slow releases. Ask about failures, affected users, existing evidence and a reasonable target. Qualities can be implicit, such as recoverability for an audit workflow. Limit decision-driving qualities to those that materially change the design, and name the owner who will verify them. Document thresholds and competing values before selecting a style.
+
+**Practice.** A depot manager says “availability matters more than cost.” Find what counts as available and where trade-offs are acceptable.
+
+**Worked answer.** Ask which actions must remain usable after failures, whether read-only fallback qualifies, and what evidence is used. Agree on different targets for scheduling and historical reports if their business impact differs.
+
+## Metrics, structural checks, and fitness functions
+
+An architectural fitness function is a repeatable observation about an agreed property. Runtime load tests can verify bounded response time. A structure check can detect forbidden module dependencies. An operational release check can validate recovery procedures or audit evidence. Decide whether failure blocks merges, creates an alert or opens a time-bounded exception. Guardrails need true positives, ownership and maintenance. A weak proxy such as number of services does not measure independent ownership or quality by itself.
+
+**Practice.** Design a check for a reporting module that must not import billing’s database client. Decide how to handle historic exceptions.
+
+**Worked answer.** Enumerate forbidden import paths and run a dependency check in CI. Record any legacy exception with an owner and expiry, then demonstrate that a deliberately disallowed import is rejected.
+
+## Architecture quanta and scoped qualities
+
+A quality constraint can apply to one workflow or deployable unit instead of the entire estate. A design may have a real-time path and a nightly batch with different needs. Identify independently deployable, cohesive units together with the tightly coupled dependencies needed for service. If a synchronous dependency prevents the workflow from working on its own, its availability and rollout are part of the effective scope. A shared runtime or lake can still impose change coordination. Write objectives per user-visible capability, then verify their dependency assumptions.
+
+**Practice.** Dashboard display and settlement export share one datastore and fail together when it is unavailable. Do separate deployment pipelines make them independently reliable?
+
+**Worked answer.** They may deploy separately, but the shared runtime dependency means they still fail together. Scope runtime objectives accordingly. Reuse may still be right if availability requirements permit it, and separate projections or durable staging can reduce blast radius if needed.
+
+## Additional practice
 
 The operations team wants a dashboard that is fast and available during reporting peaks. Specify the user action, load, threshold, and fallback separately. A response-time percentile for active cases captures a different quality than a monthly availability target for creating cases. Keep each quality connected to a stakeholder and a metric.
 
-## Exercise
+### Exercise
 
 Write three measurable quality scenarios for a case management product. Give each a load, a failure condition, or an operational threshold and identify competing targets.
 
-## Check your work
+### Check your work
 
 Another engineer can derive a test from each scenario. The exercise identifies one explicit trade-off, such as stronger freshness versus lower response time.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/)

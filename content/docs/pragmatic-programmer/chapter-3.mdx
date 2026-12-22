@@ -142,3 +142,15 @@ Debugging improves when failures are reproducible and assertions speak clearly.
 ## Summary
 
 Chapter 3 argues that craft depends on sharp basic tools: plain text, shells, editors, VCS, disciplined debugging, text power, and written memory. Mastery here buys speed and calm when production is on fire.
+
+## Workshop: build a reproducible diagnosis
+
+Archive fixtures as plain text when review and interoperability matter. Define an encoding, schema, and version to prevent differently formatted files from producing apparent regressions. A terminal pipeline should be small enough to inspect and should preserve original records when reporting counts. When using shell exports in automation, quote paths and test the exit result at each boundary so a failed read cannot produce a misleading empty report.
+
+Suppose package labels appear twice after a dependency update. Preserve one redacted input and expected output, locate the narrowest function that diverges, and compare a known good revision with a failing one. The failing fixture can make version-control bisection faster. Use an engineering notebook to record the revision, command, result, and remaining hypotheses. Test a competing hypothesis before interpreting a correlation as causation.
+
+**Exercise:** Write a reversible reproduction process for duplicate labels without modifying the originals.
+
+**Sample answer:** Copy a minimal fixture to a temporary directory, inspect the renderer’s Git revision history, run the same isolated test on known-good and known-bad revisions, and record the first behavior change. If both revisions fail, check configuration and inputs before assigning the defect to a commit.
+
+[Publisher’s edition scope](https://www.pragprog.com/titles/tpp20/).

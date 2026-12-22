@@ -1,5 +1,17 @@
 {
   "title": "The Software Engineer's Guidebook",
   "defaultOpen": false,
-  "pages": ["index", "career-and-impact", "ownership-and-delivery", "collaboration-and-influence", "technical-judgment", "leading-and-growing-others"]
+  "pages": [
+    "index",
+    "career-and-impact",
+    "ownership-and-delivery",
+    "collaboration-and-influence",
+    "technical-judgment",
+    "leading-and-growing-others",
+    "career-decisions",
+    "development-and-feedback",
+    "lead-a-production-project",
+    "staff-engineering-portfolio",
+    "learning-deliberately"
+  ]
 }

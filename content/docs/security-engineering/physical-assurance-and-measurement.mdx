@@ -1,0 +1,54 @@
+---
+title: "Physical assurance and evidence"
+description: "Connect the same engineering guarantees to facilities, metering, physical custody, and continuity."
+---
+
+## Learning objectives
+
+Explain why barriers, detection and response must work together, distinguish measured values from verified decisions, and specify governance for physical and hardware assurance. This lesson develops defensive themes from third-edition chapters 13–16, 18 and 23 using civilian settings.
+
+## Physical protection and response
+
+A physical control supports a claim by delaying unauthorized access, recording abnormal events, or giving responsible personnel time to respond. Combine barriers at the right boundary, sensor verification, safe exits, accessible operation and a response owner. A protective layer can create a safety problem if emergency use is poorly designed. Evaluate ordinary and exceptional conditions, maintenance, power loss, sensor outages and false alarms. Test response time and escalation with a supervised rehearsal that does not reveal facility-control implementation details.
+
+An alarm is useful when the responding team can classify what happened, establish which asset is affected and perform a safe action. Tune handling to the operational context. Frequent unwanted alerts can cause desensitization and ignore meaningful signals. Independence has value: a monitoring signal that can report outages in a separate channel provides evidence during local failure. Practice the handoff when an operator is unavailable.
+
+## Measurement, seals, and evidence
+
+Meter data is evidence from a device and workflow with calibration, origin, clock and handling assumptions. For climate-controlled transport, store timestamp, device identity, calibration status and measurement uncertainty. Establish chain of custody for devices and batches. Define the allowed time window and independent checks. Confirm who can modify a threshold or replace a device and where that action is recorded. Reconcile important decisions with an independent record so a single sensor failure or mistaken mapping cannot decide the outcome.
+
+A printed document, labeled container, or tamper-evident seal has evidentiary value only with a known baseline and inspection process. Record issuing owner, expected identity, receiving procedure, unexpected condition and follow-up. Evidence of tampering is not a guarantee that every manipulation can be detected. Select which risks are important for the product, ensure people can recognize ordinary variation, and periodically verify reference materials and response procedures.
+
+For a usage-based billing service, distinguish the observed measurement, the applied tariff, and the final financial record. A replacement meter can have a new identity and a different starting value; preserve the handoff record so reconciliation does not treat the replacement as additional usage. A prepaid credit allocation has a separate authorization and settlement history. Mark disconnected or late data explicitly, correct verified billing mistakes with attributed entries, and separate the roles governing tariff changes from roles that record observations. Compare meter totals with a reviewed billing sample before posting final charges.
+
+Printed credentials for the laboratory carry an issuer, an issue date, a receiving location, and a lifecycle state. The receiver verifies the credential with the issuer’s trusted record, checks the container for evidence of unexpected handling, and logs discrepancies separately. Record ordinary printing defects and damaged seals in the receiving procedure so staff know what they can recognize consistently. Use synthetic failed and valid samples to measure review consistency. A label that looks ordinary does not establish the recorded handoff, and an unexpected mark may reflect handling rather than malicious activity.
+
+## Independent authorization and resilience
+
+For a high-consequence civilian workflow, split control across roles with genuinely distinct authority. A utility maintenance action can require an authorized proposal, separate approval, and verified execution state. Confirm who manages approvals, ordering, revoke rights, role changes, and recovery when a person is unavailable. Test independence by checking that no single ordinary principal can both initiate and release an exceptional action. High-consequence defense and communications contexts motivate these governance principles. Technical details of weapon systems and military countermeasure workflows are outside this lesson.
+
+Plan essential communications to remain trustworthy when a channel or supplier fails. Specify approved fallback channels and who can make declarations, distinguish verified service status from rumor, and rehearse alternate operating procedures. Record what was communicated, through which source, when guidance was updated and how recipients validate authority. Redundant communication paths can depend on the same identity service or provider. Test shared dependencies and user accessibility in rehearsals.
+
+## Hardware and residual risk
+
+A hardware-backed service can constrain key handling or protect a narrowly defined operation. It still depends on correctly authorized callers, maintenance and recovery planning, and the security properties of the surrounding system. Treat evaluations, attestation and certificates as evidence scoped to a product version, implementation and environment. Assess the cost of supported replacements, emergency recovery and privacy of stored evidence. Apply proportionate hardware assurance and document any sensitive workload that falls outside the protection boundary.
+
+**Worked assurance contract:** a laboratory uses a managed hardware security module for custody records. Its assurance claim applies to the named module and approved service roles. It does not by itself guarantee that a deposited record describes a real event. The application still verifies operators and storage access, and the receiving staff compare the record with the sample in custody. Exercise module recovery with a staging-only key and the approved provider workflow, verify which callers are permitted to sign after restoration, and record the replacement version and expected continuity window. If a provider’s evaluation applies to a different model or firmware version, request applicable evidence and retain the gap instead of carrying the old claim forward.
+
+## Exercise and solution
+
+A laboratory records temperature and custody changes for samples in transit. Define a protection and evidence plan that continues during a connectivity outage.
+
+A workable design assigns asset owners, verifies identity during transfer, keeps a signed or otherwise protected custody record with clear event times, and flags a sensor whose calibration is unknown. Require supervisor review for contradictory reports, and store only the evidence needed for the receiving decision. Document an offline verification method and overdue alert escalation. Rehearse a device replacement and a partial outage with mock labels and records. Validate that a separate person reviews exceptional custody changes and that an authorized receiver can identify delayed or incomplete evidence.
+
+## Review response capacity and custody evidence
+
+In a controlled rehearsal, three synthetic reports arrive from independent measuring stations. One measurement is older than its decision window, one calibration is overdue, and one account reports an asset that it no longer owns. Record evidence quality separately from the value itself. Require a named reviewer for other sources and identify which receiving decision is safe to make while evidence is incomplete. Use a signed custody record under supported infrastructure if provenance properties require it and retain an auditable decision owner.
+
+**Practice:** define a two-person exception workflow for transferring a sensitive civil asset during a network outage. A defensible solution gives each person an independent verification method, documents unsafe conditions for proceeding, and establishes how records reconcile against the authoritative inventory afterward. It also defines who is responsible when expected personnel or communications are unavailable. A separation-of-duties requirement applies to the demonstration as well as the normal process.
+
+## Sources
+
+- [Ross Anderson’s third-edition chapter listing](https://www.cl.cam.ac.uk/archive/rja14/book.html)
+- [NIST security and privacy controls, including physical and environmental protection](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)
+- [NIST systems security engineering guidance](https://csrc.nist.gov/pubs/sp/800/160/v1/r1/final)

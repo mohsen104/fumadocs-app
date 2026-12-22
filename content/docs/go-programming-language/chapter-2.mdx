@@ -144,3 +144,15 @@ func loadClean() error {
 ## Summary
 
 Chapter 2 establishes Go’s structural grammar: names, visibility, declarations, zero values, types, packages, and scope. Clean structure here prevents entire classes of API and shadowing bugs later.
+
+## Workshop: keep names, identities, and units visible
+
+A service reads an account key and a duration from configuration. An alias gives another spelling to the same type, while a defined type creates a separate type identity. A distinct AccountID or Timeout helps at a boundary where values otherwise share a representation. Conversion requires care when a duration input represents seconds but Go's time.Duration is counted in nanoseconds. Convert units at the boundary and keep the result typed.
+
+Function-local scope matters with short declarations. A nested block may declare a new variable with the same name as an existing variable in an outer block. A short declaration in the same block can reuse existing variables when their types match and at least one non-blank variable is new. In a parsing function, choose scopes so an error cannot be lost between a nested branch and the return.
+
+Package-level initialization can execute code before main. Prefer explicit construction for dependencies whose startup can fail, particularly I/O. A small package with unexported representation and exported behavior can maintain invariants while keeping call sites readable.
+
+**Exercise and answer:** Use separate defined types for completed-order counts and expected durations. Confirm assignment between the two fails at compile time without conversion, and build tests for parsing missing, zero, and negative duration. Keep defaults separate from the parse operation so a malformed required property cannot become a valid default accidentally.
+
+[Go declarations and scope](https://go.dev/ref/spec#Declarations_and_scope).

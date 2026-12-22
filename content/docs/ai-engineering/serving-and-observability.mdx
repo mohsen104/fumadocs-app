@@ -1,20 +1,29 @@
 ---
 title: "Serving, cost, and feedback"
-description: "Read about inference optimization and operations."
+description: "Measure inference bottlenecks and build a monitored rollout with useful feedback."
 ---
 
-## Reading focus
+## Understand time and memory
 
-Read about inference optimization and operations. Use the [book details](/docs/ai-engineering) to locate the source.
+Inference usually includes prefill, where the system processes the initial prompt, and autoregressive decoding, where it produces new tokens sequentially. Prefill contributes to time to first token, together with queueing and infrastructure work. Inter-token latency describes the pace after the response starts. A result can stream quickly at first but still complete late if decoding or downstream validation is expensive. Keep service-level timings, token counts, and p50/p95 by request class.
 
-## Worked scenario
+The model's weights and key-value cache share device memory with active inference work. Cached keys and values avoid reconstructing previous token state at each new token. Long sequences, large batches, and more layers or attention dimensions can increase memory pressure. Smaller models, lower precision, shorter prompts, output caps, and fitting the model to hardware can help. Benchmark representative input/output lengths rather than relying on peak throughput. Continuous batching uses free slots as requests complete, improving utilization at a potential cost to per-request scheduling fairness. Preempt or cap low-priority long jobs so short interactive work is not starved.
 
-A support assistant has a peak concurrency limit and a cost target per useful resolution. Reduce repeated work by caching versioned retrieval results within the same tenant. Capture model and prompt versions with aggregate timing and failure codes, and redact sensitive fields before persisting logs.
+## Build the operating path
 
-## Exercise
+A gateway routes requests by model capability, policy, and resource budget. A compact model may handle routine reports, while a fallback may handle specific validated failures. Limit retries by deadline and failure type, and track duplicate work. Cache deterministic components such as versioned retrieval and stable prompt prefixes where scope can be enforced. Include tenant, document revision, model or schema version as appropriate, and avoid cross-tenant caching of derived evidence.
 
-Estimate a per-resolution budget including retries and escalation. Simulate a provider outage using a stub and define a degraded experience.
+Typed tracing connects retrieval, generation, validation, and downstream decisions. Keep redacted or aggregate logs, and register model, prompt, and index versions with request outcome. Track factual support, unsupported replies, review rate, and latency alongside infrastructure health. A user reaction is a signal, and a reviewer-confirmed correction is stronger evidence. Selection effects matter: users who provide feedback differ from those who silently abandon the tool. Group and review feedback before adopting it as training data.
 
-## Check your work
+## Worked example and exercise
 
-Responses stay within a bounded retry budget, the monitoring event contains no raw customer text, and the fallback reports that a human action is needed.
+For 1,000 requests, base calls cost $12 total, 100 fallbacks cost another $8, and 850 requests end with a reviewer-verified useful result. Compute model spend per useful result. Then choose a failure rehearsal and production signal.
+
+The result is $20/850, about 2.35 cents. Add human review and infrastructure costs when reporting a full business unit cost. Rehearse a provider outage with a stub. Assert that the application stops at its deadline, routes to a deterministic review message, and emits version-tagged failure metrics without raw customer details. Alert on rising deadline misses and verified loss of quality rather than spending alone.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/ai-engineering/9781098166298/)
+- [Author companion and resources](https://github.com/chiphuyen/aie-book)
+- [PagedAttention paper](https://arxiv.org/abs/2309.06180)
+- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)

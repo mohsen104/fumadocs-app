@@ -1,0 +1,20 @@
+---
+title: "Changing schemas without breaking readers"
+description: "Design reader and writer compatibility across persistent records, RPC and events."
+---
+
+## Learning objective
+
+Design reader and writer compatibility across persistent records, RPC and events.
+
+## Wire formats, reader and writer schemas, and version skew
+
+Encoder choices govern interoperability and what can change without reinterpreting data. JSON field names are easy to inspect, and a schema still matters for distinguishing absent, null and malformed values. Tagged binary formats can be compact. A numeric field tag must retain its meaning after clients ship. Avro resolves stored writer records against a reader schema, so the producer’s schema must be available. A service call spans mixed live versions during rollout. An event consumer may reread years-old payloads. Contract tests must include the oldest durable message version the service promises to support.
+
+**Practice.** A distance field changes from whole kilometers to decimal meters. Design a rollout while old consumers and old messages remain.
+
+**Worked answer.** Introduce a separately named meters field and state its unit. Deploy tolerant readers first and test both field shapes. During the transition, dual-write consistent values where needed, keep conversion in a read adapter, and remove the old field only after compatibility and retention conditions are satisfied.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/)

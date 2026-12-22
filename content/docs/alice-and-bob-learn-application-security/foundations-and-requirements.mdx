@@ -1,0 +1,53 @@
+---
+title: "Security foundations and testable requirements"
+description: "Turn project risks into observable safeguards before building a web feature."
+---
+
+## Learning objectives
+
+Define protection goals for a web feature, express each as a testable requirement, and place safeguards at the boundaries where engineers can enforce them. Bring a simple API and data model. This lesson develops concepts from the first edition’s chapters 1–3.
+
+## Start with the consequence
+
+The confidentiality of a project report means only entitled people can read it. Integrity means the report reflects the intended project and approval state. Availability means authorized staff can obtain it within an agreed time. The consequences determine the relative priority. A stale approval status can be worse than a delayed report if the report drives decisions. Agree on the user-visible behavior for unavailable data before designing retries.
+
+Assume breach means designing for a component or credential to fail. Give the export worker access to its own queue and the objects needed for active requests. Add independent checks at enqueue, generation, and download. Independence matters because repeated checks can share a stale policy or the same overly broad credential. Remove dormant endpoints, default credentials, and old support interfaces to shrink the surface. Keep a resolved dependency inventory and ownership for updates, because third-party code occupies the same execution context as the application. Document who may approve temporary elevated access and how it expires. A secret name or undocumented route provides no authorization guarantee.
+
+Usable security makes the intended behavior easy. An access prompt that displays the action, account, and scope can help an approver make a decision. An authentication factor is a distinct category of evidence, such as something held or known. Two passwords place both challenges in the same category. Support account recovery as a first-class design because it can confer the same authority as a primary sign-in.
+
+## Use requirements with observable outcomes
+
+| Goal | Requirement | Evidence at release |
+| --- | --- | --- |
+| Confidential reads | Every successful export read checks the active viewer, project scope, and report retention status | Fixtures for an owner, nonmember, suspended account, and expired export |
+| Integrity at ingest | The API accepts one validated report type, rejects unknown properties, and gives the query engine filter values as bound parameters | Review the request schema and integration-test an ordinary report name with punctuation |
+| Browser isolation | The deployment defines a resource-loading policy and controls embedding of sensitive pages | Check the intended Content Security Policy and frame policy in staging, then confirm supported workflows |
+| Resilient recovery | An encrypted backup is restored into a segregated environment and subjected to integrity and authorization checks | Restore log, owner, and test result associated with the deployed version |
+
+Complete a requirement with an owner and an observable limit. An upload flow needs an allowed content policy, size and execution bounds, private storage, and a deletion rule. Keep transmission on HTTPS. Use supported libraries for encryption at rest, assign keys to owners, and make recovery policy explicit. Password verification should use the platform’s supported password-hashing facilities and current guidance. Keep passwords, tokens, and sensitive URL parameters out of logs because URLs and telemetry may travel beyond the original service. Validate incoming data’s shape and meaning, keep data separate from commands, and encode content for the exact output context. HTML, JavaScript and a SQL value are different contexts.
+
+### Modern browser checks
+
+Use Secure and HttpOnly when appropriate for a session cookie and choose a SameSite setting based on the authentication flow. Domain and Path affect cookie scope. Secure controls transport and HttpOnly limits JavaScript access. Neither changes the application’s authorization policy. Consider CSP, HSTS, Referrer-Policy, X-Content-Type-Options and modern Permissions-Policy as appropriate. Treat first-edition discussions of obsolete browser headers as history and confirm support from browser documentation before rollout. A CSP report-only rollout can expose legitimate dependencies that need redesign or an explicit source policy.
+
+## Review the design early
+
+A report scheduler with a global service identity has an authorization design problem even if handler code matches its specification. A well-scoped scheduler with a handler that forgets verification has an implementation defect. Partition the scheduler, queue, worker, and download service to enforce separate responsibilities. Store secrets in a managed service. Keep production exports out of developer environments and review framework defaults such as error output and permissions. A privileged workflow can require an additional confirmation or recent authentication while still applying server-side authorization and request-integrity checks. Restore rehearsal is part of the design because a forgotten backup can silently undo tenant partitioning.
+
+## Exercise and solution
+
+A team proposes a report API, a worker, a storage bucket, an email notification service and a copy of production data for testing. Write one positive requirement and one denial or failure expectation for each boundary.
+
+- **API to worker:** a queued job references a validated report ID and project. The worker independently verifies the project's identity and storage scope, and marks invalid jobs rejected.
+- **Worker to storage:** its identity can create only project-scoped objects under the job contract. Reads and deletion are handled by separate roles.
+- **Notification to recipient:** the notification carries a status identifier and no report body. Access is checked when the recipient follows the authenticated status page.
+- **Production to testing:** use generated fixtures and require a separate reviewed process for any exceptional data handling. Verify that production credentials fail in the test environment.
+
+**Check your work:** if the product owner cannot tell whether the requirements passed from a release record, the requirements need observable criteria.
+
+## Sources
+
+- [First-edition table of contents](https://www.wiley-vch.de/en?isbn=9781119687351&option=com_eshop&view=product)
+- [OWASP Application Security Verification Standard](https://asvs.owasp.org/)
+- [MDN browser cookie reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
+- [NIST authentication guidance](https://csrc.nist.gov/pubs/sp/800/63/B/4/final)

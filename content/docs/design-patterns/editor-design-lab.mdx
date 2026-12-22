@@ -1,0 +1,105 @@
+---
+title: "Design an incident runbook editor"
+description: "Combine Composite, Strategy, Command, Iterator and other patterns through observable requirements in an original editor."
+---
+
+## Derive the design from independent changes
+
+An internal editor displays incident runbooks as headings, checklist sections and plain lines. It must export readable text, undo a local edit, and find unresolved checklist items without exposing its tree representation. Future themes must use a consistent family of components, and compliance views may add a banner with no change to content. Establish one requirement and expected behavior per design decision.
+
+<Mermaid label="Runbook editor collaborators" chart={`flowchart TD
+  A["Editor session"] --> B["Runbook tree"]
+  A --> C["Command history"]
+  B --> D["Traversal"]
+  D --> E["Plain text renderer"]
+  D --> F["Audit renderer"]
+  C --> B`} />
+
+| Concern | Stable contract | Design choice |
+| --- | --- | --- |
+| Nesting | Every node belongs to the document tree and has a stable ID. | Composite represents a section and its nested items. |
+| Formatting | Output takes the same document and can vary independently of edit commands. | Strategy is a replaceable renderer. |
+| Editing | A command records what it changed and undo is ordered. | Command shifts execution into an explicit operation and history. |
+| Traversal | Consumers walk nodes without retaining its mutable backing collection. | Iterator keeps traversal protocol separate from tree representation. |
+| New analysis | Compliance and outline operations can be added while node kinds are stable. | A Visitor can keep operations grouped by purpose. |
+| Cross-family visual consistency | A theme supplies a compatible heading, panel and task marker. | Abstract Factory groups theme products once multiple themes have incompatible styles to coordinate. |
+
+A renderer wrapper that adds a compliance banner can be a Decorator when it has the same interface as the wrapped renderer. If products also vary by backend such as canvas and text, consider a Bridge between display policy and the drawing target only after there are actual independent axes. A single config value keeps a single renderer simple.
+
+## Implement a tiny local command and both renderers
+
+The demonstration uses immutable tree nodes and a short-lived session. A production editor should choose whether it uses full snapshots, inverse commands or operation logs based on editing concurrency and storage. A full snapshot is simple for a small tree. Large documents often benefit from structural sharing or bounded history. For shared editing, blindly restoring an old whole-document snapshot can overwrite someone else’s update.
+
+```ts
+type Runbook = Readonly<
+  | { kind: "line"; text: string }
+  | { kind: "section"; title: string; children: readonly Runbook[] }
+>;
+
+type Renderer = (document: Runbook) => string;
+
+function* walk(document: Runbook): Generator<Runbook> {
+  yield document;
+  if (document.kind === "section") {
+    for (const child of document.children) yield* walk(child);
+  }
+}
+
+const plain: Renderer = (document) =>
+  Array.from(walk(document), (node) =>
+    node.kind === "line" ? node.text : node.title,
+  ).join("\n");
+
+const audit: Renderer = (document) => {
+  const count = Array.from(walk(document)).filter((node) =>
+    node.kind === "line" && node.text.startsWith("OPEN:"),
+  ).length;
+  return "Unresolved checks: " + count;
+};
+
+type Edit = (document: Runbook) => Runbook;
+
+class EditorSession {
+  #history: Runbook[] = [];
+  constructor(private document: Runbook) {}
+  apply(edit: Edit): void {
+    const next = edit(this.document);
+    this.#history.push(this.document);
+    this.document = next;
+  }
+  undo(): void {
+    const beforeEdit = this.#history.pop();
+    if (beforeEdit !== undefined) this.document = beforeEdit;
+  }
+  print(renderer: Renderer): string {
+    return renderer(this.document);
+  }
+}
+
+const session = new EditorSession({
+  kind: "section", title: "Recovery", children: [{ kind: "line", text: "OPEN: verify backups" }],
+});
+if (session.print(audit) !== "Unresolved checks: 1") throw new Error("initial count");
+session.apply((document) => document.kind === "section"
+  ? { ...document, children: [...document.children, { kind: "line", text: "OPEN: drain work" }] }
+  : document);
+if (session.print(audit) !== "Unresolved checks: 2") throw new Error("edit count");
+session.undo();
+if (session.print(plain) !== "Recovery\nOPEN: verify backups") throw new Error("undo");
+```
+
+Here each editing function plays the Command role and the history holds internal snapshots. A richer object is useful if clients need edit IDs, parameter validation and a description for history UI. The minimal example applies an edit and restores one state. Durable redo and collaborative undo need explicit version checks. Importers also need to enforce depth limits if the recursive traversal could receive hostile or incorrectly generated content.
+
+## Practice and solutions
+
+1. **Add an outline renderer** that emits only section titles.
+   - Filter by `kind === "section"` while walking. Reuse the iterator so rendering does not depend on how sections store children. A visitor may be useful when there are several operations with distinct behavior for every node kind.
+2. **Add a banner without changing edits.**
+   - Wrap the existing renderer with a new function accepting the same `Runbook` argument and returning text with a banner. The caller can choose order when several wrappers are composed. Verify it wraps audit and plain output consistently.
+3. **Choose how to undo a saved edit when two editors worked on the same runbook.**
+   - Avoid restoring the original global state. Use versioned, conflict-checked operations or calculate a meaningful inverse against the latest accepted version. The right semantics depend on product rules for conflicting edits.
+
+## References
+
+- [Design Patterns first edition](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610)
+- [JavaScript iteration protocols](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols)

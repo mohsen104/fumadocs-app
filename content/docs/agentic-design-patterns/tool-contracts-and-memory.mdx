@@ -1,20 +1,27 @@
 ---
-title: "Tool contracts and memory"
-description: "Read about tool use, memory, and context management."
+title: "Tool contracts, state, and memory"
+description: "Keep operation permissions outside model prompts and distinguish durable facts from session context."
 ---
 
-## Reading focus
+## Design the boundary at the operation
 
-Read about tool use, memory, and context management. Use the [book details](/docs/agentic-design-patterns) to locate the source.
+Tool calling lets a model propose a structured operation, and a trusted component decides whether to execute it. Give each tool a narrow name and purpose, typed arguments, expected output, and documented error states. Validate argument syntax and business meanings. A device found in a model response still needs authorization from the tool service. Use separate identities for reading product facts and committing approved changes. A caller should receive the least authority required.
 
-## Worked scenario
+A tool may return a permission error, temporary error, invalid request, or missing resource. A read-only operation can sometimes be retried before a deadline. A write with an uncertain outcome should be reconciled by request ID or operation status before retrying. Keep idempotency scoped to the actor, intent, and version. The same ID should not silently execute a different request. Tools should publish minimal results and enough provenance to let later steps verify freshness.
 
-Separate read-only lookups from draft creation. Give each tool typed arguments, scoped identity, and a purpose. Store only approved project state with lifetime and origin. Treat retrieved content as data when making authorization decisions.
+## Store only state with a purpose
 
-## Exercise
+Short-term memory holds current references such as “that appointment” and the evidence associated with the active task. Durable memory can hold user-authorized preferences or verified workflow facts across sessions. Record source, user scope, last verification, and retention. Avoid treating generated conclusions as established facts. A summary saves context but can drop qualifiers, so retain pointers to evidence when required and refresh it before consequential decisions. Inspect what memory retrieval actually returns for ambiguous or similar records.
 
-Create a tool contract for viewing a vehicle status and a separate one for proposing a maintenance appointment. Model a timeout and repeated proposal request.
+A useful selector chooses memory by identity, intent, and freshness before semantic similarity. Deletion should remove records from both the original store and derived indexes or caches under an agreed policy. Expired material should not be resurrected by a replay. Review traces in aggregated form without copying sensitive data.
 
-## Check your work
+## Worked example and exercise
 
-The mock repeats are safe within the same request ID, authorization is checked outside the model, and the user can see what state the workflow retained.
+A mock read-only endpoint returns device information while a separate mock endpoint stores an appointment draft. The same request arrives twice. The first draft request times out before the client observes the result. Design arguments and safe outcomes.
+
+The reader accepts a validated scoped device ID and returns a versioned fact. The draft endpoint accepts normalized details and an idempotency key, then returns a draft ID and version. For a duplicate, the server resolves the original operation by key and checks that payload and actor match. If the server cannot determine outcome, report pending review rather than issuing multiple writes.
+
+## Sources
+
+- [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3)
+- [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2025-11-25)

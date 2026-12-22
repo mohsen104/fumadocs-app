@@ -4,7 +4,10 @@
   "pages": [
     "index",
     "service-granularity",
+    "carving-components",
     "data-ownership-and-migration",
-    "distributed-workflows"
+    "sharing-and-contracts",
+    "distributed-workflows",
+    "evidence-and-data-products"
   ]
 }

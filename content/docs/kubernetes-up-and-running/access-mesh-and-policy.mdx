@@ -1,0 +1,42 @@
+---
+title: "Access control, application security, mesh, and policy"
+description: "Separate permissions at the API, traffic identity, process constraints, and admission policy."
+---
+
+Separate permissions at the API, traffic identity, process constraints, and admission policy.
+
+## Core concepts
+
+### Identity and scoped RBAC
+
+Authentication establishes a user or service account identity, and authorization evaluates verbs and resources. A Role binds namespaced permissions within a namespace through a RoleBinding. A RoleBinding can reference a ClusterRole and still scope named access to its own namespace. ClusterRoleBinding grants its role across applicable cluster scope. Verify the account's actual permission and review bindings affecting sensitive objects, including role management itself.
+
+### Mesh data plane and trade-offs
+
+A service mesh can attach workload identity, mutual TLS, telemetry, and controlled traffic splitting through a data plane. Encryption authenticates peers when identities and trust bundles are configured correctly. Application permission decisions remain the application's responsibility. Plan for certificate rotation, added failure modes and latency, and monitoring coverage for both proxied and direct paths. A small deployment may gain sufficient observability and transport protection without a mesh.
+
+A mesh rollout commonly requires separate evidence for identity, routing, and observability. Route a small controlled request subset to the new service version, compare results by revision, and inspect retries and endpoint failures for the proxy and the app. Check whether encryption and identity cover traffic leaving the mesh and whether sidecars or other data-plane components affect resource requests.
+
+### Controls around a Pod
+
+Apply least privilege in both kernel and API boundaries. A security context can select a non-root user, drop capabilities, and constrain privilege escalation. Pod Security standards can apply policy at the namespace boundary. A NetworkPolicy limits traffic when the network implementation supports it, and explicit ingress and egress dependencies should be tested. Use separately scoped work identities and avoid mounting Kubernetes API credentials into workloads that do not use them.
+
+### Policy in admission and audit
+
+Admission evaluates an authorized API operation before persistence. Validation can reject risky manifests, while mutation can add approved defaults. Gatekeeper uses policy templates and constraints to describe checks, and audit can identify existing resources that violate them. Establish a warning or audit phase, review exceptions with an owner and expiry, and monitor decision latency and replica availability before enforcing everywhere.
+
+A template defines the policy logic and a constraint applies it to the intended resources. Verify a compliant workload and a workload missing a required label, first through a server dry run in a local cluster. Define whether API operations can proceed if an admission dependency is unavailable and test that behavior with an agreed recovery plan.
+
+## Practice
+
+An export service needs to read its own non-sensitive ConfigMap, accept calls only from a gateway, and run without API credentials where reads are configured through a mount. Identify the relevant controls.
+
+## Check your work
+
+A mounted ConfigMap is provided by Kubernetes, so the application can usually omit API credentials when it never calls the API. Use a NetworkPolicy matching the gateway identity represented by selectors and verify enforcement in your network implementation. Require appropriate Pod security context with an admission test and distinguish that guard from runtime authorization.
+
+## References
+
+- [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
+- [Kubernetes security concepts](https://kubernetes.io/docs/concepts/security/)
+- [Gatekeeper documentation](https://open-policy-agent.github.io/gatekeeper/website/docs/)

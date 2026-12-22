@@ -3,8 +3,10 @@
   "defaultOpen": false,
   "pages": [
     "index",
+    "application-design",
     "evaluation-and-model-choice",
     "context-and-retrieval",
+    "adaptation-and-data",
     "serving-and-observability"
   ]
 }

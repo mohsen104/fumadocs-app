@@ -1,0 +1,28 @@
+---
+title: "Classification, clustering, and topic modeling"
+description: "Measure behavior on labeled classes and discover themes without assigning unsupported labels."
+---
+
+## Classify with the simplest useful baseline
+
+Approaches include a lexical model trained on labeled examples, a classifier on frozen embeddings, a fine-tuned encoder, and an instruction-following generator that emits a category. A pretrained zero-shot classifier can help bootstrap review when labels are scarce. It may be sensitive to labels and phrasing. A supervised classifier tends to be easier to calibrate and cheaper per record, while a generator can support more open-ended decisions.
+
+Choose an explicit "unknown" policy. A high predicted score can be wrong on categories missing from training, so validate behavior under new equipment and dimensions such as language. Use a time or customer holdout and inspect precision, recall, macro-F1, and confusion by category. Calibrate and choose thresholds from held-out data. A stable split is necessary before comparing model families.
+
+## Discover structure in unlabeled documents
+
+A topic workflow can embed notes, optionally reduce dimensions, cluster nearby items, and describe a group with representative terms and examples. Dimensionality reduction can help visualize or cluster large collections but may distort relationships. Density-based methods can retain noise points, which are useful signals when a topic does not fit. K-means assigns each point to a cluster and requires a specified number. Agreement between runs, coherent samples, and stability across model versions are better checks than a visually neat projection alone.
+
+A topic label is a description chosen after clustering. Term frequencies help identify distinctive words. A contextual summary can help if reviewers check it against multiple representative records. Preserve unusual edge cases and avoid interpreting the number of detected topics as objective ground truth.
+
+## Worked example and exercise
+
+Cluster six synthetic workshop notes. Four concern the ignition and two mention electrical issues in different contexts. Then classify the same notes for a fixed service taxonomy.
+
+For clustering, treat the clearly mixed records as candidates for review or noise, and use distinct surface terms and representative notes to label the dense group. For classification, follow the fixed category rubric and use an unknown response if evidence is insufficient. The two tasks answer different questions: which neighborhoods appear in data, and which known decision is justified for a given item.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/hands-on-large-language/9781098150952/)
+- [Author companion and resources](https://github.com/HandsOnLLM/Hands-On-Large-Language-Models)
+- [scikit-learn guidance on leakage and transformations](https://scikit-learn.org/stable/common_pitfalls.html)

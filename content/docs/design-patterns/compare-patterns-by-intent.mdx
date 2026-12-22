@@ -1,0 +1,67 @@
+---
+title: "Select patterns by what may change"
+description: "Distinguish all 23 patterns using decision prompts, costs, and a realistic comparison exercise."
+---
+
+## Start with likely change and ownership
+
+Similar structures serve different purposes. A decorator and a proxy can both accept the same kind of object they wrap. Intention distinguishes them. A decorator stacks responsibilities clients choose to add. A proxy mediates access and protects a lifecycle, latency budget or cost constraint. Explain which problem justifies the extra object and how a reviewer can test it. Check whether a function, a coordinated config or ordinary data would preserve the desired property with less ceremony.
+
+### Creation
+
+| Pattern | Change to isolate | Design check |
+| --- | --- | --- |
+| [Abstract Factory](/docs/design-patterns/chapter-3) | Compatible set of widgets or provider-specific products changes together. | Each factory produces a consistent family; additions to the product family require alternate factories to change. |
+| [Builder](/docs/design-patterns/chapter-4) | A multi-step construction process supports varying final representation. | Ensure a failed build cannot publish an incomplete result; small objects may need only a constructor. |
+| [Factory Method](/docs/design-patterns/chapter-5) | A base workflow defers one object-creation decision. | Use a typed creator hook or passed creator when no inheritance is needed; identify the workflow that calls it. |
+| [Prototype](/docs/design-patterns/chapter-6) | Creation begins from a prepared exemplar. | Document which references clone versus share, especially nested mutable structures. |
+| [Singleton](/docs/design-patterns/chapter-7) | One instance is intended within a defined ownership boundary. | Specify the process, isolate, container or request lifetime. Dependency injection can manage a single instance without global access. |
+
+### Structure
+
+| Pattern | Change to isolate | Design check |
+| --- | --- | --- |
+| [Adapter](/docs/design-patterns/chapter-8) | Existing interfaces express the same operation with incompatible shapes. | A conversion also maps failure semantics and units. |
+| [Bridge](/docs/design-patterns/chapter-9) | An abstraction and an implementation vary independently. | Two dimensions justify a stable seam; one backend does not require a separate hierarchy. |
+| [Composite](/docs/design-patterns/chapter-10) | Tree branches and leaves participate in the same computation. | Enforce requirements for operations available only to branches and prevent cycles if a tree is promised. |
+| [Decorator](/docs/design-patterns/chapter-11) | Optional responsibilities need to be composed per instance. | Order is observable when transformation, logging or compression wrappers combine. |
+| [Facade](/docs/design-patterns/chapter-12) | Consumers need a common, simpler workflow over a subsystem. | Prefer a concise workflow-level interface and define what escapes the facade. |
+| [Flyweight](/docs/design-patterns/chapter-13) | Many objects duplicate immutable core data. | Share only intrinsic data, define eviction if the shared pool grows and measure the saved allocations. |
+| [Proxy](/docs/design-patterns/chapter-14) | Access to the object must be mediated. | Ensure the proxy handles retries or authorization with the same external contract, and do not treat every remote call like a local member access. |
+
+### Behavior
+
+| Pattern | Change to isolate | Design check |
+| --- | --- | --- |
+| [Chain of Responsibility](/docs/design-patterns/chapter-15) | Multiple candidate handlers may accept a request. | Define ordering and an explicit no-handler result. |
+| [Command](/docs/design-patterns/chapter-16) | A request must have identity or a lifetime independent of the caller. | Specify repeatability, execution context and identity before supporting history or queues. |
+| [Interpreter](/docs/design-patterns/chapter-17) | A small domain grammar needs semantics. | Keep parsing, validation and evaluation distinct; bound input size and use a parser tool when the grammar grows. |
+| [Iterator](/docs/design-patterns/chapter-18) | A collection must support separate traversal policies. | Define ordering, what happens under mutation and whether traversal owns a resource. |
+| [Mediator](/docs/design-patterns/chapter-19) | Many peers need a shared coordination policy. | Give policy one owner without collecting all peers' unrelated business logic in the mediator. |
+| [Memento](/docs/design-patterns/chapter-20) | A previous state must be restored without exposing the internal representation. | Identify the snapshot version, ownership and retention requirements. |
+| [Observer](/docs/design-patterns/chapter-21) | A subject must notify independently evolving listeners. | Define subscription disposal, failure isolation, ordering and delivery semantics. |
+| [State](/docs/design-patterns/chapter-22) | Permitted behavior depends on a lifecycle stage. | Write transition rules and ensure that repeating a transition does not create extra effects. |
+| [Strategy](/docs/design-patterns/chapter-23) | The caller needs to choose among equivalent algorithm contracts. | Assert equal invariants across implementations and document legitimate output differences. |
+| [Template Method](/docs/design-patterns/chapter-24) | The order of a workflow is fixed, while selected steps are customized. | Define hook timing and effects; an explicit pipeline can be easier to test than inheritance. |
+| [Visitor](/docs/design-patterns/chapter-25) | New operations over stable variants arrive more often than new variants. | Adding a variant requires revisiting existing visitors, while an operation can be added in one place. |
+
+## Walk an audit-export decision
+
+An analytics group needs a common `exportReport()` entry point that requests data, builds a report and submits it to a vendor. One integration uses a differently named upload method and returns a polling token instead of a receipt. A Facade can supply the shared workflow and an Adapter can translate vendor interactions. The adapter needs to represent ongoing vendor processing honestly. If the public interface only states success or failure, either extend it or wait for a definitive callback with a documented budget.
+
+Later, a recurring export operation must support retries after a worker restart. A Command can hold durable input and operation identity. It does not by itself make execution idempotent; the store and integration must handle repeated processing deliberately. Adding a second queue topic just to introduce “Observer” adds operational overhead if no consumer needs asynchronous notification.
+
+## Practice and solutions
+
+1. **Distinguish Bridge from Adapter.** Existing text and canvas APIs already have different shapes, and a document renderer currently targets only canvas.
+   - An Adapter can normalize a canvas target behind the renderer's expected interface. Consider a Bridge once there are several independent renderer families and drawing targets.
+2. **Distinguish State from Strategy.** An approval policy can be selected per tenant, but a submitted claim cannot be edited unless sent back for revision.
+   - Tenant rule selection is a Strategy. Edit eligibility arises from State transitions. Both may remain plain functions or tagged unions if the design is small.
+3. **Reassess Flyweight under load.** The pool for immutable style tokens grows continuously from user-specific styles.
+   - Compare deduplication rates and memory over time. Scope the pool by stable identity or use bounded retention if input diversity defeats sharing. Document observable behavior after eviction.
+4. **Contain Mediator growth.** A workflow coordinator now knows UI layout, email templates and retention rules.
+   - Keep coordination events and routing local. Delegate content and retention to their own domains. Write tests around the role that owns each policy.
+
+## References
+
+- [First-edition publisher catalog](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610)

@@ -1,20 +1,41 @@
 ---
-title: "Storage engines and data models"
-description: "Read the sections on data models and storage engines."
+title: "Storage and data models"
+description: "Choose a data shape and physical access path from the writes and queries they must support."
 ---
 
-## Reading focus
+## Learning objective
 
-Read the sections on data models and storage engines. Use the [book details](/docs/designing-data-intensive-applications) to locate the source.
+Choose a data shape and physical access path from the writes and queries they must support.
 
-## Worked scenario
+## Relational, document, graph, and event-oriented data
+
+Use relational constraints where data crosses aggregate boundaries, such as requiring assets to have valid sites. Embed bounded, co-read settings in a document if most changes affect the same entity. Shared embedded values need a plan for divergent copies and growth. A graph makes traversing link paths natural, such as finding transit routes of up to three transfers. A relational recursive query can also serve modest traversals. Analytics often separates event facts from dimensions like time or depot. Event sourcing treats ordered state changes as the authoritative input and derives read models. That makes replay useful and requires versioned event meaning.
+
+**Practice.** Model dispatches, operators and settings for three query shapes: latest dispatch at a site, all dispatches by a substitute operator, and routes reachable within two transfers.
+
+**Worked answer.** Relational dispatch and operator tables make many-to-many membership and integrity straightforward. A small site-settings document can be loaded together. An adjacency list serves the reachability query until traversal volume justifies a specialized store.
+
+## B-tree, log-structured storage, and analytical indexes
+
+A B-tree stores sorted key ranges in pages. It supports point lookup and ordered scans, with updates that can dirty several pages. A log-structured merge tree collects writes into a memory structure and flushes sorted runs. Reads can consult multiple runs and compaction rewrites them, so sustained throughput must account for read, write and space amplification. An index on depot and time serves a depot-constrained range scan. An all-depot sum over one column often benefits from columnar encoding and vectorized processing. Keep secondary indexes tied to actual queries because they consume storage and add maintenance to writes.
+
+**Practice.** Choose storage for random event insertion, a per-depot time range, and a nightly sum over 100 million rows. List measurements before changing engines.
+
+**Worked answer.** Build a composite access path for depot plus time. Compare B-tree and log-structured deployments on p95 writes, p95 reads, compaction debt and disk usage under a representative retention window. Isolate bulk scanning in columnar analytical storage when the shared primary no longer meets both objectives.
+
+## Additional practice
 
 A fleet application needs a vehicle timeline and a search across historical readings. A composite index on vehicle and timestamp supports the first query. A column-oriented export helps the second query scan a few measures across many vehicles. Keep the online write path independent of the analytical export and define the export’s freshness explicitly.
 
-## Exercise
+### Exercise
 
 Generate readings with lopsided vehicle activity. Measure a timeline lookup, then a cross-fleet aggregation with and without the chosen index. Add the cost of the same index to the ingest benchmark.
 
-## Check your work
+### Check your work
 
 Report query latency and ingest throughput together. Explain which workload each physical layout serves and what happens as one vehicle becomes a hotspot.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/)
+- [PostgreSQL multicolumn indexes](https://www.postgresql.org/docs/current/indexes-multicolumn.html)

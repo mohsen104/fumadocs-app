@@ -5,6 +5,10 @@
     "index",
     "security-policy-and-access",
     "human-factors-and-operations",
+    "protocols-and-cryptographic-controls",
+    "distributed-ledgers-and-network-defence",
+    "physical-assurance-and-measurement",
+    "privacy-inference-and-governance",
     "assurance-and-recovery"
   ]
 }

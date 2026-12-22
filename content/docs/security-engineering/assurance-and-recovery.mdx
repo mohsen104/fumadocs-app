@@ -1,20 +1,52 @@
 ---
 title: "Assurance, evidence, and recovery"
-description: "Read about assurance and building dependable systems."
+description: "Maintain a defensible claim about what a system protects through change, recovery, and retirement."
 ---
 
-## Reading focus
+## Learning objectives
 
-Read about assurance and building dependable systems. Use the [book details](/docs/security-engineering) to locate the source.
+Make security decisions explicit throughout delivery, tie assurance claims to evidence and assumptions, and design recourse for automated outcomes. This lesson develops third-edition chapters 27–29.
 
-## Worked scenario
+## Design for security throughout the lifecycle
 
-A control can fail quietly if policy checks exist on one entry point and not another. Create a control inventory with ownership and evidence across API, background workers, and admin tools. Exercise backup and recovery in a safe environment and record what the evidence can substantiate.
+Start with unacceptable outcomes and identify the protection goal, owner and affected scope. Model the design when it is still inexpensive to move boundaries. Require reviewers to challenge assumptions about identity, delegated roles, data lifetime, fault behavior and operator workflows. Revisit decisions when a dependency, supplier, region or retention policy changes. Approve a solution only against requirements that owners can test. Safety-driven design often requires independent evidence and controlled failure behaviors. Borrow those principles for software systems with important user consequences.
 
-## Exercise
+For prioritized work, estimate exposure, likely impact, remediation cost and verification feasibility separately. Risk acceptance should identify who approves the remaining consequences and when the decision expires or must be reconsidered. A tracked exception that is never revisited has weak governance. A small engineering team can use compact decision records, reviewed baselines and reproducible deployment evidence.
 
-Pick three sensitive operations, identify each execution path, and attach defensive test evidence. Rehearse a simulated identity revocation and check propagation.
+## Evidence has a scope
 
-## Check your work
+A security claim is limited by the identities, versions, configuration and failure conditions tested. A passing access control unit test demonstrates a decision rule under declared fixtures. End-to-end exercises support enforcement across more paths when they use representative identities and the actual deployed configuration. Record the important reasoning that connects the claim to evidence, and note dependencies such as cache expiry, offline access, delegation and incident response.
 
-The review identifies omissions as work items, sets a target for propagation, and shows how revocation is verified independently of the UI.
+| Assurance claim | Evidence | Limitation |
+| --- | --- | --- |
+| All report reads enforce active membership | Service and worker-path fixtures, role mapping policy, production configuration snapshot | Replicas and recovery interfaces require their own checks |
+| Revocation propagates within the agreed interval | Timed staging rehearsal with controlled clocks and recorded results | Evidence applies to the tested identity providers and caches |
+| Backups can be restored under current permissions | Restore drill into a segregated stage, consistency check and scoped read checks | A snapshot’s age bounds how much business data can be recovered |
+| Evidence remains usable after release | Artifact versions, change log, owners, retention and reproducible tests | Support ends unless maintenance resources and successors are identified |
+
+Sustainability includes staffing, documentation, supported dependencies, ability to repair controls and retirement procedures. Dependability metrics should describe user outcomes rather than counts of activity. Helpful measures include recovery time, exposure duration, and how often high-impact controls have relevant evidence. If measuring a service requires sensitive information, define a minimal collection scheme and governance.
+
+## Handle failure and recourse
+
+Test backup integrity, settings after restore, permissions and audit. Keep recovery time objectives distinct from recovery point objectives. Run failure rehearsals for stale policy, corrupted snapshots, unavailable dependencies and operator access under incident procedures. Test how new or suspended identities behave while synchronization is degraded. Ensure someone is available to make a bounded and accountable decision when automation cannot resolve a case.
+
+When a rule denies a consequential service, provide an understandable reason category, accessible review mechanism, time expectation and escalation. Keep policy explanation and sensitive implementation detail separately controlled. Audit override actions so operators can examine patterns of wrongful denial. Give the user a practical way to correct an erroneous input or claim without treating every denial as final.
+
+## Exercise and solution
+
+A backup restores older role data after a policy service outage. Design positive and denial tests, and propose an assurance claim bounded to the rollout.
+
+A strong solution separates authorization from restored business data and checks policy freshness before re-enabling exports. It verifies expected owner access only after current membership is loaded, ensures a suspended account does not regain access, and compares policy revisions across the API, worker and support tools. Record restore duration, data age, controlled exceptions and user communication. A release claim lists the orchestration version, policy service, tested recovery point and identities. An unresolved path remains a tracked exception with ownership and a requirement for manual review.
+
+## Rehearse an incorrect automated denial
+
+Give a normal user a valid role and simulate an outdated directory snapshot. The user sees a safe reason category and a case identifier. An authorized reviewer obtains the rule version and decision time, checks current membership against the proper source, and determines whether the input or the policy needs correction. Correcting the system should not require support to grant unbounded access. Give the reviewer an expiry and record the evidence and decision in a record accessible to the appropriate owner.
+
+**Practice:** for mock cases where a denial was correct, incorrect, or indeterminate, decide which party can resolve the issue and what evidence that party needs. Expect a normal sign-in to remain blocked in the correct-denial case. Expect refreshed verified membership to correct the stale-state case. An indeterminate case has a bounded escalation and wait time. Measure false denials corrected within the agreed period and sample whether overrides use the documented authority instead of counting all closed cases as success.
+
+## Sources
+
+- [Ross Anderson’s third-edition chapter listing](https://www.cl.cam.ac.uk/archive/rja14/book.html)
+- [NIST systems security engineering guidance](https://csrc.nist.gov/pubs/sp/800/160/v1/r1/final)
+- [NIST Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final)
+- [NIST incident response recommendations](https://csrc.nist.gov/pubs/sp/800/61/r3/final)

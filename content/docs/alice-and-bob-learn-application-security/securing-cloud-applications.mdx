@@ -1,0 +1,37 @@
+---
+title: "Securing cloud applications and delivery"
+description: "Map responsibilities across service, storage, workload, and deployment boundaries."
+---
+
+## Learning objectives
+
+Separate shared cloud responsibilities, give workloads bounded capabilities, and verify running controls. This lesson develops themes from first-edition chapter 8.
+
+## Resource ownership changes the checklist
+
+A virtual machine leaves the guest operating system and application updates with the operator. A managed platform can take some platform patching responsibilities, but the application owner still owns identity, exposure policies, data lifecycle, dependency choices and runtime configuration. Serverless functions still have code, privileges and dependency lifecycles. Read the actual service contract before relying on a responsibility split.
+
+Service-to-service authentication identifies a caller and its environment. Authorization at the receiving service decides which verbs, tenant scopes and objects remain available. Apply access and payload validation in the service that owns the business action. A gateway is an additional control with its own scope. Name identities per workload so audit can distinguish a report worker from a deployment process. Give temporarily delegated operations early expiration and review how credentials are rotated or revoked.
+
+## Enforce desired state and inspect running state
+
+Private storage and bounded access are system requirements. Give users only the delivery mechanism and duration needed for the workflow. Use container images built from supported inputs, minimize runtime privileges, document network and filesystem policy, and scan the resolved runtime artifact. Use an application inventory that accounts for aliases and versions. Review changes in service exposure, permission policy, build provenance and base images. Build infrastructure from reviewed templates, check policies pre-deployment, and detect divergence from declared state.
+
+Examples of application runtime signals include configuration changes, suspicious decision rates, unexpected filesystem changes, and release identity mismatches. Runtime tools can add evidence from deployed workloads, but coverage depends on instrumentation, scope, alert routing and operator response. Consider the expected behavior on loss of a verification dependency, especially for shared control planes.
+
+## Exercise and solution
+
+For an export service running in a managed container platform, map a user, workload, deployment process, and support operator to a specific action and evidence item.
+
+- The user submits an export only for a permitted project. Capture a versioned decision record.
+- The worker consumes its own queue and writes assigned report objects. Assert that its identity cannot change bucket policy.
+- The deployer can publish a reviewed revision but cannot read report data. Use a staged release with immutable version identifiers.
+- The support operator can inspect status and trigger a documented recovery action. Record an approver for any exceptional data access and set an expiry.
+
+If the deployment configuration magnifies a permission, a policy check catches the declared change. Independently inspect the platform’s running state and verify the documented denial behavior with a synthetic application role.
+
+## Sources
+
+- [First-edition table of contents](https://www.wiley-vch.de/en?isbn=9781119687351&option=com_eshop&view=product)
+- [NIST Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final)
+- [OWASP Application Security Verification Standard](https://asvs.owasp.org/)

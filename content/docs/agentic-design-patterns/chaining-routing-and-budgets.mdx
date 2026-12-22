@@ -1,20 +1,26 @@
 ---
-title: "Chaining, routing, and budgets"
-description: "Read the patterns for chaining, routing, planning, and parallelization."
+title: "Chaining, routing, and bounded parallelism"
+description: "Select an orchestration pattern and define the state, budget, and fallback for each step."
 ---
 
-## Reading focus
+## Decide which control flow needs a model
 
-Read the patterns for chaining, routing, planning, and parallelization. Use the [book details](/docs/agentic-design-patterns) to locate the source.
+A maintenance desk receives synthetic work requests. An intake model extracts a device ID, describes the reported problem, and marks missing evidence. A deterministic validator checks the record. A later stage drafts a response using policy context and the accepted fields. This chain exposes a typed intermediate state, making stages easier to test and rerun independently. Combining the same tasks in one prompt may save calls and improve speed for simple inputs, but reviewing failures becomes harder when extraction and composition share a single result.
 
-## Worked scenario
+Routing selects a particular handler for each class of input. A rule can send requests containing a known diagnostic code to a lookup. A model can handle natural-language distinctions when a measurable set of cases exceeds the rule. Establish a fallback route for ambiguous inputs and evaluate routing separately from each handler's result. Keep request scope, route decision, and route confidence with the trace. A model should not be the boundary that grants access to an operation.
 
-A maintenance request can be classified, matched to a policy, and prepared for a dispatcher. A deterministic chain is easy to examine. A router helps when different valid requests need different tools. Keep unsupported intents on a bounded fallback path and enforce a total step and time budget.
+## Run independent work concurrently
 
-## Exercise
+The policy lookup and availability check can run in parallel if their inputs are available and both are read-only. Define the join policy before running them. If the policy check is required, its timeout should defer the request even if availability returned. An optional availability check may permit a draft with explicitly missing fields. Limit parallel tasks across requests to keep one costly run from blocking others. Propagate the same deadline to all tasks and choose when to cancel or ignore late results.
 
-Sketch both flows and replay a mixed set of five mock requests. Route any unsupported intent to a review queue. Mark what each step can read and write.
+An alternative is parallel evaluation along different rubrics, such as source coverage and language clarity. Combine results using an explicit deterministic rule. Three redundant checks using the same prompt can share the same incorrect assumption. Measure improvement against total calls and verify disagreement with reviewed cases.
 
-## Check your work
+## Worked example and exercise
 
-The mock workflow terminates under a fixed budget and reports the step that needed human review.
+The deadline is 4 seconds. Intake takes 0.6 seconds, policy takes 2.0 seconds, availability takes 1.7 seconds, and drafting takes 0.8 seconds. Calculate the ideal sequential and parallel times. Then define the behavior if policy times out.
+
+Sequential time is 5.1 seconds. Parallel independent lookups take 2.0 at the join, giving 3.4 seconds before coordination overhead. Set an earlier deadline for the lookup stage to reserve drafting time. A required policy timeout produces a deferred result and sends the typed partial state to the dispatcher. Add cases for unknown input, mismatched fields, and repeated request IDs.
+
+## Sources
+
+- [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3)

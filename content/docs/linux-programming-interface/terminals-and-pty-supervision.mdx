@@ -1,0 +1,33 @@
+---
+title: "Terminals and pseudoterminals"
+description: "Explain interactive I/O, raw-mode trade-offs, and predictable cleanup of terminal sessions."
+---
+
+Explain interactive I/O, raw-mode trade-offs, and predictable cleanup of terminal sessions.
+
+## Core concepts
+
+### Terminal attributes and line discipline
+
+Canonical input presents lines under normal interactive settings. Noncanonical input changes when reads complete and can affect signal generation depending on selected flags. Save terminal attributes before changes and restore them on a controlled exit. Treat terminal state as shared user-facing state and exercise small changes in a disposable session.
+
+Terminal flags independently control aspects such as echo, canonical processing, and interpretation of control characters. Avoid overwriting unrelated flags when toggling one behavior. Compare behavior with a known terminal configuration and keep input processing and rendering separate in test cases.
+
+### PTY pairs and child integration
+
+A pseudoterminal master and slave connect an application that drives terminal I/O to a process that expects a terminal. The program attaches its standard descriptors to the slave, and the driver reads and writes the master. A real session manages window size, foreground process group, and cleanup. A pipe works for plain streams, whereas a PTY is needed when the program changes behavior after detecting an interactive terminal.
+
+A driver can resize its PTY to validate interactive layout without using a person's terminal. Exercise whether EOF and hangup behavior match your app contract. The supervisor should wait for the actual child and record why a session terminated independently of how the master reports closure.
+
+## Practice
+
+A smoke test pipes bytes to a CLI but its line editor only activates when used interactively. Design a test that covers both modes and always restores the test terminal.
+
+## Check your work
+
+Run one plain pipe case for the noninteractive output and one PTY case with a controlled child and finite timeout. Keep terminal state isolated to the child connection, close both pair ends according to ownership, and reap the child after normal completion or timeout.
+
+## References
+
+- [termios(3)](https://man7.org/linux/man-pages/man3/termios.3.html)
+- [pty(7)](https://man7.org/linux/man-pages/man7/pty.7.html)

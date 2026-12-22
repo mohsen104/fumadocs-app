@@ -1,0 +1,34 @@
+---
+title: "Rehearse a regional failure and review the evidence"
+description: "Connect failure domains, overload controls, SLOs, incident response, and recovery verification in one worked scenario."
+---
+
+## Scenario and objectives
+
+A dispatch API serves 12,000 orders per minute. Three regions can each serve 5,000 orders per minute at the agreed latency. Requests go through regional ingress, then a pool of dispatch workers. Each worker consults an authorization service and writes to the tenant's assigned region. The SLO is 99.9% successful eligible orders over 30 days. This exercise uses synthetic data and changes no production settings.
+
+Draw dependencies for the ingress layer, authorization, order storage, and operational telemetry. Mark which failures affect one zone, one region, or all regions. Two regional worker deployments still share a failure domain if they contact the same authorization endpoint or depend on the same rollout controller. Route selection can steer reads elsewhere. A write requires a reachable owner and compatible order state.
+
+## Work through the failure
+
+| Observation | Immediate decision | Evidence to collect |
+| --- | --- | --- |
+| One region drops out | Protect capacity before moving traffic | Remaining safe throughput is 10,000/minute, which leaves a deficit of 2,000/minute |
+| Errors rise only for one tenant group | Check its ownership and routing separately | Ingress region, owner region, queue age, and error class per tenant group |
+| Callers retry failed writes | Cap retries and keep operation identity | Logical order IDs, attempt counts, and durable accepted responses |
+| Region seems healthy again | Restore gradually and check fresh state | Read-after-write for recent orders, eligible success ratio, and live queue growth |
+
+At 12,000 eligible orders per minute, shedding 2,000 consumes 16.7% of the current minute's eligible requests. If that rate continues for ten minutes, the outage contributes 20,000 unsuccessful orders before considering failures unrelated to capacity. SLO burn compares the observed error ratio to the permitted ratio. Here the immediate burn rate is roughly 167 times the 0.1% allowance. An alert should name the action an on-call engineer can take and corroborate it with a separate signal such as queue age.
+
+## Exercise and solution
+
+1. Allocate remaining capacity between writes, read-only order history, and internal probes. State whether a rejected operation can be retried safely. A bounded queue can absorb short bursts, while waiting indefinitely increases latency and retains requests that no longer matter. Keep probes separate from the workload budget and use stable caller-generated identifiers when safe retries require deduplication.
+2. Design a recovery check for two tenants with different owner regions. A healthy ingress check establishes reachability. A successful synthetic write and consistent follow-up read within each tenant's own route test the contract that was at risk.
+3. Run a tabletop exercise. The responder should state one leading hypothesis, one distinguishing observation, and one reversible action. Use a new responder as lead and an experienced responder as backup. Record the decision, evidence, and stop condition before giving feedback.
+4. Review two failed procedures. If both check the same stale dashboard, a second observer offers little independence. Use backend acceptance counts and a client-observed completion measure. Record an owner and an expected change in the next rehearsal.
+
+## Sources
+
+- [Google SRE book](https://sre.google/sre-book/table-of-contents/)
+- [Google SRE on frontend load balancing](https://sre.google/sre-book/load-balancing-frontend/)
+- [Google SRE on cascading failures](https://sre.google/sre-book/addressing-cascading-failures/)

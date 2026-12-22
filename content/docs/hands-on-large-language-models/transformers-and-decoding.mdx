@@ -1,0 +1,29 @@
+---
+title: "Transformer blocks, decoding, and caching"
+description: "Explain the forward pass and reason about model context and memory costs."
+---
+
+## Follow one decoder step
+
+Token embeddings are combined with positional information before and during attention operations. Attention forms query, key, and value vectors. A query is compared with allowable keys, typically using a scaled dot product. Softmax converts scores to weights, and the output is a weighted mix of values. Multiple heads can attend to different relationships. In a causal decoder, the mask prevents a position from reading future tokens. A feed-forward network transforms the result at each position, with residual paths and normalization helping signal propagation. The final layer converts the last position to logits over tokens.
+
+Position encoding tells the model about order. Rotary position embeddings rotate components of queries and keys according to position, which changes their interaction by relative distance. Long contexts may be computationally costly, and performance can degrade when crucial evidence is buried or lies outside training conditions. Measure retrieval, position sensitivity, and answer quality before increasing context. Exact attention considers pairs of eligible positions. Efficient kernels may compute that operation with less memory movement, while some model variants restrict interactions to local windows or use different attention layouts.
+
+## Generation runs sequentially
+
+During prefill, input positions can be processed in parallel under the causal mask. During decoding, each new token depends on the previously generated tokens. Greedy decoding chooses the highest score. Sampling draws from the modeled probabilities after applying controls such as temperature or top-p. Token repetition, output length, accuracy, and diversity trade off differently across product tasks.
+
+The key-value cache preserves prior attention state, so decoding can use already computed keys and values. Its memory grows with active tokens and batch size. A cache optimization changes memory pressure and throughput even if model weights remain unchanged. Checkpoint rather than abandon context only where the serving stack supports and validates that behavior.
+
+## Worked example and exercise
+
+Three next-token probabilities are 0.55, 0.30, and 0.15. If top-p is 0.75 and the policy retains the smallest sorted set reaching the threshold, identify the candidates and their renormalized distribution. Explain what serving metrics to watch if input lengths double.
+
+The first two are retained. Their probabilities are approximately 0.647 and 0.353 after normalizing. Doubling input lengths can increase prefill time, cache memory, queueing, and time to first token. Measure each with stable output-length and concurrency distributions.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/hands-on-large-language/9781098150952/)
+- [Author companion and resources](https://github.com/HandsOnLLM/Hands-On-Large-Language-Models)
+- [Transformer paper](https://arxiv.org/abs/1706.03762)
+- [Hugging Face generation strategies](https://huggingface.co/docs/transformers/en/generation_strategies)

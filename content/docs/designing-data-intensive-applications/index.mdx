@@ -9,12 +9,32 @@ Start with SQL indexes, transaction basics, and at least one service that persis
 
 ## Reading path
 
-These original study notes pair selected themes with worked situations and exercises.
+This study path groups selected concepts from the verified edition around original design decisions, examples, and exercises. Use the scope map to see where each numbered chapter is addressed.
 
-1. [Storage engines and data models](/docs/designing-data-intensive-applications/storage-and-data-models)
-2. [Replication and transactional guarantees](/docs/designing-data-intensive-applications/replication-and-consistency)
-3. [Streams and derived data](/docs/designing-data-intensive-applications/streams-and-derived-data)
+1. [Workload contracts for operational and analytical data](/docs/designing-data-intensive-applications/workload-and-requirements)
+2. [Storage and data models](/docs/designing-data-intensive-applications/storage-and-data-models)
+3. [Changing schemas without breaking readers](/docs/designing-data-intensive-applications/schema-evolution)
+4. [Replication and transactional guarantees](/docs/designing-data-intensive-applications/replication-and-consistency)
+5. [Failures, clocks, and coordination](/docs/designing-data-intensive-applications/clocks-and-coordination)
+6. [Streams, batch, and materialized views](/docs/designing-data-intensive-applications/streams-and-derived-data)
+7. [Responsible data products](/docs/designing-data-intensive-applications/responsible-data)
 
-## Source
+## Chapter scope map
 
-[Designing Data-Intensive Applications](https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html)
+| Chapters | Study lesson |
+| --- | --- |
+| 1, 2 | [Workload contracts for operational and analytical data](/docs/designing-data-intensive-applications/workload-and-requirements) |
+| 3, 4 | [Storage and data models](/docs/designing-data-intensive-applications/storage-and-data-models) |
+| 5 | [Changing schemas without breaking readers](/docs/designing-data-intensive-applications/schema-evolution) |
+| 6, 7, 8 | [Replication and transactional guarantees](/docs/designing-data-intensive-applications/replication-and-consistency) |
+| 9, 10 | [Failures, clocks, and coordination](/docs/designing-data-intensive-applications/clocks-and-coordination) |
+| 11, 12, 13 | [Streams, batch, and materialized views](/docs/designing-data-intensive-applications/streams-and-derived-data) |
+| 14 | [Responsible data products](/docs/designing-data-intensive-applications/responsible-data) |
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/)
+- [Author’s second-edition release notes](https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html)
+- [PostgreSQL multicolumn indexes](https://www.postgresql.org/docs/current/indexes-multicolumn.html)
+- [PostgreSQL transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html)
+- [Apache Kafka documentation](https://kafka.apache.org/documentation/)

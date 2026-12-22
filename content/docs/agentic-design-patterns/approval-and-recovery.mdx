@@ -1,20 +1,66 @@
 ---
-title: "Approval and recovery"
-description: "Read about human participation and evaluation of agent behavior."
+title: "Human approval, guardrails, and recovery"
+description: "Bind consent to the draft, handle uncertain execution, and make errors observable."
 ---
 
-## Reading focus
+## Model permission as a state transition
 
-Read about human participation and evaluation of agent behavior. Use the [book details](/docs/agentic-design-patterns) to locate the source.
+A scheduling recommendation can be a draft. A trusted dispatcher approves the exact draft version, a defined set of resource changes, and the currently applicable policy. The approval has an expiry and an actor. An operations service commits a change only after checking current authorization, draft version, chosen operation, and validity window. Rendering a proposed action in the chat is a presentation step. Keep commit authority in the validated service.
 
-## Worked scenario
+<Mermaid label="Draft approval lifecycle" chart={`stateDiagram-v2
+    [*] --> Draft
+    Draft --> Review
+    Review --> Approved
+    Review --> Deferred
+    Approved --> Committed
+    Approved --> Review
+`} />
 
-An appointment draft can include time, equipment, and an estimated cost. Show the proposed change to the dispatcher before committing it and bind approval to the exact draft. If the context changes or the approval expires, regenerate the proposal and request review again.
+The approved-to-review transition covers stale evidence, changed input, or expired approval. Cancel or defer when the action is disallowed or the model cannot gather required information. Preserve a clear terminal result for the user. Use a separate audit event to log consent and decision with the minimal required context.
 
-## Exercise
+## Recover from ambiguity
 
-Develop a state diagram from draft through confirmation. Replay cancel, stale approval, duplicate submission, and tool outage cases using mock data.
+A validation failure usually calls for correcting inputs or deferring. A transient read may support a bounded retry. An operation that timed out after a possible effect needs status reconciliation, then replay using its idempotency contract when safe. Retrying blindly after a partial result risks duplicate updates. A compensating action may reverse some state changes but still requires its own permissions and has limitations such as irreversible communications.
 
-## Check your work
+Guardrails should test permissions, allowed capabilities, input meaning, output shape, and evidence scope at the service boundary. An untrusted text instruction must not be able to extend permission. Validate models' proposals instead of letting them directly perform high-impact actions. Design clear paths for timeout, refusal, error, and unsupported input.
 
-Only a valid approval for the current draft reaches the commit step. Every other case has a traceable, bounded outcome.
+## Runnable mock policy check
+
+In this Python 3.11 example, the authority service has already supplied the actor's allowed tasks. The check is pure and has no external effects.
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Approval:
+    task_id: str
+    version: int
+    expires_at: int
+
+def may_commit(task_id, version, allowed_tasks, approval, now):
+    return (
+        task_id in allowed_tasks
+        and task_id == approval.task_id
+        and version == approval.version
+        and now < approval.expires_at
+    )
+
+approved = Approval(task_id="workshop-7", version=3, expires_at=100)
+assert may_commit("workshop-7", 3, {"workshop-7"}, approved, 99)
+assert not may_commit("workshop-7", 4, {"workshop-7"}, approved, 99)
+assert not may_commit("workshop-7", 3, {"workshop-7"}, approved, 100)
+assert not may_commit("workshop-7", 3, set(), approved, 99)
+```
+
+A real application also checks actor identity, consent provenance, the validated draft and resource constraints, and idempotent outcome recording in the trusted service.
+
+## Worked example and exercise
+
+A technician approves draft v3. A reviewer replaces one component with a compatible spare, producing v4. The system receives both an old approval retry and a timeout from a previous mock action. Decide what the runner should do.
+
+Reject the stale approval for v4, preserve the audit trail, and request approval for the current proposed action. Query the previous action's status by its stable operation identifier to resolve the timeout. An unknown status goes to an operator instead of dispatching a duplicate. Tests should cover approval expiry, cancellation, duplicate ID, version mismatch, and mis-scoped actor.
+
+## Sources
+
+- [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3)
+- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)

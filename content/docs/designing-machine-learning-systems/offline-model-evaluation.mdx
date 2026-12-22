@@ -1,0 +1,26 @@
+---
+title: "Offline evaluation and systematic experimentation"
+description: "Select meaningful comparisons, track experimental lineage, and diagnose generalization."
+---
+
+## Choose experiments that support decisions
+
+Start with a constant, a rule-based approach, and a simple trained model. Splits should reflect the deployment scenario. A time split estimates performance on later decisions. A group split is appropriate for unseen customers or devices. Hyperparameter tuning belongs on validation and repeated runs on the held-out test quietly turn it into validation. For small or variable datasets, compare confidence intervals and variance across seeds and cohorts.
+
+A model with fewer false alarms can still have poor probability calibration. A confusion matrix and threshold metrics answer operational questions. Calibration compares predicted probabilities with observed frequencies. Ranking metrics emphasize relative priority. Compare offline metric results with known limits, including class imbalance, costly errors, missing labels, differences in deployment populations, and subgroup outcomes. Keep an error inventory with examples and owners. A simple linear model may be easier to debug than an ensemble. Voting or averaging can improve accuracy when component errors differ and add latency, explainability, and infrastructure cost.
+
+## Make comparisons reproducible
+
+Record the dataset snapshot, split definition, labels, feature transformations, code revision, dependencies, hyperparameters, random seeds, model artifact, and evaluation reports. Train multiple configurations on the same split and hold the acceptance criteria constant. Automated search saves manual effort within a bounded space and can overfit the validation. Distributed training is useful when data or models exceed one host, with added communication and checkpoint overhead. Measure expected training time and recovery when a worker fails before scaling out.
+
+## Worked example and exercise
+
+Two vehicle-risk models each score 100 vehicles. Threshold A yields 16 true positives and four false positives. Threshold B yields 18 and 12. The test set contains 25 actual positives and operations can inspect 20 vehicles per day. Compare and choose an offline candidate.
+
+A has precision 80%, recall 64%, and fits capacity. B has precision 60%, recall 72%, and selects 30. Compare models at the same top-20 capacity and show results by depot. The team can then choose a candidate for shadow deployment without assuming an offline observation establishes intervention benefit.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/)
+- [Author companion and resources](https://github.com/chiphuyen/dmls-book)
+- [scikit-learn guidance on leakage and transformations](https://scikit-learn.org/stable/common_pitfalls.html)

@@ -33,7 +33,7 @@ Every goroutine needs an exit condition (cancel, close, timeout). Be careful wit
 
 ### Subtle races (#68–#70)
 
-String formatting of shared structures under lock can still race if getters run unlocked. `append` on shared slices needs synchronization. Lock when mutating maps/slices; remember copies of headers still share arrays.
+Formatting a value can run its `String` method. Reading mutable fields without synchronization can race; calling a method that reacquires a mutex already held by the caller can deadlock. Copy the needed data under the lock and format the copied values after unlocking. Synchronize access to shared slices and maps. A copied slice header still refers to the original array, and a copied map variable still refers to the same map.
 
 ### WaitGroup, Cond, errgroup, sync copy (#71–#74)
 
@@ -160,3 +160,15 @@ func LoadAll(ctx context.Context, ids []string, load func(context.Context, strin
 ## Summary
 
 Practical concurrency is lifecycle engineering: propagate the right context, stop every goroutine, select with intent, synchronize shared memory, and lean on WaitGroup/errgroup without copying sync types.
+
+## Make worker shutdown and shared-state ownership explicit
+
+Name the owner of every output channel and who decides to stop. Close an output only after all sends are finished, commonly by waiting for workers in a coordinator. On a second input channel, a nil value disables its select case and can remove it from a fan-in after receiving closure. It can also cause an accidental permanent wait if used as a direct receiver. A closed done channel broadcasts intent; code still needs to select on it while it could block.
+
+A selected ready case is not a deterministic priority rule. Code that must drain work or stop on cancellation should explicitly model the resulting state and test simultaneous readiness. A channel buffer absorbs a bounded burst and consumes memory. Derive a bound from latency targets and sizes rather than making the queue extremely large.
+
+Synchronization protects the data as well as its outer container. Returning an alias to a map or slice after unlocking can reintroduce concurrent access elsewhere. Snapshot the necessary data under the lock or restrict updates to the owner. Avoid logging a formatting method under a lock if the method could need that same lock. WaitGroups track lifecycle, Cond requires checking a predicate while holding its lock, and supported error-group APIs add cancellation on failure. Keep synchronization types in uncopyable ownership after first use.
+
+**Practice and answer:** A consumer stops after the first error. Ensure each worker can leave both its waiting read and its outgoing send on cancellation, then have one coordinator wait and close the output. Test all workers return under a deadline without adding sleeps. Use a barrier in the test to arrange deterministic readiness before starting cancellation.
+
+[Go race detector](https://go.dev/doc/articles/race_detector), [sync](https://pkg.go.dev/sync), and [errgroup](https://pkg.go.dev/golang.org/x/sync/errgroup).

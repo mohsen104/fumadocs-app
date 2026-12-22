@@ -1,0 +1,29 @@
+---
+title: "Architecture evidence and analytical products"
+description: "Design analytical ownership and weigh interdependent trade-offs with concrete measurements."
+---
+
+## Learning objective
+
+Design analytical ownership and weigh interdependent trade-offs with concrete measurements.
+
+## Warehouse, lake, and governed data products
+
+A warehouse gives analysts curated queries and common measures. A lake gives flexible storage for varied inputs and needs strong catalog and permission practices. A data mesh distributes ownership of selected analytical products to domains with shared governance and a self-service platform. Publish versioned output, meaning, owner, access rules, freshness objectives and support burden. The ownership model is expensive when a small team cannot staff the platform or domain stewardship. Use an operational test query and a traceable source contract before declaring a dataset a product.
+
+**Practice.** A dashboard joins product cost and service visits. Give each contributing dataset a quality contract.
+
+**Worked answer.** Product should own price definitions and effective dates. Service should own visit counts and completion timestamps. Publish common IDs with validation checks. Assign a dashboard owner for a selected join, and make broken lineage visible instead of filling with zeros.
+
+## Trade-off evidence, options and sensitivity
+
+Start from one business decision and name which quality dimensions move together. A synchronous inventory lookup can strengthen freshness and worsen dependency reach. A replicated projection can reduce dependency reach while shifting repair and lag burden onto the data team. List scenarios with concrete volumes and failure modes. Score or narrate each alternative using available evidence and distinguish uncertain assumptions from measured facts. Test whether changing one high-impact assumption flips the result and name the observation that would trigger reversal.
+
+**Practice.** Choose between shared inventory reads and a replicated projection for a 75-request-per-second workflow whose maximum acceptable lag is 10 seconds.
+
+**Worked answer.** Estimate synchronous latency under dependency failure and measure projection lag under a replay. If p99 lag regularly exceeds 10 seconds and cannot be reduced, a fast authoritative lookup with bounded failure may be preferable. Revisit the decision when the measured lag changes.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/software-architecture-the/9781492086888/)
+- [Zhamak Dehghani on data mesh](https://martinfowler.com/articles/data-mesh-principles.html)

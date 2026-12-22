@@ -148,3 +148,15 @@ func (c *Cache) Set(k, v string) {
 ## Summary
 
 Chapter 9 completes concurrency with shared-variable techniques: mutexes, sync primitives, and race awareness. Use shared memory deliberately — and verify with the race detector.
+
+## Workshop: share expensive results without sharing a race
+
+A concurrent cache can store a promise-like entry with a channel that closes when the computation completes. Guard the lookup and insertion with a mutex, then release it before computing so unrelated keys can progress. Results published before closing the entry signal become visible to waiters that observe closure. Ensure the completion signal is always published, including when the computation ends with an error. Decide whether an error should expire the entry. Avoid evicting a live entry without a policy for waiters.
+
+Mutexes make memory access consistent only if all paths obey the same synchronization contract. An RWMutex can admit multiple readers, but benchmark it before adding complexity. A read-heavy workload with short operations may gain little. Use sync.Once for process lifetime initialization where the result and failure policy truly belong to the first call. A single initialization function that can fail transiently may need a different retry policy.
+
+The race detector catches races exercised by the running program, while serialization bugs can occur even without data races. Two operations can each lock their own check and write yet fail to protect a combined check-and-commit invariant. For distributed writers, enforce that invariant through the datastore.
+
+**Exercise and answer:** Launch five requests for the same key and two for different keys. In the test, signal that the computation started before releasing it. Assert one computation for the shared key and independent progress for others. Run with the race flag and independently prove how a failed computation is reported.
+
+[Go memory model](https://go.dev/ref/mem), [sync](https://pkg.go.dev/sync), and [race detector](https://go.dev/doc/articles/race_detector).

@@ -1,0 +1,46 @@
+---
+title: "Releases, automation, and reliability tests"
+description: "Make changes reproducible, select a representative canary, and test the failure mode a rollback cannot fix."
+---
+
+Make changes reproducible, select a representative canary, and test the failure mode a rollback cannot fix.
+
+## Core concepts
+
+### Automation with recovery boundaries
+
+Repeatable production actions are automation candidates once their inputs, permissions, and success conditions are clear. A controller that reconciles a desired state is useful when retries should converge. A migration tool also needs a durable stage marker and an explicit rollback boundary. Test duplicated commands, partial completion, and operator override before relying on a script during an outage.
+
+### Release engineering
+
+Record a source revision, the build inputs, and the artifact identity so a known version can be redeployed. Promote the same immutable artifact through stages and evaluate a canary against a representative control. A rollback replaces an application version, while a data change requires its own recovery plan. For a schema migration use expand, migrate, and contract across multiple releases to preserve compatibility during rollout.
+
+### Operational simplicity
+
+A small number of independently understandable states makes incidents easier to diagnose. Remove a migration flag after use, reduce redundant dependencies, and document the normal and degraded behavior of each remaining feature. Keeping a second path can be valuable for disaster recovery when its exercise and ownership are explicit. Otherwise parallel paths increase configuration drift and ambiguity during recovery.
+
+### Testing reliability
+
+Run component tests for boundaries, load tests for capacity, and fault exercises for actual response behavior. A success-path integration test does little to validate a regional failover. Rehearse a dependency slowdown with repeatable traffic, compare the measured SLI and saturation before and during the fault, and stop under a predeclared impact guardrail.
+
+### Engineering solutions to operating burden
+
+Turn a recurring incident into a durable mechanism. If consumers regularly halt on one invalid input, add quarantine with record identity, retry controls, and reconciliation with the source. The durable acceptance test is a repeated invalid event that leaves valid work flowing and creates a repair signal that an owner can act on. Track time saved and whether new failure modes transfer toil to another team.
+
+Set an explicit engineering milestone before automating the operator's commands. Observe how many records require intervention each week, centralize the smallest safe invariant in the consumer, and review a dry run before using it on active messages. Measure both recurring human time and replay completeness after rollout.
+
+### Launch readiness
+
+Plan load, staffing, dependencies, dashboards, and rollback decisions before promoting a launch. Test the system at the expected sustained load and at bursts. Arrange a progressive launch when confidence in workload estimates is low, and state when to halt for elevated latency, dependency saturation, or unsupported manual load beyond the planned capacity.
+
+## Practice
+
+A schema change adds a mandatory fleet classification. During a canary, version N writes new values while version N minus one still reads and writes records. Propose rollout stages and a rollback trigger.
+
+## Check your work
+
+Add a compatible field before strict validation, use defaults or backfill with reconciliation, and enforce the final requirement only once prior writers have retired. Stop the rollout on differential errors or an unexpected backlog. Keep rollback able to read all records written during the canary.
+
+## References
+
+- [Canarying releases, supplementary Google SRE workbook](https://sre.google/workbook/canarying-releases/)

@@ -1,0 +1,72 @@
+---
+title: "Trace object lookup and receiver binding"
+description: "Inspect key descriptors, understand delegated property access, and prove call-site behavior with runtime experiments."
+---
+
+## Follow the key and the receiver separately
+
+An object property is found by doing an own-property lookup and then consulting the prototype chain when appropriate. Accessing an inherited getter can evaluate it with the original receiver as `this`. Whether something is an own key, enumerated or visible through a prototype are separate questions. `Object.hasOwn()` checks ownership. `in` tests own or inherited presence. `Object.keys()` lists enumerable own string keys. `Reflect.ownKeys()` includes own non-enumerable and symbol keys as well.
+
+Properties can contain a data value or accessor functions. Key attributes govern writes, enumeration and reconfiguration. A non-writable inherited ordinary data property can stop an assignment. A writable inherited ordinary data property usually permits creation of an own property. An inherited setter handles the caller’s write with the receiver and can choose how to store it. Use `Object.create(null)` or a `Map` when a plain key collection should not use inherited defaults. Decide which keys and value types you need before selecting the representation.
+
+### Observe an inherited getter
+
+Run this independent file as `node receivers.mjs`. The display getter and method are stored once on a shared prototype. Each call can still receive a different subject.
+
+```js
+import assert from "node:assert/strict";
+
+const display = {
+  get visibleLabel() { return this.internalLabel.toUpperCase(); },
+  format() { return "[" + this.visibleLabel + "]"; },
+};
+
+const rack = Object.create(display);
+Object.defineProperty(rack, "internalLabel", {
+  value: "north",
+  enumerable: false,
+  writable: true,
+});
+assert.equal(Object.hasOwn(rack, "visibleLabel"), false);
+assert.equal("visibleLabel" in rack, true);
+assert.equal(rack.visibleLabel, "NORTH");
+assert.deepEqual(Object.keys(rack), []);
+assert.deepEqual(Reflect.ownKeys(rack), ["internalLabel"]);
+assert.equal(rack.format(), "[NORTH]");
+
+const format = rack.format;
+assert.throws(() => format(), TypeError);
+assert.equal(format.call(rack), "[NORTH]");
+const bound = rack.format.bind(rack);
+assert.equal(bound(), "[NORTH]");
+```
+
+A regular method call uses the receiver from the call expression. Extracting it loses that receiver unless you pass it explicitly or retain it with `bind`. A regular function called directly in a module has strict receiver behavior. An arrow reads receiver context lexically, even when passed to `call`. A constructible function invoked with `new` creates an instance relative to its prototype and has distinct return rules; some functions, such as arrow functions, cannot be constructors.
+
+## Use classes for a stable instance vocabulary
+
+Classes give names to construction, methods on a prototype, and static operations on the constructor. Private fields create a runtime brand on actual instances. Transplanting a method that reads a private field to a plain object with similar public properties does not give it that brand. A useful class establishes invariant values in its constructor and exposes operations that maintain them. If a feature mostly needs shared pure functions over records, delegation or explicit functions may be easier to reason about.
+
+| Test | What to inspect |
+| --- | --- |
+| Clone an object with spread | Own enumerable properties are copied, but descriptors and prototype behavior are not preserved |
+| Freeze a container holding a nested object | The container is frozen shallowly, while nested objects can still mutate unless independently frozen |
+| Read `classInstance.method` | The function may be inherited rather than owned by the instance |
+| Call the method with a foreign `this` | Ordinary public fields might exist; a private field still requires its brand |
+
+If a peer object needs common behavior, choose a stable shared prototype set at creation, or call an explicit shared function with a named input. Changing prototypes of live objects complicates reasoning and can affect performance. Class hierarchies can work for stable capabilities, while independent peer behavior may fit composition more naturally. Compare how an actual feature change affects public contracts before introducing either relationship.
+
+## Practice and solutions
+
+1. **Predict write behavior.** Put an own ordinary writable `label` on a prototype and assign to that property through a child.
+   - With the usual ordinary-object setup and an extensible child, the assignment creates an own data property on the child. The prototype's value is unchanged. Contrast this with a setter that can write to a different property on the original receiver.
+2. **Choose how to preserve a receiver.** A timer invokes a class method that reads a private field.
+   - Use a closure like `() => instance.method()` or bind the method once to the branded instance. Passing the method reference by itself can fail because the host invokes it using a different receiver.
+3. **Decide which keys belong in a serializer.** A plugin record has symbol keys, inherited helpers and non-enumerable internal fields.
+   - Serialize the explicitly declared public schema. Ownership alone is not sufficient: `Reflect.ownKeys()` also includes internal non-enumerable and symbol keys.
+
+## References
+
+- [Objects & Classes draft table of contents](https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/objects-classes/toc.md)
+- [MDN inheritance and the prototype chain](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Inheritance_and_the_prototype_chain)
+- [ECMAScript specification](https://tc39.es/ecma262/)

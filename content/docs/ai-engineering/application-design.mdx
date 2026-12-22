@@ -1,0 +1,39 @@
+---
+title: "Selecting and designing a foundation-model application"
+description: "Choose a product baseline, explain model behavior, and derive an application contract."
+---
+
+## What you will learn
+
+Choose a problem that benefits from a foundation model, identify what behavior must come from the application, and turn sampling and model selection into measurable design choices. Bring API, test-fixture, and probability basics.
+
+## Start with an observable decision
+
+A parts supplier receives free-text returns. Its system must extract the order ID, classify the reason, and hand ambiguous cases to an associate. If an order arrives through a structured checkout form, field validation and a lookup solve the same task more cheaply. Use a model for the variable text and retain deterministic checks for authorization, ID ownership, and allowed categories. An offline rubric, a review queue with staffing estimates, and a fallback response belong in the first usable milestone.
+
+Think in three layers. The model supplies generative or representational capability. The integration layer builds context, applies the prompt, chooses a model, and measures calls. The product layer defines the user action and maintains the source of truth. Similar-looking applications such as document extraction, coding assistance, and image description have different acceptance criteria. A plausible image caption suits discovery, while a hidden measurement inferred from the image may be unacceptable for an inspection decision.
+
+## Why model behavior varies
+
+Pretraining exposes a model to patterns in a large corpus. Its usefulness on a local dialect, part code, or specialized repair guide depends on representation in the data and on the application context. Model parameter count affects potential capacity as well as memory and serving cost. A dense model applies all relevant weights on each token, while a mixture-of-experts model can route tokens to a subset of experts. Scaling the model may help reasoning on complex inputs, while a smaller model can provide lower latency on a classification task with a stable rubric.
+
+Supervised post-training uses paired examples to steer outputs toward desired behavior. Preference optimization uses comparative signals about outputs. Both can improve instruction following while leaving local facts uncertain. Select a capable multilingual or domain model using representative task slices. An aggregate benchmark can hide poor behavior on short part identifiers, informal language, or translated forms.
+
+## Sampling and structured output
+
+A decoder assigns probabilities to the next token as a function of the current context. Temperature rescales logits before sampling. Very small temperatures increase preference for high-scoring tokens. Top-k limits the candidate set to a fixed count, whereas top-p adjusts the set based on cumulative probability. Candidate sets and decoding settings interact, so compare settings against identical fixtures. Low randomness reduces output variation without guaranteeing identical runs across software, hardware, or model revisions.
+
+A JSON grammar can constrain syntax and an enum can constrain allowed categories. A syntactically correct ID can still refer to an unrelated order, so validate its relationship to the caller and the source text in application code. Multiple sampled candidates or a longer reasoning budget can improve performance on some difficult cases at the cost of additional compute and latency. Evaluate whether the marginal improvement justifies that budget.
+
+## Exercise and solution
+
+For 500 eligible emails per day, a rule baseline immediately handles 280 with 275 correct. A model processes the other 220. It can automatically handle 160 at 95% precision, leaving 60 for review. Compute automatic coverage and expected precision among automated outputs. Then identify the evidence needed to accept this change.
+
+Coverage is 440/500 = 88%. The expected correct automatic decisions are 275 + 152 = 427, for about 97.0% precision among automated decisions. This estimate assumes the measured precision applies to this traffic. Inspect every high-severity error, compare precision by reason and language, and confirm the team can review 60 daily items. Track the original rule-only result as a baseline and delay automated execution until authorization checks pass.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/ai-engineering/9781098166298/)
+- [Author companion and resources](https://github.com/chiphuyen/aie-book)
+- [Transformer paper](https://arxiv.org/abs/1706.03762)
+- [Hugging Face generation strategies](https://huggingface.co/docs/transformers/en/generation_strategies)

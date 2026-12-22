@@ -1,20 +1,55 @@
 ---
 title: "Data ownership and staged migration"
-description: "Read about decomposing data and accessing it across service boundaries."
+description: "Move toward one authoritative writer per business fact with a rollback-safe migration."
 ---
 
-## Reading focus
+## Learning objective
 
-Read about decomposing data and accessing it across service boundaries. Use the [book details](/docs/software-architecture-the-hard-parts) to locate the source.
+Name the authoritative writer and plan how a read projection will recover after data migration.
 
-## Worked scenario
+<Mermaid label="Authoritative data migration" chart={`flowchart TD
+  A[Old write owner] --> B[Snapshot and log position]
+  B --> C[New write owner]
+  A --> D[Change relay]
+  D --> C
+  C --> E[Verify then fence old owner]`} />
+
+## Data domains, migration sequencing, and cutover
+
+Decompose data when change, scale or regulatory boundaries support independent responsibility. Shared relational transactions and frequent joins are real integration costs. Assign each table or fact to a domain, route connections through that owner, and validate the paths before physically moving data. Backfill a snapshot and resume changes at a known log position. At cutover, enforce one active writer and retain a planned reversal path. Measure parity per business invariant as well as counts because matching counts can hide wrong assignments.
+
+**Practice.** Design a canary move from a common database to a maintenance-owned database while dispatch retains a read projection.
+
+**Worked answer.** Backfill at position P, consume post-P events, compare sampled versions and latest states, then fence the old write path at a known position. Observe consumer lag and day-one parity, and define how rollback reconciles new authoritative writes.
+
+## Exclusive, shared-read, and joint write ownership
+
+Exclusive ownership means one capability can make a state-changing decision. Other contexts can hold their own derived read data. If two capabilities must legally alter parts of a record, split along facts they own, route a command to one delegate, or keep the invariant in a single service. Define who can correct a fact and how other views learn its revision. An asynchronous copy supports autonomy but cannot safely decide an invariant owned upstream. When both groups truly need a single atomic rule, preserve the transaction boundary.
+
+**Practice.** Operations and Billing both change an invoice row. Separate their rights without allowing dispute status to disappear.
+
+**Worked answer.** Operations owns service-completion evidence and Billing owns invoice settlement. Publish evidence as an input event, then have Billing apply it under its own rule. Keep invoice status editable only by the Billing authority.
+
+## Cross-service queries, replicated views and caches
+
+Choose among synchronous lookup, replicated projection and short-lived caching based on latency and staleness tolerance. A direct call gives fresh results under the provider’s availability and costs network overhead. A projection improves reader autonomy, lowers fan-out and needs explicit lag, version and rebuild policies. Caching saves repeated reads but requires invalidation and tenant-aware keys. Sharing a database for all reads avoids some network work but binds readers to the owner’s schema. Negotiate a narrow capability-specific contract before allowing an implementation dependency.
+
+**Practice.** Maintenance requires live permission for closing a work order and uses a list that can lag by 30 seconds. Choose read paths and outage behavior.
+
+**Worked answer.** Replicate a list projection with visible source position. Check authorization at close time against the relevant authority, fail safely if unavailable, and apply a bounded timeout. Monitor projection age independently.
+
+## Additional practice
 
 The maintenance team needs a view of vehicle assignment but the dispatch service owns that fact. Publish a versioned change stream and rebuild the maintenance view from a snapshot plus a position. A staged migration can compare both views before traffic switches. Set an acceptable lag and a rollback window.
 
-## Exercise
+### Exercise
 
 Design a migration for assignment history. Sketch backfill, shadow verification, and cutover while updates continue. Include a strategy for a paused consumer.
 
-## Check your work
+### Check your work
 
 The migration avoids ambiguous write ownership and includes measurable parity and lag checks. Show how a consumer restarts from a known position.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/software-architecture-the/9781492086888/)

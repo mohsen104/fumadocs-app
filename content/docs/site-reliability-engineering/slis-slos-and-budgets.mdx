@@ -1,20 +1,56 @@
 ---
-title: "SLIs, SLOs, and error budgets"
-description: "Read the chapters on service-level objectives and risk."
+title: "Reliability targets and error budgets"
+description: "Define user-visible success, calculate an error budget, and give release owners a trigger for action."
 ---
 
-## Reading focus
+Define user-visible success, calculate an error budget, and give release owners a trigger for action.
 
-Read the chapters on service-level objectives and risk. Use the [book details](/docs/site-reliability-engineering) to locate the source.
+## Core concepts
 
-## Worked scenario
+### Reliability as engineering
 
-Measure the fraction of eligible dashboard loads that return a current fleet snapshot in under two seconds. A 99.9 percent objective allows 1,000 bad events over one million eligible events. A separate export objective can reflect its different audience and slower time horizon. Define a response when the budget burns too fast.
+A reliability team uses software to reduce the operating cost of a service and makes service health a shared engineering outcome. An operations queue alone tends to absorb every new symptom into a runbook. Assign a product engineering owner to fix structural sources of incidents and a reliability owner to measure recovery and support incident response. The division matters most after a launch when defects in retries or ownership cross team boundaries.
 
-## Exercise
+### Production environments
 
-Take a week of synthetic counters and compute eligible, good, and bad totals. Mark a fast burn and decide which releases pause while it is investigated.
+A service consumes multiple resource pools, including compute, storage, and networks. Scheduling chooses a place for work, discovery tells callers where work runs, and storage carries a separate durability contract. A fleet-status endpoint can have healthy replicas in two zones while all reads still use one database region. Record each dependency, ownership, and shared failure domain before promising that zone redundancy protects customers.
+
+For a cross-zone deployment, list application replicas, the storage leader and followers, dependency endpoints, and the mechanism that distributes traffic. A shared service name is a routing abstraction and cannot make one underlying dependency independent. Check whether identity issuance and monitoring continue to work when the same zone fails.
+
+### Risk and availability budgets
+
+Offer reliability where interruptions have material cost. A 99.9 percent event-based SLO with one million eligible interactions allows 1,000 bad events. A release policy defines what changes are allowed when the budget is exhausted. Keep emergency mitigations and fixes available even while pausing discretionary risk. Count user failures in the same denominator as successes. Counting only requests that made it to an application hides upstream failures.
+
+### Indicators, objectives, and agreements
+
+An SLI defines the measurement, an SLO sets a threshold over a window, and an SLA is an agreement with specified consequences. Set useful boundaries. Count dashboard loads as good when a fresh fleet snapshot returns within two seconds, and measure export completion separately over its longer workflow. Choose either a threshold-based good-event ratio or an explicit percentile objective and avoid mixing their arithmetic. Use client measurements when retries hide pain at the server side.
+
+## Compute a burn rate
+
+```python
+def budget(eligible: int, bad: int, objective: float) -> tuple[float, float]:
+    if eligible <= 0 or not 0 <= bad <= eligible or not 0 < objective < 1:
+        raise ValueError("invalid SLI inputs")
+    failure_fraction = bad / eligible
+    allowed_fraction = 1 - objective
+    return 1 - failure_fraction, failure_fraction / allowed_fraction
+
+
+for label, eligible, bad in (("window", 200_000, 340), ("last hour", 8_000, 64)):
+    sli, burn = budget(eligible, bad, 0.999)
+    print(f"{label}: SLI={sli:.3%} burn={burn:.2f}x")
+```
+
+The first window has a 99.830 percent SLI and burns 1.70 times the intended budget rate. The recent hour is burning at 8 times. A policy can test both a long and short window before paging.
+
+## Practice
+
+A reporting API served 200,000 eligible requests and 340 failed in an evaluation window. It has a 99.9 percent SLO. Write the budget outcome and decide whether to allow a planned optional migration.
 
 ## Check your work
 
-The SLI matches the user experience, the budget math is reproducible, and the escalation threshold has an owner.
+The allowed failures are 200. Failures consume 170 percent of the budget and the good-event ratio is 99.83 percent. A policy can pause the optional migration and permit a targeted reliability fix. Confirm that the traffic scope matches the customers affected before escalating.
+
+## References
+
+- [Google SRE online edition](https://sre.google/sre-book/table-of-contents/)

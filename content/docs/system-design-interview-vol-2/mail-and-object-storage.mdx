@@ -1,0 +1,29 @@
+---
+title: "Distributed mail and object storage"
+description: "Split storage and metadata responsibilities for durable upload and retrieval workflows."
+---
+
+## Learning objective
+
+Split storage and metadata responsibilities for durable upload and retrieval workflows.
+
+## Mailbox acceptance, delivery, and search
+
+An inbound server can persist an accepted message and then asynchronously filter, sanitize and attach it to recipient mailboxes. A sender sees delivery acceptance rather than a guarantee that the recipient read it. Use a mailbox index keyed for recent messages, treat search as a derived view, and keep a change cursor for multiple clients. Retry transient delivery failures with a deadline. Control outbound fan-out according to quotas and suppress duplicate deliveries through stable acceptance identifiers beyond incidental message headers. Preserve access and retention policies across metadata, bodies and attachments.
+
+**Practice.** A mailbox index fails after a message was durably accepted. Is the acknowledgment still truthful and how does recovery work?
+
+**Worked answer.** If acceptance promises durable queueing, acknowledgment is truthful. Replay assignment from the persistent message ID, use idempotent mailbox insertion, and monitor queue latency. Search may lag with a visible delivery policy while source inbox remains available.
+
+## Object metadata, multipart completion and lifecycle
+
+An object store records the key, metadata, byte locations and version, while chunks can use an independent replication or erasure scheme. Multipart upload accepts retryable numbered pieces and publishes an object only after assembly succeeds. Use integrity checks appropriate to the configured operation and verify the metadata points to exactly the intended parts. Listing requirements can change key index design. Versioned deletion may create a tombstone while retaining earlier data until lifecycle policies expire. Garbage collect failed multipart uploads after a declared grace period.
+
+**Practice.** Client uploads four parts and loses the response to complete. Decide what to do before repeating the request.
+
+**Worked answer.** Look up the requested object revision, metadata marker or multipart status. Verify expected checksum where supported. Resume missing work or return the confirmed result with the same request token, then reclaim abandoned parts later.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)
+- [AWS S3 multipart upload](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html)

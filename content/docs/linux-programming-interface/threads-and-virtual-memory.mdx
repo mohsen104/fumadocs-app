@@ -1,0 +1,52 @@
+---
+title: "Thread lifetimes, synchronization, and virtual memory"
+description: "Protect shared invariants, join workers, and choose appropriate mapped memory operations."
+---
+
+Protect shared invariants, join workers, and choose appropriate mapped memory operations.
+
+## Core concepts
+
+### Thread creation and ownership
+
+Threads share most process resources including address space and descriptors, but have their own stacks, thread identifiers, and signal masks. A successful create starts concurrent execution, and a joinable worker must eventually be joined or detached. Keep worker arguments alive and use the join path to collect results and clean up shared resources.
+
+### Coordination under a mutex
+
+A mutex controls a shared invariant. A condition variable can suspend a worker while that invariant does not permit progress. Check the condition in a loop with the mutex held, since the state can change after signaling and wakeups can be spurious. Consistent lock order and well-defined ownership prevent common deadlocks in multi-resource operations.
+
+### Reentrancy and thread-local values
+
+Thread-safe interfaces make concurrent calls permissible under their documented conditions. Some functions return pointers to internal static buffers, and concurrent users can overwrite another result. Prefer routines that write to caller-owned storage. Thread-local storage gives each worker independent state, which can simplify counters but requires a plan for aggregation and cleanup.
+
+### Cancellation and cleanup
+
+Deferred cancellation acts at specified cancellation points. A worker may hold a mutex or own a partially processed task when cancellation arrives. Design cooperative shutdown where possible so cleanup and task acknowledgment follow a clear sequence. If enabling cancellation around resource ownership, register cleanup before entering a cancellation point and verify it on both normal and cancellation exits.
+
+A dequeued background job needs one recognized terminal state such as completed or retryable. Cancellation during a blocking upload should either preserve a durable retry or record completion only after external acknowledgment. Test cancellation before interacting with the destination and after the destination has acknowledged the write.
+
+### Thread attributes and process scope
+
+A thread's stack size and detach state are set through attributes at creation. Thread operations interact with process-wide resources such as descriptor tables and ordinary process exit. Avoid patterns that close a shared descriptor while another thread can still use it. Coordinate shutdown, wake blocked workers, and join them before freeing shared memory.
+
+### Mappings and address-space sharing
+
+mmap maps file-backed or anonymous pages into virtual memory. Shared mappings can expose updates to other mappings, while private mappings typically use copy-on-write. Shared visibility does not create mutual exclusion or durable storage. Be aware of page alignment and invalid access if a mapped file is truncated. Measure mapping behavior with predictable-sized files and manage its lifecycle separately from descriptor reuse.
+
+### Page protection, residency, and advice
+
+mprotect changes access permissions for mapped pages. mlock can reserve pages in memory subject to privileges or resource limits, and madvise passes workload information to the kernel under platform-specific semantics. Treat memory residency, access permissions, and durability as independent concerns. Check returns before relying on an operation's intended effect.
+
+## Practice
+
+An application maps a shared file for metrics and starts two writers. It sees torn results and reaches a resource cap when attempting to lock all pages into RAM. Choose a correctness and observability strategy.
+
+## Check your work
+
+Use a process-shared coordination scheme or designate one writer. Add a read protocol that distinguishes complete updates. Lock only pages that demonstrably need residency and report failure or fall back. Decide separately whether the data should survive a crash.
+
+## References
+
+- [pthread_mutex_lock(3p)](https://man7.org/linux/man-pages/man3/pthread_mutex_lock.3p.html)
+- [mmap(2)](https://man7.org/linux/man-pages/man2/mmap.2.html)
+- [mprotect(2)](https://man7.org/linux/man-pages/man2/mprotect.2.html)

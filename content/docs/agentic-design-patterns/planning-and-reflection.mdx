@@ -1,0 +1,26 @@
+---
+title: "Planning, reflection, and bounded reasoning"
+description: "Represent a plan as reviewable work and decide when additional reasoning is worth its cost."
+---
+
+## Plan observable steps
+
+A plan identifies a goal, intermediate artifacts, approved operations, dependencies, and completion tests. A fixed sequence is suitable when every route is known. A planner is useful when a later decision depends on evidence found earlier. It may reformulate a task into smaller, verifiable steps such as identifying a device, checking documentation, and drafting an appointment. Each model-produced step is a proposal. A controller validates operation types, input scope, and budget before dispatch.
+
+Linear decomposition can reduce the number of decisions at any stage, while a branching plan lets the workflow respond to ambiguous results. Replanning is appropriate when a premise changes. Keep previous work only if its dependencies remain valid. Add a deadline, an operation cap, and an allowed transition table. A repeated action with unchanged input and state is usually evidence of a loop. End with a clear incomplete status when no new progress is possible.
+
+## Reflect on artifacts
+
+A reflection pass compares a draft with a specific rubric, such as whether requested evidence appears in the answer and source versions are consistent. Use independent, deterministic checks where possible. For example, a cited ID must exist in the evidence set exposed to the request. A model reviewer can identify missing explanations, but it may share the generator's bias. Permit a bounded number of revisions and retain evidence of changes. When feedback conflicts or confidence remains low, ask a human or defer.
+
+An apparently sophisticated solution can be decomposed into basic tools: produce plan options, inspect permitted facts, choose by a scorecard, and verify the result. For planning quality, evaluate those observable artifacts rather than relying on hidden reasoning. Sampled alternatives may help a difficult choice but consume resources. Precompute branches if the possible routes are few and stable.
+
+## Worked example and exercise
+
+A draft cites two equipment policies. The first is current. The second was superseded after the workflow selected it. Decide which completed work the runner can retain, then outline the next permissible transition.
+
+Retain the user's validated inputs and any unrelated source. Invalidate the affected policy result and any summary derived from it. Re-fetch under the current authorized revision, regenerate the relevant section, and request fresh approval if the draft was already under review. Record affected dependencies and stop if the new review cannot complete before deadline.
+
+## Sources
+
+- [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3)

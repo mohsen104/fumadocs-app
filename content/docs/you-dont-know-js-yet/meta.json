@@ -23,6 +23,10 @@
     "chapter-18",
     "chapter-19",
     "chapter-20",
-    "chapter-21"
+    "chapter-21",
+    "scope-and-module-lab",
+    "objects-and-receivers-lab",
+    "value-conversion-lab",
+    "iteration-and-disposal-lab"
   ]
 }

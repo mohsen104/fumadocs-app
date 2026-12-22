@@ -1,20 +1,50 @@
 ---
 title: "Architecture decisions and governance"
-description: "Read about decision records and governing architectural constraints."
+description: "Use written decisions, risk assessments, and diagrams to keep architectural trade-offs reviewable."
 ---
 
-## Reading focus
+## Learning objective
 
-Read about decision records and governing architectural constraints. Use the [book details](/docs/fundamentals-of-software-architecture) to locate the source.
+Record why the architecture changed, identify an owned risk, and choose a diagram that exposes the relevant failure path.
 
-## Worked scenario
+## Decision records and revision conditions
+
+A decision record captures the context, accepted choice, considered alternatives and consequences. Identify the owner and date, and keep superseded decisions linked for historical traceability. A decision with no evidence of alternatives can look mandatory long after its original constraint no longer exists. Store records near the changed code and choose an explicit review condition. Make a decision template short enough for everyday work, reserving longer documents for hard-to-reverse choices.
+
+**Practice.** Write a decision record for serving read-only reports from a projection. What condition should trigger reconsideration?
+
+**Worked answer.** Record maximum acceptable lag, a source-of-truth owner, replay requirements, and what the direct-read alternative costs. Revisit if observed lag repeatedly exceeds the published objective or privacy obligations change.
+
+## Risk identification, probability, impact and mitigation
+
+Architecture risk concerns uncertain outcomes with consequences. Describe a scenario, probability evidence, affected business capability, and impact duration or magnitude. Risk ranking can use modest categories to start, but the ranking needs consensus on scales and a follow-up test. Use brainstorming to reveal concerns and assign mitigation owners. An unacceptable risk requires a change or clear escalation rather than a hopeful mitigation note. Revisit prior assessments after major traffic or dependency changes.
+
+**Practice.** Availability risk was rated medium because logs showed past dependency failures for 30 minutes at a time. Turn this into a decision and test.
+
+**Worked answer.** Name the impacted action and service objective, then rehearse dependency failure in a controlled environment. Measure whether degraded mode keeps the main action available. Reassess the rating with recovery and user-impact measurements.
+
+## Architecture diagrams, perspectives, and legends
+
+Draw a system context to show actors and external dependencies, a container view to explain deployable units, and sequence or dynamic views for time and failure. Each diagram needs an audience, system boundary, scope, and meaningful relationship labels. Show whether data moves synchronously, asynchronously, or only in a batch. Consistent names and a small legend make a diagram reviewable. Keep operational ownership and environment separate from a static component picture when including both harms readability.
+
+**Practice.** The same design review must explain an operator’s entry point and three retry paths. Which views are appropriate?
+
+**Worked answer.** Start with a small context diagram to show people and systems. Then use a sequence diagram for retry timing, status ownership, and terminal outcomes. Review both with maintainers to expose inconsistent labels and assumptions.
+
+## Additional practice
 
 An ADR records the context, options, reasoning, and consequences behind a decision. A check can make a dependency rule enforceable. For instance, reject direct imports from a billing repository into the support domain and document an interface that supports the approved data flow.
 
-## Exercise
+### Exercise
 
 Write an ADR for reporting data access. Define a check that detects a prohibited dependency and make a plan for handling one existing exception.
 
-## Check your work
+### Check your work
 
 The decision is short enough to review, names an owner, and specifies how an exception expires or is removed.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/)
+- [AWS architecture decision records](https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html)
+- [C4 model diagrams](https://c4model.com/)

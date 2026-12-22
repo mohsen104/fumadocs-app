@@ -1,0 +1,85 @@
+---
+title: "Predict value conversions and equality"
+description: "Test JavaScript value identity, object-to-primitive conversion, and explicit validation policies."
+---
+
+## Separate data types, identity, and conversions
+
+ECMAScript has seven primitive types, including `bigint` and `symbol`. A variable is a binding and can hold values of different types unless another layer restricts it. A primitive value cannot be mutated, though a binding may later hold a different value. Objects have identity, and passing an object as an argument shares its identity. Reassigning the local parameter does not reassign the caller’s binding. Primitive property access can expose wrapper behavior, whereas constructing an object wrapper creates an object. A Boolean wrapper is truthy independently of its boxed primitive.
+
+Strings are sequences of UTF-16 code units. A string iterator advances by code point for well-formed surrogate pairs; neither an index nor iteration alone guarantees a user-perceived character. For interfaces that count visible characters, use a segmentation policy such as `Intl.Segmenter` when the supported platform provides it. For numeric counters, verify safe integer bounds and pick an explicit tolerance for measured decimals. BigInt supports exact integers in its domain and must use deliberate conversion if combined with Number arithmetic.
+
+| Operation | Identity or conversion rule | Example |
+| --- | --- | --- |
+| `===` | No cross-type coercion; object identity is required | `NaN === NaN` is false |
+| `Object.is()` | SameValue semantics including distinct signed zeros | `Object.is(0, -0)` is false |
+| `Map` and `Set` keys | SameValueZero semantics | Signed zeros occupy one key, and NaN can match itself |
+| `==` | Abstract equality uses specified type-dependent conversion steps | `null == undefined` is true |
+| `Boolean()` | Contextual truth value of the input | A nonempty string containing `"false"` is truthy |
+
+When an arithmetic or comparison operator needs a primitive from an object, a custom `Symbol.toPrimitive` method can supply very different answers for different hints. Default conversion falls back to standard methods in hint-dependent order if no custom method applies. Do not rely on implicit objects converting into business identifiers. If conversion can invoke custom code or throw, perform it only within the intended object contract.
+
+## Encode a configuration contract
+
+An environment settings module accepts a queue limit and explicit enablement. Treat absent values, empty strings, and supported text as three different inputs. This permits sensible defaults without silently treating an invalid explicit configuration as missing. Run with `node conversions.mjs`.
+
+```js
+import assert from "node:assert/strict";
+
+function parseQueueLimit(text) {
+  if (text === undefined) return 100;
+  if (typeof text !== "string" || !/^[1-9][0-9]*$/.test(text)) {
+    throw new TypeError("Queue limit must be positive decimal digits");
+  }
+  const value = Number(text);
+  if (!Number.isSafeInteger(value)) throw new RangeError("Queue limit too large");
+  return value;
+}
+
+function parseEnabled(text) {
+  if (text === undefined) return false;
+  if (text === "true") return true;
+  if (text === "false") return false;
+  throw new TypeError("Expected true or false");
+}
+
+assert.equal(parseQueueLimit(undefined), 100);
+assert.equal(parseQueueLimit("20"), 20);
+assert.throws(() => parseQueueLimit(""), TypeError);
+assert.throws(() => parseQueueLimit("2e3"), TypeError);
+assert.throws(() => parseQueueLimit("9007199254740993"), RangeError);
+assert.equal(parseEnabled("false"), false);
+assert.equal(Boolean("false"), true);
+assert.equal(new Set([NaN, NaN, -0, 0]).size, 2);
+
+const source = {
+  [Symbol.toPrimitive](hint) { return hint === "string" ? "rack" : 4; },
+};
+assert.equal(String(source), "rack");
+assert.equal(Number(source), 4);
+```
+
+Actual environment string normalization depends on the contract. A UI may trim visible text and accept localized digits after validation, while a deployed config may reject invisible whitespace. Use a supported lexical policy before conversion and test boundaries explicitly. `??` defaults only on `null` or `undefined`; `||` also defaults legitimate `0`, `false` and empty strings. Only default inputs that are truly absent in the intended domain.
+
+## Compare copying and representation
+
+Two object literals with equivalent text do not compare equal by identity. A shallow copy preserves nested reference identities, so changes through one nested alias can appear through another. A structured clone supports many built-in data forms that a JSON round-trip cannot preserve, but rejects functions and does not recreate custom class behavior. Define a schema for persisted data and prefer a purpose-built conversion if resources or custom state are involved.
+
+For stable key vocabularies, distinguish identity and representation. A text key such as `"42"` and a numeric key such as `42` are separate values in `Map`. On a plain object, a numeric property access becomes a string key. Choose the representation at ingress so components do not independently decide which meaning a key carries.
+
+## Practice and solutions
+
+1. **Predict defaults.** Compute `0 || 5`, `0 ?? 5`, `Boolean([])` and `Number("")`.
+   - The results are 5, 0, true and 0. None of these results proves that a string represents a valid business input. Test explicit parsing.
+2. **Choose an equality rule.** A time-series algorithm treats `NaN` as one missing marker and does not care about signed zero.
+   - A `Set` or `Map` uses SameValueZero. Use a distinct labeled state if downstream callers need to separate missing measurements from numeric errors.
+3. **Inspect two copies.** `const copy = { ...record }` copies an object containing nested actuator data. What would editing `copy.actuator.label` affect?
+   - It mutates the same nested actuator if the input had an ordinary object reference. Create a deliberate nested copy or own immutable values before assigning.
+4. **Review a loose comparison.** A route accepts form text and compares it with a numeric limit via `==`.
+   - Add an explicit parser with the intended allowed formats and compare normalized values by their stable type. Keep an explicit test for an empty string and unsupported number formats.
+
+## References
+
+- [Types & Grammar rough-draft contents](https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/types-grammar/README.md)
+- [Get Started appendix outline](https://github.com/getify/You-Dont-Know-JS/blob/2nd-ed/get-started/toc.md)
+- [ECMAScript specification](https://tc39.es/ecma262/)

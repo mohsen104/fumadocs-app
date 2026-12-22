@@ -130,3 +130,13 @@ func Add(a, b uint32) uint32 {
 ## Summary
 
 Chapter 13 covers escaping Go’s type system via `unsafe` and bridging to C via cgo. Use these tools rarely, isolate them thoroughly, and prefer safe idioms whenever they meet the need.
+
+## Workshop: design a stable boundary to native code
+
+A Go struct’s padding and alignment can differ across architectures. Network and file formats should define byte order, field offsets, and sizes explicitly rather than treating in-memory bytes as a stable format. When interacting with native code, use the foreign API’s declared representation and isolate conversion in a small package. Document pointer lifetime, buffer ownership, callback expectations, and which component releases memory.
+
+Converting a pointer to uintptr produces an integer value that the garbage collector cannot interpret as retaining the original object. Use only supported pointer conversion patterns and keep unsafe logic isolated for review. Use safer operations for ordinary tasks such as endian encoding or comparing typed values. reflect.DeepEqual can help with some structural tests but its equality relation follows documented rules, including distinctions that might not fit a domain contract.
+
+**Exercise and answer:** Model a native library boundary for an image header. Use a Go adapter that maps fixed-width fields and copies data that must outlive the C call. Test representative byte sequences and invalid lengths. A simple binary decode with the appropriate byte order avoids depending on local struct padding. Document compiler and operating system requirements for the foreign component and continuously test each supported combination.
+
+[unsafe package](https://pkg.go.dev/unsafe), [cgo pointer rules](https://pkg.go.dev/cmd/cgo), and [encoding/binary](https://pkg.go.dev/encoding/binary).

@@ -1,0 +1,77 @@
+---
+title: "Test compiler options, declarations, and migration"
+description: "Measure claims at type-check, emit, and runtime boundaries, and plan a low-risk upgrade for a mixed JavaScript package."
+---
+
+## Distinguish three artifacts
+
+A published TypeScript SDK has source files, emitted JavaScript and a declaration surface that downstream tools consume. A bundler can emit JavaScript while skipping type checking. A declaration build can succeed even when a Node import fails due to exports configuration or module extensions. Exercise these as separate checks in CI.
+
+| Check | Example evidence | Failure that belongs here |
+| --- | --- | --- |
+| Type check | `tsc --project tsconfig.json --noEmit` | Unsafe null assumptions, unintended callback types, and mismatched public signatures |
+| Output inspection | Build product list, generated declaration and export map | Missing type declarations, wrong extension, or absent generated output |
+| Runtime verification | Import built code using supported entry points | Loader problems, incorrect host assumptions, and input validation errors |
+
+Run `tsc --showConfig` to inspect inherited compiler options and `tsc --traceResolution` on a bounded reproduction when an import resolves unexpectedly. Use `--extendedDiagnostics` to measure the compiler under the same program and compiler version before and after a change. Flag the editor toolchain and CLI if they disagree on the workspace version. Source maps connect a runtime stack to source positions and require corresponding artifacts to work; publish them according to the environment’s debugging and confidentiality policy.
+
+## Ship a narrow declaration contract
+
+A scheduling SDK accepts a callback with an explicit receiver. A JavaScript function wrapper can preserve this protocol, while an arrow cannot bind a receiver passed through `call`. The type-only receiver parameter in this example is absent from JavaScript output. Run a consumer type-check against the built publisher output so unexported names or accidentally pulled-in dependency declarations do not surface only after publication.
+
+```ts
+export interface ScheduleContext {
+  readonly depot: string;
+}
+export interface Availability {
+  readonly available: boolean;
+}
+/** Called with the current depot as the callback receiver. */
+export type AvailabilityListener = (
+  this: ScheduleContext,
+  update: Availability,
+) => string;
+
+export function notify(
+  context: ScheduleContext,
+  listener: AvailabilityListener,
+  update: Availability,
+): string {
+  return listener.call(context, update);
+}
+
+const message = notify({ depot: "North" }, function (update) {
+  return this.depot + (update.available ? " open" : " closed");
+}, { available: false });
+if (message !== "North closed") throw new Error("Unexpected listener context");
+```
+
+A separate consumer package should resolve the exported module according to its supported Node or bundler mode. Track the JavaScript package version, its corresponding declarations, and the supported TypeScript version separately. For dependencies whose structures appear in published declarations, verify that the consumer can install the needed types. Compiler-only types can remain build-time tools. Interfaces mirrored locally can reduce dependency coupling when a few stable properties are needed, provided tests verify that source and adapter stay compatible.
+
+Module augmentation can adjust declarations for an existing extension mechanism but cannot change runtime behavior by itself. A library can export documented input and return types so consumers do not need to import deeper internals. Use informative parameter behavior and error semantics in TSDoc rather than repeating the annotation text. In UI code, an element type parameter is only a compile-time aid. When an arbitrary selector could point at different elements, use runtime checks such as `node instanceof HTMLInputElement` before reading input-specific properties, accounting for separate browser realms if relevant.
+
+## Move a mixed package in dependency order
+
+1. Inspect modern JS features available in the deployment runtime and use source features with portable runtime behavior before adding TypeScript-only constructs.
+2. Type-check a single well-bounded JavaScript file with JSDoc and `// @ts-check`. Add types to the contract first. When checked JavaScript expands across a mixed project, define `allowJs` and decide between per-file directives and `checkJs`; keep output separate from source paths.
+3. Convert a dependency leaf and build a small consumer fixture against it. Continue upward through the import graph. Document which boundaries still accept unknown data.
+4. Turn on `noImplicitAny` at the scoped package boundary once blockers are tracked as explicit input types or narrow adapters. Broader strictness may follow in separate changes. Runtime malformed-input cases stay in the test suite.
+
+A package with DOM types in a Node-only environment can compile accidental uses of browser globals. Declare the actual runtime catalog of libraries and verify execution under the deployment environment. Different rendered APIs may intentionally need different TypeScript projects rather than one broad config.
+
+## Practice and solutions
+
+1. **Diagnose an emitted-but-broken import.** A service passes type checking and imports `./config` through a runtime ESM loader that expects an explicit file extension.
+   - Compare compiler module resolution against the loader. Use the file specifier convention for the supported mode and test the built artifact using that loader. Verify emitted files and package exports too.
+2. **Check a callback receiver.** A consumer supplies `() => this.depot` as an availability listener.
+   - That arrow gets `this` lexically. Pass a regular function for receiver semantics, or redesign the API with an explicit `context` parameter so receiver binding is unnecessary.
+3. **Plan a measured compiler change.** A package adds a recursive conditional mapping and starts taking longer to type-check.
+   - Record `--extendedDiagnostics` under the same environment and compare before/after on the same source set. Test a simplified bounded contract or generated types using actual consumer call examples.
+4. **Prove a compatibility claim.** A declaration includes a type imported from a dependency that consumers do not have.
+   - Build the package, install or link its artifact in an isolated consumer, and run `tsc --noEmit`. Export stable local shapes when possible, and declare dependencies consumers truly need.
+
+## References
+
+- [Effective TypeScript second-edition contents](https://www.oreilly.com/library/view/effective-typescript/9781098155056/)
+- [TypeScript modules and resolution](https://www.typescriptlang.org/docs/handbook/modules/reference.html)
+- [TypeScript compiler configuration](https://www.typescriptlang.org/tsconfig/)

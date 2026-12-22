@@ -1,0 +1,94 @@
+---
+title: "Reason about interleavings and shutdown"
+description: "Use explicit invariants, controlled interleavings, bounded work, and lifecycle tests to improve concurrent code."
+---
+
+## Identify the resource and its owner
+
+A dispatch worker allocates unique per-depot sequence numbers. Two handlers can both read the same number and later write the same successor. A single JavaScript event loop still permits this interleaving at an asynchronous suspension. Shared-memory Java threads add other visibility and synchronization issues. In either environment, first state the invariant and identify which component can enforce it.
+
+Consider a service backed by several replicas. Serializing writes within one process can be sufficient for an in-process test, while a persistent counter must use an atomic operation in its actual store. For work tied to an external request, store a durable idempotency key alongside the result so an interrupted client can ask for the same answer. Separate this retry identity from a monotonic sequence.
+
+<Mermaid label="A read and write can interleave" chart={`sequenceDiagram
+  participant A as Handler A
+  participant S as Counter
+  participant B as Handler B
+  A->>S: Read 5
+  B->>S: Read 5
+  A->>S: Store 6
+  B->>S: Store 6`} />
+
+## Produce and remove a race with a controlled schedule
+
+Run this original process-local demonstration with Node.js. The controlled promise is a test fixture; a sleep does not guarantee the order two implementations observe.
+
+```js
+import assert from "node:assert/strict";
+
+let count = 0;
+let release;
+const checkpoint = new Promise((resolve) => { release = resolve; });
+
+async function unsafeIncrement() {
+  const next = count + 1;
+  await checkpoint;
+  count = next;
+  return next;
+}
+
+const first = unsafeIncrement();
+const second = unsafeIncrement();
+release();
+assert.deepEqual(await Promise.all([first, second]), [1, 1]);
+
+class Counter {
+  #value = 0;
+  next() {
+    this.#value += 1;
+    return this.#value;
+  }
+}
+
+const counter = new Counter();
+assert.deepEqual([counter.next(), counter.next()], [1, 2]);
+```
+
+The synchronous state change can safely serve callers within a single JavaScript isolate. It does not coordinate worker threads connected to a different state store or multiple service replicas. Move enforcement to the component that owns the shared state. For Java code, make coordination use the primitive documented for that ownership model, such as a monitor around the full invariant or atomic counters for mutations with no related state.
+
+The same reasoning identifies lock ordering errors. If one worker holds a resource while waiting for a second and a peer holds the second while waiting for the first, progress can stop. Avoid holding locks across external calls. When two local resources must be acquired together, establish one ordering and apply it consistently across all paths. Bound queue entries and in-flight work so delay and contention lead to a visible rejection policy instead of unbounded memory growth.
+
+## Plan failure and shutdown
+
+| Phase | Invariant | Example test |
+| --- | --- | --- |
+| Accepting | Accepted work has an identity and fits the queue capacity | Fill the queue and check the overflow result |
+| Draining | No new job enters, and claimed work obtains time to finish | Pause a running handler, initiate shutdown, then release it |
+| Deadline reached | Work has a visible recovery policy | Advance a test clock, persist uncompleted IDs and check they can resume |
+| Closed | Releasing owned resources twice does not duplicate effects | Invoke the closing method twice and assert one release |
+
+Persistent workers should distinguish cancellation observed before a side effect from timeout after a side effect may have occurred. Fast timeouts keep the worker responsive; recovery logic must still resolve unknown outcomes with a consistent key or a reconciliation record.
+
+## Practice and solutions
+
+1. **Expand the race fixture.** Start three unsafe increments, let each reach the barrier, and release all at once. Predict the final value.
+   - All three read zero before a write. Each writes one, yielding a final value of one. Serialize the state change at its single owner and assert three distinct results.
+2. **Review a cross-replica design.** Decide whether a local mutex prevents two servers from reserving the same vehicle.
+   - Each private mutex protects one server. Enforce exclusive reservation in the shared store with an operation that atomically checks and writes the state. Verify conflicting requests against the real storage engine in a controlled integration test.
+3. **Write a shutdown test.** Exercise normal drain and the deadline path under the same handler fixture.
+   - Assert accepted/running/recoverable outcomes separately. Tests that only observe the final log message can pass while losing work.
+
+## Apply the model to a client/server worker
+
+An export service accepts a bounded number of requests and has two workers. Verify which acknowledgment a client is waiting for. Accepting a request puts its ID under durable ownership. Completing the request produces an artifact or a recorded failure. A client deadline can expire between those events. Cancellation after acceptance may release the client's wait while leaving durable work in progress. Return a way to query the same request when status is uncertain.
+
+Inspect two paths that touch a cache and a job table. If one takes the cache lock and then waits on the job table while a peer takes those locks in reverse order, progress can stop. Prefer leaving the shared section before reaching the other resource and reserving external work separately. If both resources must be held, give the team one ordering rule that includes diagnostic and shutdown paths. Do not add an unbounded waiting queue behind a small pool. Queue capacity, per-client quotas, and operation deadlines control different resources.
+
+**Exercise.** Pause both workers with barriers, then submit one more request than the queue holds. Verify the exact bounded response and check that a new request can succeed after a worker resumes. Next, make processing finish after the client disconnects.
+
+**Solution.** Use an injected worker checkpoint and a deterministic queue capacity. With two occupied slots and room for one queued job, the fourth request receives the specified admission failure. Release one worker, wait for the third request to start, and then confirm admission works again. Disconnect one client after admission. Confirm that the job reaches one terminal outcome or remains recoverable by ID. A real-time sleep cannot prove these interleavings occurred.
+
+## References
+
+- [Clean Code first edition and concurrency appendix](https://www.informit.com/store/clean-code-a-handbook-of-agile-software-craftsmanship-9780132350884)
+- [Oracle Java concurrency tutorial](https://docs.oracle.com/javase/tutorial/essential/concurrency/)
+- [Node.js test runner](https://nodejs.org/api/test.html)

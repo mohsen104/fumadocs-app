@@ -1,20 +1,40 @@
 ---
-title: "Context, retrieval, and adaptation"
-description: "Read about prompting, retrieval-augmented generation, and fine-tuning."
+title: "Context, retrieval, and bounded tool use"
+description: "Design prompt contracts, inspect retrieval quality, and separate model proposals from permissions."
 ---
 
-## Reading focus
+## Prompt contracts
 
-Read about prompting, retrieval-augmented generation, and fine-tuning. Use the [book details](/docs/ai-engineering) to locate the source.
+A prompt should state the task, relevant definitions, expected output, and behavior for missing evidence. Zero-shot prompts rely on instructions alone. Few-shot demonstrations clarify edge cases or output shape. Use representative demonstrations and keep evaluation cases independent. Versions should include templates, model selection, variable source, and examples. Render tests can verify that required delimiters and fields survive string interpolation and that unusually long context is truncated in a sensible order.
 
-## Worked scenario
+System and user messages help separate general instructions from the current request. Tool and document returns may contain arbitrary text. Treat those returns as data and enforce actionable boundaries in the execution layer. For a policy assistant, the model can select a citation ID from the visible evidence. The server checks that the cited item was retrieved for the caller before displaying it. Avoid placing hidden credentials or privileged instructions into content a model can repeat.
 
-A manual changes quarterly. Retrieve policy passages with a version and date attached. Tune retrieval using recall for evidence before changing the generator. Consider fine-tuning for stable behavior or formatting only after measuring the value of improving context and examples.
+## Retrieval and grounding
 
-## Exercise
+Ingestion normalizes text, preserves document metadata, chooses chunks, and builds an index. Retrieval should happen within an authorization boundary. Resolve the current tenant and allowed manual revisions before returning passages. Lexical matching finds rare literal tokens such as serial numbers. Dense vector search can match paraphrases. Run them in parallel when query behavior justifies it, then fuse ranks or use a reranker to score a smaller candidate set. Query rewriting can improve recall, but it can change codes or remove meaningful qualifiers. Keep the original query available and evaluate rewrites separately.
 
-Evaluate chunk sizes on policy summaries and exact part-number questions. Record whether correct evidence appears in the first five results and whether responses cite it.
+Measure index coverage and freshness, retrieval recall, reranking, and final answer quality separately. A failure to retrieve a safety revision has a different fix from ignoring a correctly retrieved revision. Assemble small, meaningful evidence blocks with IDs and locations. A table or diagram may need its own structured extraction or multimodal representation. Versioned source IDs and permissions must still travel with the resulting record.
 
-## Check your work
+<Mermaid label="Policy assistant evidence path" chart={`flowchart LR
+    A["Request and caller"] --> B["Authorized retrieval"]
+    B --> C["Ranked evidence"]
+    C --> D["Draft answer"]
+    D --> E["Evidence validation"]
+`} />
 
-Choose a default by looking at both question slices. Explain what happens when two editions disagree and establish which edition has precedence.
+## Tools and state
+
+A fixed query can follow a deterministic workflow. Use bounded tool planning when execution genuinely depends on information found mid-task. In a read-only repair assistant, tools expose approved operations such as fetching a manual. Validate arguments and the caller after the model proposes the operation. Give each operation a timeout and a total call budget, record typed results, and reuse cached reads only within the appropriate version and tenant. Temporary conversational state helps resolve references such as “that code.” Persistent state needs provenance, scope, retention, and deletion policy.
+
+## Worked example and exercise
+
+Two product versions share a manual title. The expected passages for a model-27 question are E3 and E7. A hybrid top-five returns E3, E2, E11, E9, and E8. Calculate recall and decide how to fix an incorrect citation to model 26.
+
+Recall at five is 1/2. First restrict by structured model metadata and eligible date. If E7 remains absent, inspect whether ingestion captured the relevant table row and whether the chunk keeps its heading. When the correct revision is unavailable or the device is ambiguous, ask for the model number or defer. Add one exact-ID case and one paraphrase case to the release suite.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/ai-engineering/9781098166298/)
+- [Author companion and resources](https://github.com/chiphuyen/aie-book)
+- [Retrieval-augmented generation paper](https://arxiv.org/abs/2005.11401)
+- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)

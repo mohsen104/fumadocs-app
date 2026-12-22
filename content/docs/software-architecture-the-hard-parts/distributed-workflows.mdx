@@ -1,20 +1,50 @@
 ---
 title: "Distributed workflows and consistency"
-description: "Read about distributed transactions, workflows, and consistency."
+description: "Track workflow ownership through retries, stalled work and compensating effects."
 ---
 
-## Reading focus
+## Learning objective
 
-Read about distributed transactions, workflows, and consistency. Use the [book details](/docs/software-architecture-the-hard-parts) to locate the source.
+Choose who owns workflow state and trace what happens when a step is ambiguous or compensation fails.
 
-## Worked scenario
+<Mermaid label="Reservation workflow outcomes" chart={`stateDiagram-v2
+  [*] --> Held
+  Held --> Confirmed: payment confirmed
+  Held --> Releasing: payment declined
+  Releasing --> Released: compensation recorded
+  Confirmed --> [*]
+  Released --> [*]`} />
+
+## Orchestration, choreography, and workflow state
+
+An orchestrator holds process state and requests steps, making dependencies and failure handling visible. It can centralize too much domain logic if capabilities cannot evolve independently. In choreography, components react to business events without a central diagram of commands. That can improve local autonomy while making loops and unobserved stalls harder to diagnose. Choose one owner for progress and define a transition journal, correlation ID, expiry and escalation path. Use a local transaction plus outbox to couple a status update to its intended event.
+
+**Practice.** A three-step approval must be auditable by operators. Could choreography meet that goal?
+
+**Worked answer.** It can if an independently maintained process projection is complete, causally correlated and alertable. When clear step deadlines and controlled retry are dominant requirements, an orchestrator plus durable state can be easier to inspect.
+
+## Saga coordination, error handling, and compensating steps
+
+A saga applies local transactions and can invoke compensation after a later failure. Compensation is a new business action that may be imperfect and need retries or manual approval. Synchronous and asynchronous invocation, orchestrated or event-triggered control, parallel branches, and atomic versus eventual business completion shape recovery. An email that left the system cannot be recalled, so place irreversible notification after the durable commitment point or send a correcting message. Log step identifiers and make each handler idempotent.
+
+**Practice.** A supply reservation succeeds, payment status is ambiguous, and a shipment label exists. Choose which steps may start and which require intervention.
+
+**Worked answer.** Wait on durable payment confirmation or settlement. Retrying the same payment key avoids a second capture. If denied, release inventory and cancel a label that did not ship. If carrier pickup occurred, record a separate return or exception process.
+
+## Additional practice
 
 Vehicle dispatch requires a reservation and a notification. Reservation ownership is synchronous, while the message is delivered from a durable outbox. If dispatch is canceled, release the reservation through a documented transition and generate a new notification event. Use a stable workflow ID for all steps.
 
-## Exercise
+### Exercise
 
 Compare a central workflow coordinator with event-driven coordination for cancellation and timeouts. Trace a process restart after commit and before the publish acknowledgment.
 
-## Check your work
+### Check your work
 
 The trace ends with a well-defined reservation state, and the event consumer treats a replay as the same work. Explain how operators identify stalled work.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/software-architecture-the/9781492086888/)
+- [AWS transactional outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)
+- [AWS saga implementation guidance](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga.html)

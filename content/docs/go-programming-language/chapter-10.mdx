@@ -120,3 +120,21 @@ func openDB(dsn string) (*sql.DB, error) {
 ## Summary
 
 Chapter 10 elevates packages and the `go` tool from scaffolding to design instruments. Clear package boundaries and toolchain discipline scale Go codebases.
+
+## Modern supplement: organize and reproduce a module build
+
+The first edition describes a pre-modules toolchain. Modern projects use a module, identified by a path and a Go version in go.mod, containing one or more Go packages. Every package declares a package name and resides at an import path derived from its directory and module path. The package name used in source can differ from its directory name, but a predictable convention helps users find and import it.
+
+Initialize a local module with the expected import prefix and record direct dependencies in go.mod. Check the generated checksum file into version control when it exists. Use go mod tidy to reconcile imports and verify that the produced diff stays focused. For commands, separate flags and process I/O from reusable logic. A blank import is appropriate when intentionally registering a driver or adapter through initialization, and deserves a comment or source of configuration linkage.
+
+~~~sh
+mkdir record-demo
+cd record-demo
+go mod init example.com/record-demo
+go version
+go env GOMOD
+~~~
+
+**Exercise and answer:** Put a report command in a cmd directory and parser helpers in an internal package. Run go test ./... from the module root once the Go files are present. The module prefix and package location determine the import path. A second repository should consume a documented exported package if external reuse is required.
+
+[Go module documentation](https://go.dev/doc/modules/managing-dependencies) and [Go command documentation](https://pkg.go.dev/cmd/go).

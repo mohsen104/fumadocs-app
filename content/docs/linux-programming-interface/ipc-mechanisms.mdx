@@ -1,0 +1,83 @@
+---
+title: "Pipes, System V IPC, POSIX IPC, and file locking"
+description: "Choose byte streams, message queues, or shared memory by contract and plan cleanup when a participant stops."
+---
+
+Choose byte streams, message queues, or shared memory by contract and plan cleanup when a participant stops.
+
+## Core concepts
+
+### IPC selection and lifecycle
+
+A pipe or stream transfers bytes between parties with buffer limits. Message queues retain boundaries and have their own capacity and ordering rules. Shared memory supports direct access but requires independent coordination and a schema. Choose using participants, isolation boundaries, bandwidth, failure recovery, and how resources are created and removed.
+
+### Pipes, FIFOs, and descriptor ownership
+
+A pipe returns a read and a write end. A named FIFO exposes a rendezvous point in a filesystem and stream behavior after open. EOF arrives only after all write ends have closed and buffered bytes are consumed. Close inherited unused ends in every child. Small writes up to PIPE_BUF have defined atomicity under the relevant pipe conditions, while reads can still split or combine writes.
+
+### System V IPC identifiers and removal
+
+System V resources use keys and kernel identifiers that can outlive the creator. Permissions and creation flags determine who can locate or use them. Record who owns cleanup and handle previous instances left behind by abnormal termination. Use interfaces with simpler lifecycle management where they meet the compatibility constraints.
+
+The initial creator can request exclusive creation, establish state, and publish readiness after initialization. A joining process should inspect the expected owner and application version before using an existing identifier. Removal and destruction semantics differ by resource, so maintain a per-resource cleanup plan.
+
+### System V message queues
+
+A System V queue stores messages by type and allows conditional selection. Queue limits introduce blocking or a nonblocking error, so prioritize critical traffic deliberately and bound waiting. Treat stale messages across a restart as application state to validate, not as automatically current work.
+
+Message queues make capacity visible, but expiration and replay policy are application concerns. Include a work identity and creation time, inspect consumer lag, and separate control from bulky messages if the control path needs availability under load. Simulate an old worker stopping before it acknowledges one message.
+
+### System V semaphore sets
+
+System V semaphore operations can act on a set and may wait for resource counts to become available. Batch operations make certain multi-resource transitions atomic within the semaphore subsystem. Application state changes still need a protocol for process termination during work. Prefer a design that validates ownership before recovering shared state after a crash.
+
+A semaphore set can model exclusive access or available slots. A crash while a process is halfway through modifying a shared payload requires recovery of the payload state independently of whether a semaphore tracks undo. Keep a version marker and verify both too-many-releases and lost-permit scenarios.
+
+### System V shared memory
+
+Create or find a segment and attach it at a process-local address. Store offsets or self-contained values rather than raw pointers to another process's address space. Establish how both sides learn the format version and coordinate access. Detach mappings and remove the kernel object with explicit ownership and a verified shutdown protocol.
+
+The side creating a region should initialize its synchronization or publication protocol before other processes attach to live state. New participants should reject an unknown header version. Test process restart and confirm that detaching one participant leaves the region usable for existing members until its defined cleanup point.
+
+### POSIX IPC names and ownership
+
+POSIX named queues, semaphores, and memory use dedicated naming interfaces and unlink operations. Names make cooperating processes easier to arrange, while stale names can still persist depending on the facility and lifecycle. Define creator, name namespace, permission scope, and cleanup. Decide explicitly whether a new process should join an existing resource or fail closed during uncertain ownership.
+
+Choose a resource name unique to the intended workload environment. During restart distinguish an existing correctly owned instance from leftover state with incompatible configuration. Record which names are visible in each namespace and arrange cleanup before reusing names.
+
+### POSIX message queues
+
+POSIX queues preserve message boundaries and support message priorities and configurable attributes such as maximum size. A producer and consumer need the same record-size assumptions. Long messages require explicit handling at the application layer. Monitoring queue depth and queue age reveals both load and usefulness, and shutdown should account for waiting readers.
+
+Message priority determines which work is read first and can starve low-priority items. Use a separate queue or periodic drainage if the product requires guarantees for lower-priority tasks. Validate configured attributes when opening an existing object and keep format versioning inside each message.
+
+### POSIX semaphores
+
+A semaphore maintains a count representing available units. Unnamed process-shared semaphores need shared storage and correct initialization, while named semaphores use a common name. Use a mutex for protecting ownership-bound invariants when appropriate. A process disappearing after decrementing a semaphore can leave the application with stranded capacity, which requires a separate recovery protocol.
+
+An initialized unnamed semaphore shared by processes must be placed in correctly shared memory. Consumer shutdown should wake blocked workers through a separate control path or a reviewed release sequence. Test one forced worker exit while it holds a permit and recover outstanding job ownership explicitly.
+
+### POSIX shared memory
+
+A named object returned by shm_open is sized and mapped explicitly. It supplies storage, not a format, ordering, or synchronization policy. Use a versioned header, an ownership or readiness marker, and runtime validation. Unlink the name at the appropriate time after all needed participants can obtain mappings.
+
+After creating a shared object, size it and publish a versioned state header only after initialization. Handle both the race with a second opener and the mismatch if it expects another format. Name removal and mapping lifetime differ, so choose which processes can still connect during shutdown.
+
+### Advisory record locking
+
+Cooperating programs can lock ranges with fcntl, and other lock interfaces can have different ownership rules. Advisory locks help only when all writers honor the protocol. Test lock release after process exit and interactions with duplicate descriptors, threads, and network filesystems. Lock the lifetime of the intended operation rather than only the moment a file is opened.
+
+## Practice
+
+Choose an IPC design for two supervised local workers sending compact timestamped metrics with a finite buffer and independent deploy cycles.
+
+## Check your work
+
+A message queue provides boundaries and a known capacity, and a framed pipe works when the supervisor owns both ends. Version and validate the record, document dropped or deferred behavior at capacity, and ensure descriptor closure or named-resource removal happens after consumer shutdown.
+
+## References
+
+- [ipc(7)](https://man7.org/linux/man-pages/man7/sysvipc.7.html)
+- [pipe(7)](https://man7.org/linux/man-pages/man7/pipe.7.html)
+- [POSIX message queues](https://man7.org/linux/man-pages/man7/mq_overview.7.html)
+- [POSIX shared memory](https://man7.org/linux/man-pages/man7/shm_overview.7.html)

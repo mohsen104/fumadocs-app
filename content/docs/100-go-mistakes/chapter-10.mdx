@@ -19,9 +19,9 @@ The standard library is excellent — and easy to misuse. Mistakes #75–#81 cov
 
 ## Key Concepts
 
-### Time (#75–#76)
+### Durations and timers (#75–#76)
 
-`time.Sleep(5)` sleeps 5 nanoseconds — always use `time.Second` units. `time.After` in loops can leak until the timer fires; prefer `time.NewTimer` and `Stop`, or `time.Tick` carefully (or a ticker you stop).
+`time.Sleep(5)` sleeps 5 nanoseconds — always use `time.Second` units. Under legacy timer semantics, unreferenced timers may remain live until expiration. Use an owned timer or ticker when the loop needs explicit cancellation and control.
 
 ### JSON (#77)
 
@@ -121,7 +121,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 1. Why is the default `http.Client` risky?
 2. How do you prevent SQL injection in database/sql?
 3. What happens if you forget `return` after `http.Error`?
-4. Why can `time.After` leak in a loop?
+4. How do pre-Go 1.23 timer semantics affect repeated `time.After` calls?
 
 ## Practical Exercises
 
@@ -138,3 +138,15 @@ func handler(w http.ResponseWriter, r *http.Request) {
 ## Summary
 
 Stdlib mistakes are production classics. Treat time units carefully, encode/decode JSON intentionally, parameterize SQL, close resources, and harden HTTP clients and servers before traffic finds the defaults.
+
+## Scope timeouts and success across resource boundaries
+
+Use a typed duration such as 5 * time.Second and specify which phase it limits. Resource-exhaustion risk remains if an HTTP request, an outbound connection, or a database query can wait indefinitely at a boundary. Context cancellation does not itself enforce a timeout in code that fails to observe the context. Allocate a bounded deadline and validate whether all nested calls receive it.
+
+Decide whether an HTTP response or JSON export must distinguish absent, null, and empty fields. Decode unstructured JSON numbers with a type suited to the contract and test large values. For SQL results, close rows when done, check the iteration error after the loop, and ensure transactions are committed or rolled back on every path. Respond to a failed HTTP request with an explicit return so later routing cannot write a second result.
+
+**Modern Go note:** Starting in Go 1.23, the garbage collector can recover unreferenced timers under the new timer semantics. Legacy modules or settings can still behave differently. A single owned timer or ticker is valuable when code must explicitly cancel work, control when events occur, or avoid repeated allocation.
+
+**Practice and answer:** An export handler returns an error when a query fails but omits the immediate return after writing the HTTP error. Add the return, then test through httptest that the writer sees only the error response and the success dependency is never called.
+
+[Go 1.23 timer migration guide](https://go.dev/wiki/Go123Timer), [net/http](https://pkg.go.dev/net/http), and [database/sql](https://pkg.go.dev/database/sql).

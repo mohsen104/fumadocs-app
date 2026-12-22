@@ -33,7 +33,7 @@ Use `pprof` (CPU, heap, block, mutex), `go tool trace`, and benchmarks with allo
 
 ### Containers (#100)
 
-CPU quotas can mismatch Go’s scheduler expectations. Set `GOMAXPROCS` to match allocatable CPUs (libraries like `automaxprocs` help). Memory limits and throttling change latency profiles — test under realistic cgroup constraints.
+CPU quotas can mismatch Go’s scheduler expectations. Verify the runtime’s effective `GOMAXPROCS` before overriding it. Newer releases can account for the container quota automatically. Memory limits and throttling change latency profiles — test under realistic cgroup constraints.
 
 ## Important Lessons
 
@@ -121,3 +121,15 @@ type Metrics struct {
 ## Summary
 
 Go optimization is evidence-driven: understand caches, escapes, allocations, GC, and the container environment. Use diagnostics to find real costs, apply the smallest change that moves the needle, and re-measure — that is how mistake #91–#100 stay under control.
+
+## Measure one optimization under a realistic resource budget
+
+Profile the service before selecting an optimization. Check whether the limit is allocation rate, live heap, CPU time, data locality, or queueing. Nearby data can improve locality when processed together, yet writes by independent cores to the same cache line can slow an otherwise independent operation. Keep candidate layout improvements behind a documented boundary and compare throughput on the deployment architecture.
+
+Stack versus heap placement is a compiler decision affected by escape analysis and inlining. Treat implementation details from diagnostics as evidence for one compiler version. Prefer API changes that remove unnecessary ownership transfers and allocations. A sync.Pool is a cache of reusable temporary objects with no guarantee that a stored item survives collection. Only pool when reuse is measured, and reset object state before reuse.
+
+Container CPU quotas, affinity, and memory limits affect throughput and latency. Go 1.25 adds container-aware defaults for GOMAXPROCS for compatible configurations. Older modules or explicitly overridden settings may behave differently. The runtime memory limit is soft and should be sized with headroom for memory outside the Go heap. Record the toolchain, language version, CPU quota, heap profile, and benchmark input before recommending a change.
+
+**Practice and answer:** First compare benchmark allocations and profile production-like behavior. If short-lived buffers dominate, benchmark local reuse with an input distribution representative of production. Compare maximum retained buffer size and tail latency. Keep the simple implementation if the proposed change only improves a microbenchmark.
+
+[Go GC guide](https://go.dev/doc/gc-guide), [Go 1.25 release notes](https://go.dev/doc/go1.25), and [Go diagnostics](https://go.dev/doc/diagnostics).

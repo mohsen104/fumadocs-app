@@ -1,0 +1,44 @@
+---
+title: "Teams, operations, and architecture stewardship"
+description: "Use leadership and operational evidence to keep agreed boundaries working as the product changes."
+---
+
+## Learning objective
+
+Use leadership and operational evidence to keep agreed boundaries working as the product changes.
+
+## Team effectiveness and architecture collaboration
+
+An architect can provide constraints, examples and access to decisions while leaving routine implementation responsibility with the team. A checklist helps when it is short, inspectable and linked to actual deployment or maintenance risks. Silence in a review is not useful evidence of consent, so ask owners to state concerns and define how unresolved trade-offs get escalated. Give local owners room to solve problems within shared rules. Prefer regular collaboration and running code over a distant review board that sees defects too late.
+
+**Practice.** Two teams routinely skip writing failure-handling tests when a deadline approaches. Design a team procedure that can be measured.
+
+**Worked answer.** Review one high-risk integration in planning, define a small failure checklist and attach evidence in the change review. Measure retained incidents and test omissions instead of counting signed checklists.
+
+## Negotiation, facilitation, and technical leadership
+
+Start with the need behind each position. A team requesting independent deploys may be trying to protect release cadence rather than insisting on one network shape. Summarize shared goals, constraints and evidence before choosing an option. Bring disputed assumptions to a bounded experiment and agree ahead of time on a decision owner and review checkpoint. Share outcomes with the people who operate the change, and record dissent when it contains useful risk evidence. A leader should explain decisions in a way teams can apply without repeated exceptions.
+
+**Practice.** Product wants near-instant reporting and operations wants to separate analytics load from checkout. Frame a joint experiment.
+
+**Worked answer.** Agree on the display freshness users need and checkout’s latency bound. Replay a representative peak against an asynchronous projection, measure both effects, and let the owner decide using the predeclared acceptance criteria.
+
+## Intersections with infrastructure, data and team ownership
+
+Architecture appears in how code runs, how data is laid out, and how teams coordinate change. A design that makes isolated services but assigns one on-call team may centralize failure impact. Infrastructure topology determines availability zones and network latency. Data topology constrains write and agreement semantics. Visualize separate deployable units, data authority and support teams. Align them where practical and name shared services that create unavoidable coordination. Retest the reliability model after changes in hosting or team boundaries.
+
+**Practice.** The deployment moves from one cluster to two regions but keeps one writer and the same on-call team. What claims need updating?
+
+**Worked answer.** Recalculate latency for remote writes, document regional outage behavior and data loss/recovery goals, and define ownership for routing and failover. Regional copies alone do not establish independent write authority.
+
+## Trade-offs as conditions change
+
+Every major decision exchanges some costs for others. Process isolation can lower one failure’s reach and increase the amount of networking and operation the team handles. The reasons and evidence determine where the choice can generalize. A system’s dominant workload, team or regulatory context can change, so review architecture at meaningful thresholds. Reusing an earlier decision simply because its title sounds similar can import assumptions that no longer hold. Keep alternatives and discovery work legible in the decision history.
+
+**Practice.** An internal pipeline becomes a customer-facing API over time. Name decisions to re-open even when the software continues to run.
+
+**Worked answer.** Review availability and latency objectives, operational ownership, authorization scope and which processing stages may safely be delayed. Keep the original record, explain the changed assumptions, and document the migration path to the revised design.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/)

@@ -3,8 +3,12 @@
   "defaultOpen": false,
   "pages": [
     "index",
+    "workload-and-requirements",
     "storage-and-data-models",
+    "schema-evolution",
     "replication-and-consistency",
-    "streams-and-derived-data"
+    "clocks-and-coordination",
+    "streams-and-derived-data",
+    "responsible-data"
   ]
 }

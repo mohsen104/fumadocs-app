@@ -1,0 +1,34 @@
+---
+title: "Persistent workloads, API clients, and extensions"
+description: "Connect storage ownership and controllers to API events while accounting for stale state and repeated reconciliation."
+---
+
+Connect storage ownership and controllers to API events while accounting for stale state and repeated reconciliation.
+
+## Core concepts
+
+### Persistent data and stateful identity
+
+A PersistentVolume provides storage and a PersistentVolumeClaim requests capacity and access characteristics. A StorageClass can support dynamic provisioning and carries behavior that may vary by platform. A StatefulSet gives replicas stable ordinals and can assign distinct volumes. Availability still depends on replication, topology, backup, and restore at the application and storage layers. A selectorless Service can name externally managed endpoints, but their readiness requires an explicit owner.
+
+### Extending the API through controllers
+
+Define custom resources for domain objects that need a Kubernetes API lifecycle. A CRD adds a new type, while an operator observes those instances and reconciles external or child resources. Design reconciliation to be idempotent, write status as observations, and make ownership and deletion explicit. A small data-only resource may only need a schema and consumers instead of an operator.
+
+### Listing, watching, and updating from client code
+
+Use the client library for your language and scope credentials to the operations required. Establish an initial list, then watch from its resource version to catch subsequent changes. Recover when a watch disconnects or the version is too old by refreshing state as the API requires. Treat watch events as hints for reconciliation, and handle conflicting updates without blindly overwriting fields owned by another controller.
+
+## Practice
+
+A controller creates storage for export queues. A watch reconnect repeats an event and one backing volume was created before the first call timed out. Define the replay-safe behavior.
+
+## Check your work
+
+Observe the desired object and backing volume using stable identity and ownership evidence. Reconcile the existing volume rather than allocating a second. Update status after checking the actual state, retry conflicts with newly read state, and test deletion and restarts when storage binding is in progress.
+
+## References
+
+- [Persistent volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
+- [Custom resources](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/)
+- [Kubernetes API concepts](https://kubernetes.io/docs/reference/using-api/api-concepts/)

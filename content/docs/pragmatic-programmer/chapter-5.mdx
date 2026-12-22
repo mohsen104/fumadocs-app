@@ -163,3 +163,15 @@ Pipelines and composition bend; deep hierarchies and train wrecks snap.
 ## Summary
 
 Chapter 5 teaches software that yields instead of shattering: decouple knowledge, respect events and time, transform data in stages, tax inheritance carefully, and configure what varies. Bend on purpose so production change does not break you.
+
+## Workshop: keep transformations and side effects visible
+
+For importing catalog prices, treat parsing, validation, and planning as separate transformations. Keep output writes in a bounded step whose retry behavior is explicit. A reviewer can test parsing and planning independently from the persistence stack. Use an event when several independent consumers benefit from an observation. Direct calls remain useful when one caller owns a synchronous result.
+
+Composition lets you swap policy without inheriting incidental behavior. For example, build a normalizer from a currency decoder, rounding policy, and rejection policy. Parse configuration into a validated type at startup. Give default values a clear origin and report enough configuration context to diagnose changes without printing secrets. Version event and configuration schemas when they can outlive the current code release.
+
+**Exercise:** An importer retries after it receives no response from storage. Write the next step for the success, partial failure, and repeated-request cases.
+
+**Sample answer:** Generate an import ID from the business operation and a stable revision, and make the persistence step update the batch outcome by this ID. Detect incomplete batches by reading their state. Retry only unfinished units. Emit an import-complete event after the outcome is durable and have consumers deduplicate by the event’s stable identity.
+
+[Publisher’s edition scope](https://www.pragprog.com/titles/tpp20/).

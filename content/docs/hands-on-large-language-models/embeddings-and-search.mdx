@@ -1,20 +1,60 @@
 ---
-title: "Embeddings, ranking, and retrieval"
-description: "Read the embedding, semantic search, and clustering sections."
+title: "Semantic search, reranking, and grounded answers"
+description: "Compare search techniques with labeled relevance and evaluate evidence independently of generation."
 ---
 
-## Reading focus
+## Trade-offs in candidate retrieval
 
-Read the embedding, semantic search, and clustering sections. Use the [book details](/docs/hands-on-large-language-models) to locate the source.
+Lexical search is often strong when the text contains exact codes or rare domain terms. Dense retrieval encodes queries and passages separately and looks for nearby vectors. Cosine similarity divides the dot product by vector norms; normalized vectors make cosine and dot-product rankings equivalent. Some embedding models use task instructions or separate query and document conventions. Keep the embedding version, text normalization, distance metric, and index build together. When any changes, re-embed or verify compatible behavior before comparing scores.
 
-## Worked scenario
+Approximate nearest-neighbor indexes trade memory, build time, and recall for speed. A cross-encoder scores each query-passage pair jointly and can improve relevance at higher cost. Use it on a candidate set, not the whole corpus. A hybrid search can combine ranks when score scales differ. Evaluate by exact IDs, paraphrases, and no-answer queries. Use recall at k for evidence availability and mean reciprocal rank where the position of the first relevant result matters.
 
-A semantic index can match “starter will not crank” with “ignition turn produces no rotation.” Exact lookup can still win for a short diagnostic code. Combine both signals or route code queries to lexical search. Judge retrieval against relevance labels, separate from answer quality.
+## Ground an answer
 
-## Exercise
+A retrieval-augmented system indexes authorized documents and returns candidate chunks with sourced metadata. It can cite relevant passages and decline unsupported questions. Similarity measures text relevance, and an answer still needs that evidence to support its factual assertions. Restrict by product and revision before context assembly, preserve provenance, and validate source IDs. Use context expansion when an isolated sentence lacks its table header or warning. Avoid duplicating chunks at the expense of independent evidence.
 
-Rank six synthetic documents for both paraphrases and exact IDs. Compare keyword, vector, and combined rankings with the same judgments.
+<Mermaid label="Evidence retrieval and response" chart={`flowchart LR
+    A["Query"] --> B["Retrieve candidates"]
+    B --> C["Rerank passages"]
+    C --> D["Build scoped context"]
+    D --> E["Generate and verify"]
+`} />
 
-## Check your work
+## Runnable similarity check
 
-Explain one false match and calculate recall at three. Record which search policy you would use for each query type.
+These 2D vectors are synthetic. A real embedder returns higher-dimensional vectors with learned semantics. Run with Python 3.11 or newer.
+
+```python
+from math import hypot, isclose
+
+def cosine(a, b):
+    if len(a) != len(b):
+        raise ValueError("vector dimensions differ")
+    scale = hypot(*a) * hypot(*b)
+    if scale == 0:
+        raise ValueError("cosine is undefined for zero vectors")
+    return sum(x * y for x, y in zip(a, b)) / scale
+
+query = (1.0, 0.0)
+scores = {
+    "relevant": cosine(query, (2.0, 1.0)),
+    "irrelevant": cosine(query, (0.0, 3.0)),
+}
+assert isclose(scores["relevant"], 2 / (5 ** 0.5))
+assert max(scores, key=scores.get) == "relevant"
+print(scores)
+```
+
+Real relevance judgments evaluate the ranked documents. A high similarity value does not by itself establish that a result is correct.
+
+## Worked example and exercise
+
+A query has two relevant passages D2 and D7. Keyword ranking starts D9, D2, D8. Semantic ranking starts D7, D3, D9. Calculate recall at three for each. Explain when a combined route is preferable.
+
+Each ranker finds one of two relevant passages, so both score 0.5. Candidate fusion can expose both to a reranker. Keep exact code relationships and revision checks during fusion. Select a route using relevance and latency data, then verify separately whether the generated answer uses both passages correctly.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/hands-on-large-language/9781098150952/)
+- [Author companion and resources](https://github.com/HandsOnLLM/Hands-On-Large-Language-Models)
+- [Retrieval-augmented generation paper](https://arxiv.org/abs/2005.11401)

@@ -1,0 +1,27 @@
+---
+title: "Build a continuing learning plan"
+description: "Turn a skill gap into a small practice loop with a useful artifact, feedback, and relevant sources."
+---
+
+## Choose one outcome and collect evidence
+
+Start with an engineering problem you expect to encounter again. If an incident showed that you could read an alert but could not recover a stalled queue, choose the learning outcome “diagnose backlog growth and restore processing within the runbook's time budget.” List what you can already do and the part you need to practice. Protect a specific amount of time and agree on how your teammate will give feedback.
+
+Use two complementary sources. The first should state a mechanism, such as the documentation for the queue's delivery and retry guarantees. The second should expose trade-offs, such as an incident report from an engineering team that operated a queue. Record versions and conditions beside claims. A timeout recommendation for a request path may fail when applied to background work. Retain examples that explain when a technique stops working and revisit them when your environment changes.
+
+## Practice and teach the decision
+
+Reproduce one meaningful failure locally and keep the experiment reversible. Pause a test consumer, compare the queue age with the current processing rate, and confirm what happens to pending items when the consumer resumes. Ask a peer to use your runbook without your help. Measure where they hesitate and revise the instructions. Pairing, reviewing a proposal, and explaining a failure all reveal different gaps. A practice loop is complete when the next repetition can begin from better information.
+
+Reading alone can still help with orientation. When capacity is limited, skim for the map, select the next missing mechanism, and decide whether it merits a controlled exercise. Keep a short reading queue grouped by questions with dated notes about what you learned. Move abandoned resources out of the active queue when priorities change.
+
+## Exercise and sample answer
+
+Your team introduced a recurring database maintenance window. You know how to check application health but have never tested compatibility across a rollback. Design a two-week study cycle.
+
+**Sample answer:** Read the database documentation for the specific schema change and inspect the service's previous rollback record. In a shared test environment, run the old application against the new schema and confirm its documented compatibility window. Ask a teammate to perform the rollback with your instructions. Write down the precise observable signal that confirms success and the next topic the drill exposed.
+
+## Sources
+
+- [Author's book scope](https://www.engguidebook.com/).
+- [Public contents for the concluding chapters](https://www.oreilly.com/library/view/the-software-engineers/9789083381831/contents.xhtml).

@@ -1,0 +1,34 @@
+---
+title: "Workload contracts for operational and analytical data"
+description: "Separate authoritative state and derived views, then write measurable service objectives."
+---
+
+## Learning objective
+
+Separate write authority from reporting, then define one measurable service objective and one recovery test.
+
+<Mermaid label="Receipt writes and analytics" chart={`flowchart TD
+  A[Receipt API] --> B[Operational database]
+  B --> C[Change relay]
+  C --> D[Analytics projection]
+  D --> E[Staffing dashboard]`} />
+
+## Systems of record, analytical views, and hosting choices
+
+At a municipal parcel service, issuing a receipt requires a small write that must survive a restart. Estimating staffing requires a broad scan with forgiving freshness. Keep the receipt in an authoritative operational database and publish a replayable analytical projection. The projection can preaggregate by depot and day, while its source position tells readers how fresh it is. Start with a single managed database where write capacity and availability fit. Add nodes for a named resource or failure-domain need. Managed services shift some patching and failover work to a vendor, but the team still owns backup validation, data residency and recovery of its application.
+
+**Practice.** At 40 deliveries per second and 500 bytes per record, calculate raw daily volume and select which view may lag by 10 minutes.
+
+**Worked answer.** Raw data is 1.728 GB per day before overhead. A staffing dashboard can lag with a visible update time. Receipt confirmation must follow successful durable commit, and rebuilding the dashboard must never edit source receipts.
+
+## Reliability, workload growth, and operational measures
+
+Availability measures successful responses among eligible operations. Durability measures retained committed data through failure. A read endpoint can remain available even while the underlying writes stop, so use separate indicators. Describe load with request mix, concentration, payload size and concurrency. A warehouse with 200 requests per second may bottleneck if half of them touch one signing counter. Report latency quantiles for a population and window. A mean of 40 ms can conceal a p99 of 900 ms. Growth can also affect change safety, so document the time needed to operate and modify the system.
+
+**Practice.** Write an objective for the confirmation API and an independent durability test for its receipts. Account for retries in each population.
+
+**Worked answer.** An example objective is 99.9% of unique receipt attempts accepted within 250 ms under the stated load. A duplicate replay of the same idempotency key cannot earn another success. Verify durability by restoring a test backup plus its log and comparing committed IDs.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/)

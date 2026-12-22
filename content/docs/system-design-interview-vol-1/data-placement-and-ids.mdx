@@ -1,0 +1,36 @@
+---
+title: "Elastic data placement and unique IDs"
+description: "Keep explicit semantics for ownership, replication, replay and identity."
+---
+
+## Learning objective
+
+Keep explicit semantics for ownership, replication, replay and identity.
+
+## Hash rings, virtual nodes and movement
+
+Place logical positions and keys in an ordered hash space. A key maps to the next owned token, wrapping at the end. Removing a token transfers its owned segment to the next live token. Virtual nodes give each physical node several ranges, evening the expected distribution and making capacity weighting possible. Hot individual keys remain hot regardless of token counts. During rebalancing, distinguish ownership metadata, range copying and the moment after which a new owner acknowledges writes. Test mismatched views of the ring between clients and servers.
+
+**Practice.** Ring tokens are 10, 40 and 80 on a 100-slot ring. Which keys move after token 40 is removed?
+
+**Worked answer.** The range after 10 through 40 moves to the owner at 80. Keys in the wraparound interval after 80 through 10 stay mapped to 10. Document how old routing versions either retry or continue safely during transfer.
+
+## Key-value durability, quorum and repairs
+
+Define get and put semantics for known, missing and conflicting values. A shared-nothing store may partition by key, keep a durable journal, and replicate in multiple failure domains. A leader can serialize updates and make compare-and-set feasible. Leaderless replicas can accept writes in more conditions, at the cost of detecting conflicts and repairing inconsistent copies. Read repair and periodic checks can converge replicas, but the client still needs to know which version it received. State explicitly whether the store supports ordered or multi-key operations.
+
+**Practice.** Replicas A and B accepted version 11 and C still holds 10. Two read replicas report different versions. Which version is safe to return?
+
+**Worked answer.** For a single-writer monotonic version contract, use the later committed version and repair the stale copy. Verify committed-version metadata. For concurrent writes from different leaders, a bare numeric comparison may lose meaningful changes, so define conflict resolution.
+
+## Identity generation under concurrency and clock movement
+
+A database sequence provides centralized uniqueness with a coordination dependency. Time-and-worker IDs can be sortable and scalable when worker identifiers are unique and counter overflow is handled. Clocks that move backward can repeat a time-and-counter pair. Random IDs avoid a shared clock but make ordering independent of identity. Storage systems may also care about page locality and hot last pages. Use a unique constraint and detect a duplicate explicitly, especially when ownership boundaries are being moved.
+
+**Practice.** Two workers accidentally start with the same worker identifier. Their counters reset after restart. Explain the failure and a test to prevent it.
+
+**Worked answer.** Time-and-worker IDs may collide when the timestamp and sequence match. Provision leased identifiers with fencing or use a generator with independent collision properties that satisfy the system. Validate duplicate detection and behavior through a clock rewind and restart.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)

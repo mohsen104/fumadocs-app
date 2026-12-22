@@ -1,20 +1,56 @@
 ---
-title: "Requirements and estimation"
-description: "Read the interview framework and the capacity-estimation examples."
+title: "Requirements and capacity estimates"
+description: "Build a defensible baseline, quantify its limits and communicate how it will grow."
 ---
 
-## Reading focus
+## Learning objective
 
-Read the interview framework and the capacity-estimation examples. Use the [book details](/docs/system-design-interview-vol-1) to locate the source.
+Estimate throughput and concurrency from a product assumption, then verify which design decision the result influences.
 
-## Worked scenario
+## Incremental scale and explicit bottlenecks
+
+Start with the smallest arrangement that meets the workload. A single instance can expose one routing endpoint while a local durable database stores records. Horizontal application scaling then needs shared or client-held session state, a load balancer with readiness checks, and independent capacity measurement for the datastore. Read replicas or caches can relieve read pressure where justified. A queue helps protect the service from bursts of deferrable work but can defer failure into a growing backlog. Record the metric that motivates each change and how the system degrades while it recovers.
+
+**Practice.** A deployment handles 900 reads per second, with a database bound near 1,000. Adding app servers did not improve results. What do you inspect before adding replicas?
+
+**Worked answer.** Check query plans, p95 data requests, cache rates, skew and DB saturation. Index or cache repeatable reads where invalidation is understood. If write load is safe and acceptable staleness is clear, consider a read replica and test failover.
+
+## Back-of-the-envelope load and resource calculations
+
+Convert product counts into throughput, volume and concurrent work. Use average request size for planned bandwidth and tail sizes or burst factors for risk. Arithmetic should include data retention and replicas but keep observed values apart from assumptions. A cache hit rate estimate changes origin traffic, while replication factor mostly changes datastore write and storage demand. Average arrival rate times time in the system gives average concurrency for a stable flow. At extreme burst or overload, this rough estimate is inadequate and queue age or utilization measurements become more useful.
+
+**Practice.** A thumbnail service reads 24 million items per day at a fivefold daily peak. Objects average 36 KB. A cache absorbs 90% of reads. Calculate peak origin throughput.
+
+**Worked answer.** Daily average is about 278 reads per second and estimated peak is about 1,389. Origin sees about 139 requests per second and 5 MB/s of payload at peak. State that this assumes the same hit rate during bursts and tell the interviewer how you would test cold-cache traffic.
+
+## Interview communication and design reasoning
+
+Begin by agreeing on top user actions, data freshness, traffic order of magnitude and what is outside scope. Show a primary read and write path before exploring the hardest failure or growth constraint. Explain the reason for every dependency and identify the authoritative data store. Put two credible alternatives side by side, mention one thing you would observe in production, then recap degraded behavior and improvements if the numbers change. Keep arithmetic visible and honor corrections instead of defending a preliminary guess.
+
+**Practice.** Run a 30-minute rehearsal for an office room directory. Allocate checkpoints and practice one changed requirement midway.
+
+**Worked answer.** Use about five minutes for scope, five for estimates and interfaces, ten for the main diagram, and the rest for constraints and review. If directory reads must work for ten minutes offline, explain how a versioned local snapshot changes the read flow and data freshness promise.
+
+## Reflection and continued design practice
+
+Record a case, your assumptions, the question you could not answer, and how a real system or measured experiment changes your plan. Revisiting the same design with a new growth curve builds transfer more than memorizing finished diagrams. Practice confirming the source of truth, paging stable cursors, and naming retries across several cases. Save one counterexample per decision, so the next attempt distinguishes the intended behavior from an attractive sketch.
+
+**Practice.** Retake your oldest practice case at 10× traffic and one stricter reliability guarantee. Compare decisions in a one-page record.
+
+**Worked answer.** The updated design preserves unchanged behavior while identifying one new bottleneck and one concrete failure observation. List what you verified, which capacity estimates are still assumptions and what changed in response.
+
+## Additional practice
 
 A link redirect service expects 30 million reads per day, roughly 347 reads per second on average. A fourfold peak is about 1,389 reads per second before safety margin. Read and write volumes, retention, skew and latency each shape a different part of the design. Make the source assumptions visible so a follow-up can change them.
 
-## Exercise
+### Exercise
 
 Estimate writes and storage for a seven-day link service with 120-byte mappings and 2 million writes per day. Repeat with one year of retention. Draw the write and read paths and label ownership.
 
-## Check your work
+### Check your work
 
 The storage baseline is 1.68 GB for seven days before indexes, metadata, replication, and units conversion. The revised diagram identifies where a stale read is allowed and where it is visible.
+
+## Sources
+
+- [Official chapter inventory](https://blog.bytebytego.com/p/system-design-interview-books-volume)

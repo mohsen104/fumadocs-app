@@ -1,0 +1,81 @@
+---
+title: "Characterize pricing before splitting phases"
+description: "Capture observable behavior, split a contract into calculation and rendering, and prove a change in incremental steps."
+---
+
+## Define observable behavior
+
+A parts rental team wants to send quotes as both text and JSON. The text function computes line totals and formats the response in one pass. Extract calculation before adding another output. The old behavior includes line order, money units, surcharge placement, identity of the returned string and its final newline. Preserve the exact supported empty and invalid input outcomes too. Agree with the business owner which outcomes are genuine contracts before treating undocumented quirks as commitments.
+
+| Fixture | Why it matters |
+| --- | --- |
+| Empty rental | Defines handling of no selected items |
+| Standard and rush rows together | Separates presentation order from billing rules |
+| Quantity two in a rush row | Distinguishes per-line from per-unit fees |
+| Missing product | Defines the domain's rejection policy |
+| Absent terminal newline | Detects a formatting regression for plain text integrations |
+
+Avoid copying constants from the old implementation into every expected result. Derive the expected total from a small agreed policy document and write it explicitly. Those tests can then expose a bug in both the old and new paths. Capture a few actual legacy results for obscure cases and label them separately.
+
+## Work in behavior-preserving increments
+
+In the original example below, the simple accepted range is integer cents and quantities small enough to keep totals within the JavaScript safe integer range. Split Phase separates a reusable representation from text formatting. A direct extraction of one helper is enough to test the pricing rule without creating unnecessary infrastructure.
+
+```js
+import assert from "node:assert/strict";
+
+const rows = [
+  { label: "Tripod", quantity: 2, unitCents: 1000, rush: true },
+  { label: "Lens", quantity: 1, unitCents: 3500, rush: false },
+];
+
+function oldQuote(items) {
+  let result = "";
+  let total = 0;
+  for (const item of items) {
+    const cents = item.quantity * item.unitCents + (item.rush ? 500 : 0);
+    result += `${item.label}: ${cents}\n`;
+    total += cents;
+  }
+  return result + `Total: ${total}\n`;
+}
+
+function calculateQuote(items) {
+  const lines = items.map((item) => ({
+    label: item.label,
+    cents: item.quantity * item.unitCents + (item.rush ? 500 : 0),
+  }));
+  return { lines, total: lines.reduce((sum, line) => sum + line.cents, 0) };
+}
+
+function renderQuote({ lines, total }) {
+  const entries = lines.map(({ label, cents }) => `${label}: ${cents}\n`);
+  return entries.join("") + `Total: ${total}\n`;
+}
+
+for (const [items, expected] of [
+  [rows, "Tripod: 2500\nLens: 3500\nTotal: 6000\n"],
+  [[], "Total: 0\n"],
+]) {
+  assert.equal(oldQuote(items), expected);
+  assert.equal(renderQuote(calculateQuote(items)), expected);
+}
+```
+
+First extract per-line pricing with tests unchanged. Then introduce the line description, run the existing fixture matrix, and delegate the old entry point to the new phases. The JSON renderer is a new capability, so add it after the refactoring commit and define an independent JSON contract. If the transient array is too costly on unusually large quotes, measure that specific workload and investigate streaming separately. One new intermediate representation can simplify consumers and change memory complexity from constant auxiliary space to linear auxiliary space.
+
+An important regression can escape common examples. Old code that directly loops and appends as it goes may produce partial output under a streaming wrapper. Refactor against actual supported entry points and external contracts. Acquire logs and partner expectations through authorized means and use synthetic data in fixtures.
+
+## Practice and solutions
+
+1. **Detect the wrong fee allocation.** Mutate the formula so the rush fee is charged per unit. Explain what the two fixtures catch.
+   - Two rush units make the incorrect first row 3000 instead of 2500. Empty results stay unchanged, isolating the pricing failure from formatting.
+2. **Prepare for a second policy.** Separate a region-adjusted fee into a new business rule without changing the current answer.
+   - Introduce a narrow fee function or passed policy with the old operation as its default. Run the characterization suite first, then add a new region test in the feature commit.
+3. **Choose where to stop.** Propose how to deal with an old rounding bug discovered by characterization.
+   - Record it and discuss the expected rounding contract. Fix it in a deliberate behavior change after the extraction, with a targeted fixture and any necessary migration guidance.
+
+## References
+
+- [Martin Fowler’s second-edition catalog](https://refactoring.com/catalog/)
+- [Node.js test runner](https://nodejs.org/api/test.html)

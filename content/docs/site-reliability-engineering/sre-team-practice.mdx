@@ -1,0 +1,54 @@
+---
+title: "On-call readiness and SRE engagements"
+description: "Build an operating agreement with an onboarding path, interrupt ownership, and exit criteria."
+---
+
+Build an operating agreement with an onboarding path, interrupt ownership, and exit criteria.
+
+## Core concepts
+
+### Practicing production readiness
+
+An onboarding path mixes service topologies, failure rehearsals, shadow shifts, and reverse shadowing where a new responder leads with backup. Use milestone-based judgment rather than elapsed time. A responder can learn to trace a request and safely halt a rollout before receiving full production responsibilities.
+
+A criterion like independently classifying two practice incidents separates familiarity from actionable understanding. Record which dashboards and access paths the trainee used and compare their decisions with the observed service outcome. Give a speed objective after accuracy and safe change practices are established.
+
+### Interrupt ownership
+
+Route urgent operational tasks to the person designated to interrupt their planned work, and log recurring requests. Publish a scheduling policy and reserve coverage for the responder's capacity. A team-wide chat channel may be a useful intake surface if one role triages it, routes ownership, and turns repeated requests into planned fixes.
+
+### Embedding for recovery
+
+An embedded SRE can help a team regain control when operations overwhelm delivery. Agree on temporary goals such as reducing pages, removing a fragile handoff, and rehearsing rollback. Transfer knowledge into runbooks and maintainers inside the team so the engagement can end without transferring all ownership elsewhere.
+
+### Communicating while operating
+
+Use a live state record during an incident and written decision records for recurring design decisions. Identify the audience, impact, known facts, and uncertainty. A handoff should let a new responder reconstruct the active hypothesis, resulting observations, and the next safe decision without private chat history.
+
+### Choosing a team engagement
+
+A service may need a short readiness review, temporary embedding, or ongoing shared on-call. Choose according to risk and maturity. A small internal service with few customers might need a launch review and named owner only. A critical service with frequent changes requires stronger commitments and a capacity agreement for both teams.
+
+### Learning from other safety-critical fields
+
+Use repeatable checklists to standardize sequential actions and cross-checks for high-impact irreversible steps. A checklist should record who acts, how completion is observed, and when it must stop. Adapt practices from other domains to the different speed and reversibility of software changes, and rehearse atypical cases outside production.
+
+A second checker helps when two people can independently compare the recorded intent with live state. It offers little protection if everyone reads the same stale display. For a high-impact failover, choose independent signals and name which responder checks each. Rehearse disagreement and define how to pause the change safely.
+
+### Putting the feedback loop together
+
+Connect service targets, budget policy, launch review, incident correction, and process simplification. Each signal should inform a decision that someone owns. If a target is routinely missed despite compliance with all local procedures, revisit the architecture or operating agreement. Improving a dashboard alone produces no change in the user experience.
+
+Use a monthly review to compare objective attainment, largest error contributors, and effort spent on operational work. An improvement should have a proposed change, test evidence, a rollout plan, and a follow-up measurement. Close the loop by making past decisions visible to the next person reviewing the same symptoms.
+
+## Practice
+
+A team receives 40 weekly pages, 27 of which are known benign and eight of which follow an expired maintenance runbook. Design a 30-day engagement and attach an exit test.
+
+## Check your work
+
+Assign interrupt ownership, correct expected maintenance behavior, verify alert accuracy against user symptoms, and rehearse the updated runbook. Review page count and unhandled incident count together. Set an agreed acceptable action rate and verify the owning team can respond independently before ending the engagement.
+
+## References
+
+- [Google SRE online edition](https://sre.google/sre-book/table-of-contents/)

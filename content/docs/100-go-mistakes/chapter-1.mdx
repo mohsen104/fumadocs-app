@@ -123,3 +123,13 @@ The “simple” panic path looks shorter; the idiomatic path scales to callers 
 ## Summary
 
 Chapter 1 reframes Go: easy entry, hard mastery. Use the mistake taxonomy to prioritize learning, reviews, and tooling so simplicity stays an advantage instead of a source of silent failures.
+
+## Diagnose the cost before choosing the fix
+
+A team reports that users sometimes see an old total and suggests adding workers. Begin by writing a small fixture that reproduces the stale total with one worker. Identify each state transition and which API observers rely on. A correctness bug such as publishing before a transaction commits has a different cause than needless complexity or an allocation bottleneck. Reproducing the issue with one worker helps avoid treating a business race as inadequate parallelism.
+
+Review the same service through three lenses. First trace externally visible behavior under a failed dependency. Then locate what a teammate must read to understand the response and retry behavior. Finally measure throughput or allocations under representative inputs if performance is the actual pain. Compare the smallest behavioral fix with a mechanical refactor in separate steps so tests can tell which change resolved which problem.
+
+**Practice and answer:** Classify a confusing bool argument, an input overflow, and excessive allocations. Record “API ambiguity,” “incorrect output with a reproducible boundary,” and “measured resource cost” respectively. A concurrent redesign is unnecessary unless the evidence changes.
+
+[Author’s companion reference](https://100go.co/).

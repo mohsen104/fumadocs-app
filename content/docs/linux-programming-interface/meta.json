@@ -3,8 +3,16 @@
   "defaultOpen": false,
   "pages": [
     "index",
+    "linux-interface-and-inspection",
     "file-descriptors-and-io",
+    "filesystem-names-and-notifications",
     "processes-and-signals",
-    "ipc-and-event-loops"
+    "threads-and-virtual-memory",
+    "identity-resources-and-supervision",
+    "shared-libraries-and-runtime",
+    "ipc-mechanisms",
+    "ipc-and-event-loops",
+    "terminals-and-pty-supervision",
+    "worker-lifecycle-lab"
   ]
 }

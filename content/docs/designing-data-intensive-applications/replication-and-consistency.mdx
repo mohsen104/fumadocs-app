@@ -1,20 +1,60 @@
 ---
 title: "Replication and transactional guarantees"
-description: "Read about replication, sharding, transactions, and consistency guarantees."
+description: "Make loss tolerance, single-writer authority, isolation, and user-visible staleness explicit."
 ---
 
-## Reading focus
+## Learning objective
 
-Read about replication, sharding, transactions, and consistency guarantees. Use the [book details](/docs/designing-data-intensive-applications) to locate the source.
+Trace a committed write, detect a stale read, and explain how concurrent transactions can violate a shared rule.
 
-## Worked scenario
+<Mermaid label="Storage commit and stale replica" chart={`sequenceDiagram
+  participant C as Client
+  participant L as Leader
+  participant F as Follower
+  C->>L: Submit keyed write
+  L->>L: Commit under durability policy
+  L-->>C: Return write position
+  C->>F: Read with required position
+  F->>F: Wait for position
+  F-->>C: Return read or timeout`} />
+
+## Leader, multi-leader, and leaderless replication
+
+A leader orders writes and ships log entries to followers. A write acknowledged before replicas persist it can be lost if the leader fails and its successor lacks that entry. Waiting for a suitable acknowledgment adds latency but can lower loss exposure under stated failure assumptions. Multi-leader writes trade lower local latency for conflict resolution across leaders. A leaderless store can contact several replicas per operation. Overlapping read and write quorums are useful under their membership assumptions and still do not settle version ordering, partitions, or sloppy quorum exceptions automatically.
+
+**Practice.** With three replicas, a leader confirms an update after local persistence only. Trace a client read from a lagging follower and leader failure before replication.
+
+**Worked answer.** The follower can miss the update. Read-your-writes can use a leader read or wait for a position. Preventing acknowledged loss requires a durable acknowledgment rule and safe failover that respects the committed prefix.
+
+## Range, hash, tenant partitioning and rebalancing
+
+Range splits preserve order and help time or name scans, while monotonic keys can funnel inserts into the newest partition. Hashing scatters distinct keys but loses locality, and hashing a single hot key still places all its traffic together. A large tenant may need a composite partition key such as tenant and interval. A local secondary index needs a cross-partition query to search all records, while a global index accelerates lookup at the cost of another write path. Move ranges in bounded units with routing version checks, copied-state verification and a cutover fence.
+
+**Practice.** A 24-shard deployment has one tenant taking 45% of all writes. Explain why moving its current shard is insufficient and design a follow-up test.
+
+**Worked answer.** Moving redistributes load between hosts but preserves the hottest shard. Spread immutable readings by tenant and day plus a bucket when needed. Measure fan-out and ordered-read merge cost, then confirm that the migrated owners accept each write exactly once.
+
+## Atomicity, snapshot anomalies, serializable isolation, and two-phase commit
+
+Atomicity can roll back a failed transaction’s changes as a group. Isolation controls interleavings between transactions. A snapshot can protect a reader from change during its transaction while still allowing write skew. If two staff members each see the other on call and update separate rows to leave, both unit updates can be valid while the invariant fails. Protect the shared invariant using a transaction that locks an agreed row or serializable execution with retries. Two-phase commit can coordinate commit authority across participants, but waiting for its outcome after a failure can retain locks and delay work.
+
+**Practice.** Design tests where two dispatchers attempt to clear coverage, and where a database connection breaks after a request to commit.
+
+**Worked answer.** Assert that at least one dispatcher remains. Use serializable retries or a shift row locked by both transactions. An interrupted commit response is ambiguous, so query by the durable request key before deciding to apply a new action.
+
+## Additional practice
 
 A dispatcher updates a vehicle’s assignment, and a replica serves the confirmation screen. A replica can return the previous value while the write is still committed. Route the confirmation read to the leader or carry a session position into the read path. For a rule such as one active assignment per vehicle, enforce the invariant atomically in the authoritative store.
 
-## Exercise
+### Exercise
 
 Write a timeline with a commit, a delayed replica, a failover, and a duplicate retry. Choose the visible contract for the dispatcher and identify where the unique assignment invariant is enforced.
 
-## Check your work
+### Check your work
 
 Identify an allowed stale read and an invalid double assignment. Explain how your chosen guarantee behaves during failover and which operations clients can retry.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/)
+- [PostgreSQL transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html)

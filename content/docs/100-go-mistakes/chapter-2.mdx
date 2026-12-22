@@ -181,3 +181,15 @@ func process(Request) error  { return nil }
 ## Summary
 
 Organization mistakes create complexity long before performance matters. Keep control flow flat, initialize explicitly, discover interfaces, shape packages carefully, and let linters enforce what the team already believes.
+
+## Review a package through its callers
+
+An uploader needs a local fake object store, a real production client, and a release-time timeout. Declare the smallest storage capability at the caller. Accept it as a parameter so tests can substitute a fake. Return a concrete client from the producer when clients might need its additional operations. Interfaces composed of speculative methods force every implementation and fake to commit to behavior that no caller needs.
+
+Keep names and packages explanatory. A package name such as **retry** communicates the capability that **util** hides. Initialization that opens a service connection belongs in a constructor that can return an error. Configure stable input with a struct when defaults and required fields are obvious. A functional option is useful for optional cross-cutting tuning, but a large set of undocumented interactions makes static inspection harder. Use generics when the same operation applies to a family of types and retains type-specific information.
+
+Shadowing a named outer error with short declaration can leave the return state unchanged. Keep short variables scoped around early error returns or assign to the intended binding explicitly. Run normal tooling and review reported shadowing separately since not all inner bindings are defects. A separate small test should cover the constructor failing before a side effect commits.
+
+**Practice and answer:** Design a report package that accepts a local test fake. Use a consumer-defined writer operation, a concrete configured report store, an explicit configuration constructor returning an error, and a readme example for the intended calling sequence. Add an incompatible timeout case to verify configuration cannot silently proceed.
+
+[Author’s organization topics](https://100go.co/) and [Effective Go](https://go.dev/doc/effective_go).

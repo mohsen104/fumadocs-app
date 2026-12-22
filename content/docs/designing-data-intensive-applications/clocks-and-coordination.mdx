@@ -1,0 +1,28 @@
+---
+title: "Failures, clocks, and coordination"
+description: "Reason about timeouts, divergent state, and consensus under partial failure."
+---
+
+## Learning objective
+
+Reason about timeouts, divergent state, and consensus under partial failure.
+
+## Partial failures, time, and fencing
+
+A timeout indicates that the caller stopped waiting. It cannot reveal whether the server executed a write. A wall clock can jump, so use a monotonic clock for durations. Ordering distributed events needs relations that survive clock skew or explicit uncertainty. A stalled lease holder can resume after another process acquired the lease. An increasing fencing token checked by the protected store lets it reject the resumed writer. The token only helps when the destination actually enforces it, and a timeout still needs a retry budget and observable decision.
+
+**Practice.** Token 41 owns a work claim and pauses for 60 seconds. A second worker obtains token 42 and changes the row. Which writes should be accepted when worker 41 wakes?
+
+**Worked answer.** Once the protected store accepted version 42, reject writes with older fencing token 41. Test this at the data store, including stale worker retries. A lease implementation that accepts 41 at the downstream sink has failed.
+
+## Linearizability, logical ordering, and consensus
+
+A register is linearizable when completed operations behave as if they took effect in one global order consistent with real-time precedence. A logical clock provides an ordering signal for causally connected events and can leave concurrent events incomparable. Consensus protocols can agree on a sequence despite some process failures by storing decisions with a quorum. A three-node majority of two can continue after one unreachable node, but the isolated node cannot claim authoritative progress. That preserves agreement and trades availability under partition. Membership changes and storing the committed prefix across restarts are operational details to verify explicitly.
+
+**Practice.** Split a three-node service into groups of one and two. The isolated replica still receives traffic. Decide what to expose for availability and why.
+
+**Worked answer.** Allow stale read-only views only where marked safe and measurable. Reject or redirect decisions that require linearizable writes. A successful write from the minority would violate the agreement model when the partition heals.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/)

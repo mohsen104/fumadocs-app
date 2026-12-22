@@ -135,3 +135,15 @@ func Fetch(ctx context.Context, id string) (string, error) {
 ## Summary
 
 Foundations first: know why you are concurrent, how you synchronize, what races mean, how workload type shapes design, and how contexts cancel work. Without this, practice patterns become cargo cult.
+
+## Determine whether excess concurrency helps or hurts
+
+Concurrency allows independent work to overlap. Parallelism requires simultaneous processing capacity. An I/O workload can benefit while tasks wait for independent responses. CPU-bound tasks may already saturate available parallelism. More goroutines can increase queueing, memory, and scheduler overhead. Measure sustained throughput and tail latency with a realistic case rather than using request rate alone.
+
+Choose a mutex for protecting a short local invariant when several goroutines share a value. Choose messages when a goroutine should own sequencing, cancellation, or resource admission. Either choice can coexist with a race in the business operation, such as two requests checking a condition before either commits. Test the business invariant separately from using the race detector to identify conflicting memory access.
+
+A context carries cancellation, a deadline, and request-scoped values. Derive child requests from the incoming context and release timer-related resources with the cancel function. Do not store a long-lived worker’s options in a request context. If a worker should survive the incoming request, agree on ownership and policy explicitly, for example a bounded background queue that accepts work durably.
+
+**Practice and answer:** Compare timed local CPU work and an I/O stub that signals readiness after a delay using pools of size 1, 4, and 16. Expect different scaling, document the resource at saturation, and put a timeout and backpressure policy around the pool before scaling worker count.
+
+[Go memory model](https://go.dev/ref/mem) and [context package](https://pkg.go.dev/context).

@@ -4,7 +4,11 @@
   "pages": [
     "index",
     "tokens-and-context",
+    "transformers-and-decoding",
+    "classification-and-topics",
+    "generation-and-adaptation",
     "embeddings-and-search",
-    "generation-and-adaptation"
+    "multimodal-models",
+    "adaptation-lab"
   ]
 }

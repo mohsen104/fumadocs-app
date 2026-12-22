@@ -1,0 +1,47 @@
+---
+title: "Cluster components, containers, and kubectl"
+description: "Follow declarative state from a manifest to a running container and use kubectl to locate failures."
+---
+
+Follow declarative state from a manifest to a running container and use kubectl to locate failures.
+
+## How the parts fit together
+
+<Mermaid label="From desired state to a running Pod" chart={`flowchart TD
+  Manifest["kubectl applies manifest"] --> API["API server persists state"]
+  API --> Controller["Controller creates Pods"]
+  Controller --> Scheduler["Scheduler binds Pod to node"]
+  Scheduler --> Kubelet["Kubelet asks runtime to start containers"]
+  Kubelet --> Status["Observed status returns through API"]`} />
+
+## Core concepts
+
+### Why reconciliation changes operations
+
+Store intended application state in a reviewable manifest. Controllers repeatedly compare it with observed resources and converge after tolerated failures. Immutability means replacing a known image or configuration revision instead of mutating each server. Multiple replicas only protect a service when independent failure domains, dependency availability, and disruption constraints have also been considered.
+
+### Image build and runtime
+
+An image is an ordered set of filesystem layers and execution metadata. Combine small base images with a multi-stage build that transfers runtime artifacts from a build image. Pin the exact content digest for production promotion and record provenance. The kubelet uses the container runtime interface to talk to a node runtime, which pulls images and creates containers. Validate entrypoints, architecture variants and memory requirements before publication.
+
+### Cluster components and installation choices
+
+The API server accepts requests and persists object state in etcd from the control plane. The scheduler binds an unscheduled Pod to a node, and the kubelet converges container state using the runtime. Managed services commonly operate the control plane while teams retain workload responsibilities. A disposable local cluster teaches the API without representing cloud-specific load balancers, worker redundancy, or availability zones.
+
+Evaluate local setups by what they simulate. A container-based cluster suits repeatable API tests and an isolated VM can expose node-level networking. For a managed cluster, verify node count, region, identity setup, and storage class separately from whether the control-plane API responds. Use kubectl get nodes and kubectl get pods -A to see readiness and system pods without assuming they certify application traffic.
+
+### Kubeconfig, namespaces and diagnosis
+
+A context selects a cluster, user credentials, and a default namespace. Confirm it before mutations and specify the namespace for individual commands. Use get for status, describe for conditions and events, and logs (including previous containers where available) to inspect application errors. Use dry runs to inspect server validation, then compare resulting desired fields and observed status. An API write returning success only proves the resource was accepted.
+
+## Practice
+
+An updated image works in a local cluster but remains in ImagePullBackOff in a managed cluster. Locate the first useful evidence and identify two different hypotheses.
+
+## Check your work
+
+Use kubectl describe pod in the workload's namespace and inspect pull events. A registry identity may lack pull permission, or the artifact may be published under a different reference or platform. Confirm both the image reference and platform in the manifest and the identity actually used for pulls before changing application settings.
+
+## References
+
+- [Cluster components](https://kubernetes.io/docs/concepts/overview/components/)

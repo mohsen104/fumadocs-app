@@ -1,0 +1,66 @@
+---
+title: "Distributed execution styles and patterns"
+description: "Choose communication style from latency, throughput, ownership and consistency goals."
+---
+
+## Learning objective
+
+Compare independently operated services, shared infrastructure, and event-based workflows against a workload and recovery model.
+
+<Mermaid label="Distinct write and read models" chart={`flowchart TD
+  A[Transfer command] --> B[Write authority]
+  B --> C[Outbox]
+  C --> D[History projection]
+  E[History query] --> D`} />
+
+## Coarse-grained service-based architecture
+
+A service-based system deploys a handful of coarse business services, often with simpler routing and ownership than many fine-grained services. Existing relationships can sometimes remain in a shared database while teams build clear write authority by schema or module. Shared persistence then still couples schema rollout and availability, so enforce compatibility and audit cross-service access. Use a coarse service for a domain with a named team and a meaningful deployment benefit. Keep the interface small enough that it cannot become a remote database wrapper.
+
+**Practice.** A medical appointment product has booking, billing and notifications. A small team wants independently deployable scheduling and reporting. Propose a first split.
+
+**Worked answer.** Isolate reporting behind its own read model if freshness and authorization allow. Keep booking invariants inside one authority. Mark shared tables or infrastructure as coordination points and measure changes involving concurrent releases.
+
+## Event processing, delivery and mediated coordination
+
+An event describes a business fact already observed. A command requests a particular action. Producers can publish facts to several independent consumers and need a durable destination or outbox when changes cannot disappear. Consumers need keys, replay policy and bounded retries. A mediator can coordinate explicit process progress and recovery. Pure broadcast gives looser timing but can obscure the larger workflow. Use payloads that preserve meaning while limiting data exposure. Observe lag and stalled workflows as first-class failure signals.
+
+**Practice.** A billing event powers receipts, analytics, and risk review. Analytics is slow. Design failure isolation and redelivery behavior.
+
+**Worked answer.** Give consumers independent offsets or queues, and isolate their capacity. Retain events for replay and make receipt sends idempotent. An alert on analytics lag identifies the specific consumer without blocking billing acceptance.
+
+## Space-based scaling, memory grids and persistence
+
+Space-based architecture uses processing units and a shared or partitioned in-memory data grid to process bursty workloads without a synchronous central database request per operation. Durable backing writes can be carried by data pumps with explicit ordering and replay semantics. This shifts the question to memory pressure, collisions, stale reads, backing-store lag and correctness across grid members. It suits highly bursty traffic with a manageable active working set. A requirement to expose every accepted write durably before acknowledgment may force an explicit durable append inside the write path.
+
+**Practice.** A checkout web app proposes storing holds in an in-memory grid during a five-minute sale. Specify one failure policy and one performance test.
+
+**Worked answer.** Define whether holds acknowledged before persistence can be lost, and how shoppers are informed or compensated. Test grid-node failure and compare remaining hold capacity, processing rate and backing-store catch-up time under burst.
+
+## Orchestration-driven service-oriented architecture
+
+An orchestration-driven SOA combines business operations from multiple application or enterprise services through a flow with explicit process ownership. This can expose stable contracts across older systems and centralize integration rules that must be shared. A common enterprise data model or a central runtime can become a bottleneck and force coordinated releases. Keep transformations tied to boundaries, version workflows and track each step’s authority. Elsewhere, a decentralized approach may better fit teams with independent ownership and change tolerance.
+
+**Practice.** A university must assemble enrollment across legacy finance and student systems. What should the orchestrator own?
+
+**Worked answer.** Own progress and workflow policy, including retry, timeout and escalation. Each participant retains authority over its data and state changes. Demonstrate recovery when finance accepts payment after the enrollment call stops waiting.
+
+## Microservice context, data ownership, and network cost
+
+Microservices emphasize independently operated capabilities around well-defined domain boundaries, with each owner controlling its data and releases. The process boundary makes calls explicit and network failures ordinary. Tightly ordered work may still need an orchestrator or saga, and derived views often serve cross-capability queries. A mesh or gateway can share operational behavior, while business rules should sit with authorized owners. If several new services always deploy together against the same shared data, the design is paying distribution costs without corresponding autonomy.
+
+**Practice.** An order workflow synchronously calls fulfillment, pricing and notifications. Where would you remove temporal coupling first?
+
+**Worked answer.** Move notification after durable commitment through an outbox, with an independently processed consumer. Keep pricing constraints explicit for the sale. Compare end-to-end latency and the effect of notification failure before and after.
+
+## CQRS, operational reuse, and communication patterns
+
+A CQRS design has distinct write and read models where their access patterns or guarantees differ. The read view can lag, so choose freshness labels and ways to support immediate confirmation. A shared library can avoid network calls and allow independent upgrades, while a shared service can coordinate policy but shares failure and scale. Choreographed events help independent reactions, and an orchestrator is useful for named workflow state and escalating stalls. Keep infrastructural adapters from taking over domain policy.
+
+**Practice.** An account screen needs fresh balance after a transfer and a history list frequent enough to justify a projection. Design read behavior.
+
+**Worked answer.** Return transfer confirmation from write authority or read the balance with a known write position. Display history from the projection with its refresh status. Track event replay and retry without duplicating domain operations.
+
+## Sources
+
+- [Official chapter inventory](https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/)

@@ -1,0 +1,84 @@
+---
+title: "Characterize behavior before refining a design"
+description: "Use original parser, test-runner, and calendar examples to practice preserving behavior during cleanup."
+---
+
+## Choose the boundary you can observe
+
+The first edition demonstrates iterative refinement in an argument parser, JUnit internals, and a date abstraction. These original exercises apply the same habits to maintenance tools. Record behavior as observable status, values, effects, order, or supported errors. Keep direct references to private methods out of tests unless you are deliberately using a temporary investigation fixture.
+
+| Sample system | Contract worth recording | Internal detail you can change |
+| --- | --- | --- |
+| Import CLI | Unknown switches yield an error before work starts. Explicit intervals are positive whole minutes. | How duplicate switches are detected |
+| Tiny test runner | Start and finish events surround each case. A failed case records the error and later cases still run. | Whether results use a loop or iteration helper |
+| Reservation calendar | Date-only arithmetic crosses month/year boundaries in the declared calendar and zone. Invalid inputs fail visibly. | Whether dates are represented as a UTC instant or a valid date-only value inside the module |
+
+In the calendar case, date-only business rules need an explicit calendar and zone contract. A UTC date-only implementation is suitable when the product defines dates in UTC. A booking supplied as a local wall-clock time needs a named zone and a daylight-saving policy. Reading a machine’s default time zone during a test can hide the difference.
+
+## Complete a small parser refactor
+
+Commit a characterization test before changing the separately versioned command. Run this independent example with `node --test import-options.test.mjs`.
+
+```js
+import assert from "node:assert/strict";
+import test from "node:test";
+
+function readPositiveMinutes(text) {
+  if (!/^[1-9][0-9]*$/.test(text ?? "")) {
+    throw new Error("Expected a positive whole number of minutes");
+  }
+  const minutes = Number(text);
+  if (!Number.isSafeInteger(minutes)) {
+    throw new Error("Interval exceeds the supported range");
+  }
+  return minutes;
+}
+
+function parseOptions(args) {
+  if (args.length === 0) return { intervalMinutes: 15 };
+  if (args.length !== 2 || args[0] !== "--interval") {
+    throw new Error("Usage: --interval <minutes>");
+  }
+  return { intervalMinutes: readPositiveMinutes(args[1]) };
+}
+
+test("default and explicit input remain distinguishable", () => {
+  assert.deepEqual(parseOptions([]), { intervalMinutes: 15 });
+  assert.deepEqual(parseOptions(["--interval", "3"]), { intervalMinutes: 3 });
+});
+test("malformed and out-of-range values fail before import starts", () => {
+  assert.throws(() => parseOptions(["--interval", "3x"]), /positive whole/);
+  assert.throws(() => parseOptions(["--interval", "9007199254740992"]), /range/);
+  assert.throws(() => parseOptions(["--unknown", "3"]), /Usage/);
+});
+```
+
+The lexical constraint avoids accidentally accepting whitespace, decimal notation or exponent syntax. This is a deliberate contract. If an existing executable accepted those forms, first characterize them. Remove them in a compatibility change with release notes instead of mixing the change into an extraction.
+
+## Read a runner as an event protocol
+
+JUnit 4's `RunNotifier` gives a public view of execution events. Follow the input to the runner, then a listener and the event sequence. The public API lets you draw the responsibilities without reproducing historical implementation listings. Make each listener’s failure policy explicit. A listener that formats errors and writes to a destination can itself fail. A robust miniature runner can capture that reporting failure separately, finish the case exactly once and publish a summary that distinguishes case failures from reporter failures.
+
+| Sequence | Expected invariant |
+| --- | --- |
+| Case starts, succeeds, finishes | Exactly one started and one finished event |
+| Case starts, fails, finishes | Failure appears between lifecycle events |
+| Next case runs after previous failure | Isolation of individual cases |
+| Reporter itself throws | Reporting failure is surfaced and no phantom case success is emitted |
+
+Small compositional structures help if they make these behaviors easy to state. Add an event stream only when another consumer actually needs it. For a one-off script, a simple collecting function may be easier to operate than a pluggable runtime.
+
+## Practice and solutions
+
+1. **Change the parser structure.** Replace the direct `args[0]` check with argument names and add coverage for a missing argument, two repeated intervals and a literal zero.
+   - A missing or repeated interval reaches the Usage error. A present zero reaches the numeric constraint. Validate the old behavior before moving the logic into a helper so a review can distinguish semantics from structure.
+2. **Refactor a calendar import.** Write cases for February 28 in an ordinary year, February 29 in a leap year, and December 31. Include input rejection for a non-existent calendar date.
+   - A date-only rule that advances to the next day should yield March 1 for February 28 in an ordinary year, March 1 for February 29 in a leap year and January 1 after December 31. A parser must reject invalid dates instead of normalizing an out-of-range input.
+3. **Read a framework boundary.** Decide where error rendering belongs in a runner that must output either text or JSON.
+   - Emit structured events with identifiers and categorized outcomes. Attach formatting downstream, and use a known result to verify that both renderers represent the same event correctly.
+
+## References
+
+- [Clean Code first-edition case studies](https://www.informit.com/store/clean-code-a-handbook-of-agile-software-craftsmanship-9780132350884)
+- [JUnit 4 notifier API](https://junit.org/junit4/javadoc/latest/org/junit/runner/notification/RunNotifier.html)
+- [Node.js test runner](https://nodejs.org/api/test.html)

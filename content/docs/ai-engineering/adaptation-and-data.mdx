@@ -1,0 +1,30 @@
+---
+title: "Model adaptation and dataset engineering"
+description: "Select an adaptation method and design data that measures behavior outside the training set."
+---
+
+## Choose the least expensive change to the right component
+
+If an answer misses a current company procedure, improve the evidence path. If it handles evidence correctly but persistently uses the wrong output format, try examples and schema constraints before adding model training. When a behavior remains inconsistent over a diverse dataset and the desired behavior is stable, supervised fine-tuning offers a way to adapt model weights. Preference tuning uses ranked alternatives. Preserve a held-out set when selecting between methods.
+
+A full fine-tune updates all model weights. Gradients, saved intermediate activations, and optimizer state increase memory demand beyond model storage. Parameter-efficient methods train fewer weights. A low-rank adapter represents a weight update using the product of two narrower matrices, allowing the base matrix to remain frozen. Adapter training still needs forward computation and activation storage. Quantization represents some values at lower precision to reduce storage and often memory bandwidth. Validate output quality and serving compatibility, because lower precision can change important decisions and may require specialized kernels.
+
+Merging an adapter into the base may simplify serving for one use case. Keeping it separate can reduce duplication across several tenants or tasks, but route requests to the exact adapter and base version the evaluation used. Merging independently trained variants is an empirical choice. Shared weights can interact in unintended ways. Check regressions against both target and general behavior.
+
+## Engineer a dataset
+
+Define the task, comparable slices, desired failure behavior, and data ownership before collecting examples. Start with a small labeled stress set and use error review to prioritize additional data. Split by source family, customer, or time when near duplicates or evolving reference material would otherwise inflate results. Identify and remove exact or semantic duplicates, keep provenance and rights, and track privacy redactions. Use label definitions and review disagreements rather than treating a single annotator as definitive.
+
+Augmentation introduces controlled variations such as alternative wording or format. Synthetic data can broaden rare case coverage, but a generator may reproduce its own biases or invent labels. Check synthetic examples against source facts and maintain independent human-verified evaluation rows. Distillation uses a stronger teacher's predictions to train a smaller student. This can transfer useful behavior at lower serving cost, with errors and blind spots potentially carrying over.
+
+## Worked example and exercise
+
+A team tunes an assistant to convert maintenance notes to structured reports. It has 2,000 records, including 240 restatements of ten incident reports, and only eight reviewed examples of cancellation. Propose a split and decide whether to synthesize more cancellations.
+
+Group related reports before splitting, reserve a temporally later test for generalization, and keep manually labeled cancellation examples in the independent evaluation set. Use rule-verified synthetic cancellation variations for training only when they preserve business semantics and are reviewed as a separate source class. Compare output validity, omission of essential facts, and handling of an unsupported category. Report real and synthetic performance separately.
+
+## Sources
+
+- [Publisher chapter outline](https://www.oreilly.com/library/view/ai-engineering/9781098166298/)
+- [Author companion and resources](https://github.com/chiphuyen/aie-book)
+- [Low-rank adaptation paper](https://arxiv.org/abs/2106.09685)

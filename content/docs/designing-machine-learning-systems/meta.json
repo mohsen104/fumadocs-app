@@ -3,8 +3,12 @@
   "defaultOpen": false,
   "pages": [
     "index",
+    "problem-framing",
+    "data-and-features",
     "temporal-data-and-labels",
+    "offline-model-evaluation",
     "serving-and-shift",
-    "deployment-and-feedback"
+    "deployment-and-feedback",
+    "platform-and-people"
   ]
 }

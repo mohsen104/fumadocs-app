@@ -137,3 +137,57 @@ The pattern — start workers, collect results — reappears throughout concurre
 ## Summary
 
 Chapter 1 gives you muscle memory for Go programs: packages, I/O, maps, HTTP, and a first taste of concurrency. Everything later deepens these patterns rather than replacing them.
+
+## Workshop: stream a local event file into a report
+
+Separate the command-line entry point from the computation. An entry point selects an input and output, prints error context, and represents failure using an exit status. Core logic can instead accept a reader, return data and an error, and be tested with in-memory strings. Token limits matter: the Scanner default maximum token size is bounded. Raise a documented limit where appropriate or use a reader strategy with explicit record size controls.
+
+~~~go
+package main
+
+import (
+    "bufio"
+    "fmt"
+    "io"
+    "log"
+    "os"
+    "sort"
+    "strings"
+)
+
+func labels(r io.Reader) ([]string, error) {
+    scanner := bufio.NewScanner(r)
+    counts := make(map[string]int)
+    for scanner.Scan() {
+        key := strings.TrimSpace(scanner.Text())
+        if key != "" {
+            counts[key]++
+        }
+    }
+    if err := scanner.Err(); err != nil {
+        return nil, err
+    }
+    var repeated []string
+    for key, count := range counts {
+        if count > 1 {
+            repeated = append(repeated, key)
+        }
+    }
+    sort.Strings(repeated)
+    return repeated, nil
+}
+
+func main() {
+    repeated, err := labels(os.Stdin)
+    if err != nil {
+        log.Fatal(err)
+    }
+    for _, label := range repeated {
+        fmt.Println(label)
+    }
+}
+~~~
+
+**Exercise and check:** Feed the records alpha, beta, alpha, and an empty line through standard input. The sole result is alpha. Add a test with a failing reader to establish that a partial read produces an error and does not silently present an incomplete report. For a small illustration inspired by the chapter’s image-processing topic, represent the computed counts as pixel heights in an in-memory indexed image and encode it with image/gif. Keep the label aggregation decoupled from the output format.
+
+[bufio Scanner](https://pkg.go.dev/bufio#Scanner), [image/gif](https://pkg.go.dev/image/gif), and [publisher’s contents](https://www.informit.com/store/go-programming-language-9780134190440).

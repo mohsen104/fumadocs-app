@@ -1,20 +1,45 @@
 ---
 title: "Dependencies and delivery controls"
-description: "Read about applying security during the software development lifecycle."
+description: "Combine security evidence from code review, testing, dependencies, and deployment."
 ---
 
-## Reading focus
+## Learning objectives
 
-Read about applying security during the software development lifecycle. Use the [book details](/docs/alice-and-bob-learn-application-security) to locate the source.
+Assign a purpose to each application security check. Use evidence from the build and deployment to close findings. This lesson develops the first edition's chapter 6 and reinforces chapter 8.
 
-## Worked scenario
+## Build complementary checks
 
-A dependency scanner raises an alert. The team needs the resolved package version, deployment exposure, fix availability, ownership, and an agreed time to disposition. Put a small set of checks early in the pipeline and record exceptions with explicit expiry.
+Code review follows business assumptions and data ownership. Automated checks are useful when their scope and known blind spots are visible. Apply stable checks early and keep intrusive or heavyweight tasks confined to controlled validation and approvals.
 
-## Exercise
+| Check | Evidence it can provide | A gap it leaves |
+| --- | --- | --- |
+| Static application security testing | Selected unsafe flows or patterns in analyzed code and dependencies of that analysis | Runtime configuration or business authorization |
+| Software composition analysis | Resolved components and known advisories at the time of inspection | Unknown issues, safe runtime configuration, and effective exposure |
+| Unit and integration checks | Decisions for supplied fixtures under known policies | Undocumented entry points or data-dependent behavior outside fixtures |
+| Infrastructure policy validation | Planned workload, network, identity, or storage violations against a declared rule | Drift outside the declared configuration |
+| Runtime or dynamic assessment | Observations about the running test system | Unexercised routes and implicit design assumptions |
+| Controlled input testing | Parser behavior on broad malformed and bounded fixture sets | Completeness of system-wide security properties |
 
-Draft a triage template for three fictional alerts. Add one automated dependency check and name who reviews its output and tunes noisy rules.
+Validate code, database permissions, infrastructure, and inter-service contracts under representative identities. Review TLS, logging, data flow, resource policy, role boundaries and rollback in an isolated staging environment. A valid assessment requires explicit scope and outcomes. Store defensive evidence with a reference to the tested artifact and configuration.
 
-## Check your work
+## Resolve findings with deployment evidence
 
-Every alert has a decision, an owner, and a reason. The team can verify when a fixed package version reaches deployment.
+Inventory package origin, resolved version, artifact digest, deployed environments and owning service. Check whether the component is installed in the execution path and identify which data and principals are in range. A fix can upgrade, remove or replace the dependency. Record a deadline and reviewer for time-limited compensating protections. Keep reopening criteria for a change in exposure or discovery of a fix. A scanner’s severity is one input to triage, along with evidence about exposure and business consequences.
+
+Build from reviewed changes on a controlled runner. Minimize build credentials and separate artifact publication from deployment approval. Preserve provenance and immutable deployment identifiers. Validate intended security configuration as code and check for drift. A runbook should say who can deploy, how to verify the revision, which signal triggers rollback, and how to confirm the last supported package version. A manual live edit can make provenance and rollbacks unreliable.
+
+## Exercise and solution
+
+A dashboard release has three findings: a package used only by a local formatter, an outdated library in a private production worker, and a drifted public storage policy. Draft a disposition and define when each entry closes.
+
+1. For the formatter, prove exclusion from the runtime artifact and evaluate exposure on the build runner separately. Update or expire the reviewed exception.
+2. For the worker, prove the fixed library version is resolved in the artifact and running under the worker’s deployment identity. Confirm that a rollback cannot silently reintroduce the vulnerable version.
+3. For storage, reconcile desired configuration and deployed state. Block the public policy under the platform’s governance controls and verify that authorized workloads still pass their scoped tests.
+
+**Check your work:** the disposition contains an accountable owner, deadline, environment, decision reason, and evidence from the running release.
+
+## Sources
+
+- [First-edition table of contents](https://www.wiley-vch.de/en?isbn=9781119687351&option=com_eshop&view=product)
+- [NIST Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final)
+- [OWASP Application Security Verification Standard](https://asvs.owasp.org/)

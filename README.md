@@ -19,3 +19,5 @@ Open [the local catalog](http://localhost:3000/docs). Run `pnpm lint`, `pnpm typ
 4. Add the slug to the ordered `pages` array in `content/docs/meta.json`.
 
 Keep edition and volume information consistent between the original work, the cover, and the study notes. Attribute publisher materials and link to the original source. See [the catalog audit](BOOK-AUDIT.md) for the existing titles and their completion criteria.
+
+The [coverage report](BOOK_COVERAGE_REPORT.md) records scores and remaining gaps for each book. Use the [topic matrix](BOOK_COVERAGE_MATRIX.md) and [source inventory](BOOK_SOURCES.md) to check the evidence against the documented edition.
