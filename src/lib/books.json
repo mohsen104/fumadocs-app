@@ -187,7 +187,7 @@
     "isbn": "9781633437166",
     "source": "https://www.manning.com/books/build-a-large-language-model-from-scratch/",
     "description": "Build and train a GPT-style language model with PyTorch, from tokenization and attention to pretraining and fine-tuning.",
-    "coverSource": "https://covers.openlibrary.org/b/isbn/9781633437166-L.jpg?default=false"
+    "coverSource": "https://sebastianraschka.com/images/LLMs-from-scratch-images/cover.jpg?123"
   },
   {
     "slug": "agentic-design-patterns",
