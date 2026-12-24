@@ -23,3 +23,11 @@ The lessons pair the topics of the first edition, 2016 with original engineering
 ## Source
 
 [Book edition and scope](https://sre.google/sre-book/table-of-contents/)
+
+## Practice lab — Spend an error budget
+
+A service promises 99.9 percent success over one million eligible requests. A release causes 300 errors in 10,000 requests. What remains if there were 200 earlier errors?
+
+### Worked solution
+
+The window permits 1,000 errors. Half remain. The release interval has a three percent error rate, thirty times the allowed fraction. Pause rollout and inspect a longer window before resuming. Record which requests count and avoid averaging percentages from intervals with different traffic.

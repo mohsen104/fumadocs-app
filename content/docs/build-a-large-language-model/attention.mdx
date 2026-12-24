@@ -11,6 +11,36 @@ A causal mask excludes positions later than the query before softmax. Multi-head
 
 For a sequence of three positions, the first can attend only to itself, the second to the first two, and the third to all three. Implement this mask with PyTorch and assert every row sums to one after softmax. Modify the last input token and verify earlier outputs remain unchanged in evaluation mode. Compare the quadratic score matrix size for context lengths 128 and 256.
 
+## CPU lab 3 — Read a single attention row
+
+At position two, only keys zero through two are visible. If their scaled scores are zero, zero and log two, exponentiation gives weights proportional to 1, 1 and 2. The result is a quarter of each early value plus half the current value. Masking after softmax without renormalizing loses probability mass and allows later scores to influence earlier outputs.
+
+Run after the earlier lab sections in the same session. [Complete Python script](https://github.com/mohsen104/fumadocs-app/blob/main/examples/mini_gpt.py).
+
+```python
+class Attention(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.qkv = nn.Linear(D, 3 * D)
+        self.out = nn.Linear(D, D)
+        self.register_buffer("future", torch.ones(T, T, dtype=torch.bool).triu(1))
+
+    def forward(self, z):
+        b, t, d = z.shape
+        def split(a):
+            return a.reshape(b, t, H, d // H).transpose(1, 2)
+        q, k, v = map(split, self.qkv(z).chunk(3, dim=-1))
+        scores = q @ k.transpose(-2, -1) / math.sqrt(d // H)
+        scores = scores.masked_fill(self.future[:t, :t], -torch.inf)
+        weights = scores.softmax(dim=-1)
+        joined = (weights @ v).transpose(1, 2).reshape(b, t, d)
+        return self.out(joined)
+```
+
+### Interpret the result
+
+Each head has eight channels. Dividing by the square root of eight limits score growth as channels accumulate. Follow the axes from batch, time, channels to batch, head, time, eight. A head compares every query with every key. Doubling context from eight to sixteen quadruples the score entries. Replace the strict upper triangle with a diagonal-inclusive mask and the first row has no valid key. Its softmax becomes undefined.
+
 ## Sources
 
 - [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)

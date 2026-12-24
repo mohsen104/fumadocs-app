@@ -60,6 +60,39 @@ A technician approves draft v3. A reviewer replaces one component with a compati
 
 Reject the stale approval for v4, preserve the audit trail, and request approval for the current proposed action. Query the previous action's status by its stable operation identifier to resolve the timeout. An unknown status goes to an operator instead of dispatching a duplicate. Tests should cover approval expiry, cancellation, duplicate ID, version mismatch, and mis-scoped actor.
 
+## Recover after a successful action loses its reply
+
+An agent requests a refund of 12 credits. The ledger commits and the connection closes before the response arrives. Treat this as an unknown outcome. The mock ledger binds one request ID to one approved payload and returns the original receipt on retry. No external service is contacted.
+
+```python
+ledger = {}
+approved = {"r1": ("order7", 12)}
+def submit(key, payload, lose_reply=False):
+    if approved.get(key) != payload:
+        return "review"
+    if key in ledger:
+        return ledger[key]
+    receipt = ("posted", payload)
+    ledger[key] = receipt
+    if lose_reply:
+        raise TimeoutError
+    return receipt
+
+try:
+    submit("r1", ("order7", 12), True)
+except TimeoutError:
+    result = submit("r1", ("order7", 12))
+assert result == ("posted", ("order7", 12))
+assert submit("r1", ("order7", 15)) == "review"
+assert len(ledger) == 1
+```
+
+### Read the result
+
+Now simulate a restart by clearing the dictionary. The same key can be applied again. The receiving service needs a durable unique key and an atomic transaction covering the effect and receipt. When a provider cannot deduplicate, query its ledger and escalate unresolved cases. A second agent reviewing a transcript cannot establish whether the provider committed. Measure duplicate effects and unresolved outcomes independently.
+
+[Further reading](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)
+
 ## Sources
 
 - [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3)

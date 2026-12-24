@@ -11,6 +11,50 @@ Stack blocks over token and position embeddings, then normalize and project each
 
 Construct a tiny configuration with vocabulary 100, context 16, hidden dimension 32, four heads and two blocks. Verify the head dimension is eight. Check output shape for two sequences of length five. Test deterministic greedy generation in evaluation mode and check that gradients reach the embedding table during training.
 
+## CPU lab 4 — Trace the residual stream
+
+Each token and position selects a 24-number row. Their sum gives each position its own initial representation. Each pre-normalized branch returns 24 channels so addition preserves a direct route for gradients. The feed-forward branch temporarily expands to 96 channels and acts independently at each position. Attention provides communication across positions.
+
+Run after the earlier lab sections in the same session. [Complete Python script](https://github.com/mohsen104/fumadocs-app/blob/main/examples/mini_gpt.py).
+
+```python
+class Block(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.a = nn.Sequential(nn.LayerNorm(D), Attention())
+        self.m = nn.Sequential(nn.LayerNorm(D), nn.Linear(D, 4*D),
+                               nn.GELU(), nn.Linear(4*D, D))
+
+    def forward(self, z):
+        z = z + self.a(z)
+        return z + self.m(z)
+
+class GPT(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.token = nn.Embedding(V, D)
+        self.pos = nn.Embedding(T, D)
+        self.body = nn.Sequential(Block(), Block(), nn.LayerNorm(D))
+        self.head = nn.Linear(D, V)
+
+    def hidden(self, ids):
+        positions = torch.arange(ids.size(1), device=ids.device)
+        return self.body(self.token(ids) + self.pos(positions))
+
+    def forward(self, ids):
+        return self.head(self.hidden(ids))
+
+model = GPT()
+assert model(x).shape == (28, T, V)
+changed = x.clone()
+changed[:, 4:] = 4
+torch.testing.assert_close(model(x)[:, :4], model(changed)[:, :4])
+```
+
+### Interpret the result
+
+The test edits only the suffix. Earlier logits must stay unchanged, even though later hidden states can change. Temporarily remove the mask and repeat the test to see why shape checks alone are insufficient. Two blocks here use separate parameters. Reusing the same block object twice would tie weights and change the model capacity.
+
 ## Sources
 
 - [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)

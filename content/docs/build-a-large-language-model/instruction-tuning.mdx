@@ -11,6 +11,30 @@ An adapter such as LoRA represents a weight update through a low-rank factorizat
 
 Prepare ten synthetic instruction-response records with consistent delimiters. Hold out two distinct tasks. Inspect the shifted targets and padding mask before training. Compare outputs for held-out tasks using a simple rubric for correctness, format and unsupported claims. Record the base model revision, adapter configuration and decoding settings.
 
+## CPU lab 7 — Count the supervised positions
+
+The convention is to copy the character immediately before the colon. For ?a:a the model receives ?a: and predicts three shifted targets. Only the final a is scored. The ignored positions still affect the answer through attention. Masking the prompt in the attention matrix instead would hide information needed to solve the task.
+
+Run after the earlier lab sections in the same session. [Complete Python script](https://github.com/mohsen104/fumadocs-app/blob/main/examples/mini_gpt.py).
+
+```python
+adapted = deepcopy(model)
+pairs = ["?a:a", "?b:b", "?c:c", "aa:a", "ab:b", "ac:c"]
+rows = torch.stack([encode(s) for s in pairs])
+targets = rows[:, 1:].clone()
+targets[:, :-1] = -100
+assert targets[0].tolist() == [-100, -100, 0]
+fit(adapted, rows[:, :-1], targets, 120)
+for c in "abc":
+    prompt = "b" + c + ":"
+    print(prompt, generate(adapted, prompt, 1)[-1], "expected", c)
+print("cycle after tuning", loss(adapted, vx, vy).item())
+```
+
+### Interpret the result
+
+The three prompts beginning with b are unseen. In the example run all three answers matched, while cycle loss rose from about 0.003 to 0.59. Keep the base checkpoint and evaluate both tasks after every tuning pass. Compare fewer steps and mixing old examples into training. A low-rank alternative freezes a weight matrix and learns two narrow factors whose product adjusts the projection. For a 24 by 24 matrix, rank two adds 96 trainable values instead of updating 576.
+
 ## Sources
 
 - [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)

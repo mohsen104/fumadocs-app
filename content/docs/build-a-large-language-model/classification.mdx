@@ -11,6 +11,34 @@ Use cross-entropy over class labels rather than next-token targets. Accuracy alo
 
 Create synthetic support messages labeled billing or technical. Compare a frozen decoder with a trainable classification head against partial fine-tuning. Use a held-out test set only after selecting the configuration. Inspect errors involving ambiguous messages and document how padding and sequence length are handled.
 
+## CPU lab 6 — Measure a frozen representation
+
+Class zero ends in a and class one ends in b. At the final position a causal decoder has seen the entire string. Reading the first position instead makes aaa and aab indistinguishable. The probe learns a plane separating the two classes while the decoder stays fixed. Features are detached and only the probe parameters enter the optimizer.
+
+Run after the earlier lab sections in the same session. [Complete Python script](https://github.com/mohsen104/fumadocs-app/blob/main/examples/mini_gpt.py).
+
+```python
+def features(words):
+    ids = torch.stack([encode(w) for w in words])
+    with torch.no_grad():
+        return model.hidden(ids)[:, -1]
+
+probe = nn.Linear(D, 2)
+opt = torch.optim.Adam(probe.parameters(), lr=0.03)
+train = features(["aaa", "bba", "cca", "aab", "bbb", "ccb"])
+labels = torch.tensor([0, 0, 0, 1, 1, 1])
+for _ in range(60):
+    opt.zero_grad()
+    F.cross_entropy(probe(train), labels).backward()
+    opt.step()
+pred = probe(features(["aba", "bab", "bca", "acb"])).argmax(-1)
+print("probe correct", (pred == torch.tensor([0,1,0,1])).sum().item(), "/4")
+```
+
+### Interpret the result
+
+The four held-out words were all correct in one run. A rule reading the final character also gets four right and costs far less. Change the task to identify whether the first and last symbols match. Balance both classes and compare a frozen probe with unfreezing the last block. Group related samples before splitting. For padded batches gather the last real position separately for each row.
+
 ## Sources
 
 - [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)

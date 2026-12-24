@@ -642,3 +642,19 @@ The practical score considers exercises, worked examples, and other ways to test
 | Chapter 17 | Bring model ownership and review triggers into delivery | Foundational | 3/2/2/3 | 4/4/3/4 | [living-threat-models.mdx](content/docs/threat-modeling-designing-for-security/living-threat-models.mdx) | [Source 1](https://adam.shostack.org/books/threat-modeling-book/supplemental#first-edition), [Source 2](https://csrc.nist.gov/pubs/sp/800/218/final) | Add a multi-service organization adoption example. |
 | Chapter 18 | Compare discovery exercises using comparable scope and evidence | Important | 0/0/0/0 | 3/3/3/3 | [living-threat-models.mdx](content/docs/threat-modeling-designing-for-security/living-threat-models.mdx) | [Source 1](https://adam.shostack.org/books/threat-modeling-book/supplemental#first-edition), [Source 2](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html) | Short experimental-design example only; no measured benchmark. |
 | Chapter 19 | Use architecture ownership, bounded exceptions, and policy reuse | Important | 2/2/1/1 | 4/3/3/3 | [living-threat-models.mdx](content/docs/threat-modeling-designing-for-security/living-threat-models.mdx) | [Source 1](https://adam.shostack.org/books/threat-modeling-book/supplemental#first-edition), [Source 2](https://csrc.nist.gov/pubs/sp/800/218/final) | More architectural comparisons could test trade-offs. |
+
+## Build a Large Language Model (From Scratch)
+
+| Chapter | Local evidence | Check |
+| --- | --- | --- |
+| 1 | [Predict a distribution before writing a model](content/docs/build-a-large-language-model/llm-foundations.mdx) | Round-trip IDs and uniform baseline |
+| 2 | [Split first and shift once](content/docs/build-a-large-language-model/text-and-tokens.mdx) | Shifted labels and window dimensions |
+| 3 | [Read a single attention row](content/docs/build-a-large-language-model/attention.mdx) | Causal mask tested in step 4 |
+| 4 | [Trace the residual stream](content/docs/build-a-large-language-model/gpt-architecture.mdx) | Prefix invariance and logits shape |
+| 5 | [Separate optimization from decoding](content/docs/build-a-large-language-model/pretraining.mdx) | Validation loss decreases and top-1 agrees with greedy |
+| 6 | [Measure a frozen representation](content/docs/build-a-large-language-model/classification.mdx) | Frozen probe on four held-out words |
+| 7 | [Count the supervised positions](content/docs/build-a-large-language-model/instruction-tuning.mdx) | Answer-only labels and three unseen prompts |
+| Integration | [Prove the checkpoint is usable](content/docs/build-a-large-language-model/implementation-lab.mdx) | Weight reload and single-batch overfit |
+
+All seven main chapters have topical evidence. Depth remains unscored. The exercise uses characters, a small periodic dataset and random initialization. Production tokenizers, external GPT weight conversion, full dataset evaluation and a complete LoRA implementation remain outside the lab. Appendix material is supplementary.
+

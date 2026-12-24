@@ -38,3 +38,11 @@ This study path groups selected concepts from the verified edition around origin
 - [PostgreSQL multicolumn indexes](https://www.postgresql.org/docs/current/indexes-multicolumn.html)
 - [PostgreSQL transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html)
 - [Apache Kafka documentation](https://kafka.apache.org/documentation/)
+
+## Practice lab — Design for a stale replica
+
+A rider changes a pickup point on shard A at revision 42. A replica has applied 40. Another device reads immediately. Can a session token on the first device guarantee both reads?
+
+### Worked solution
+
+Carry a minimum shard revision with the session and wait briefly or route to a current replica. The other device needs shared session state or a stronger read contract. Revisions on independent shards are not directly comparable. Test a leader change and bound waiting. Report stale reads, fallback rate and tail latency together.

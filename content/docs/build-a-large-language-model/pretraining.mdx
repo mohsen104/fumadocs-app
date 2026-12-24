@@ -9,7 +9,59 @@ Greedy decoding selects the largest logit. Temperature rescales logits before sa
 
 ## Exercise
 
-Train a tiny decoder on a synthetic corpus, record train and validation loss every fixed number of updates, and compare generation before and after training. A mean loss of 2 gives perplexity about 7.39. Compare greedy output with temperature 0.7 and top-k 10 using a fixed seed; record the sampling configuration.
+Train a tiny decoder on a synthetic corpus, record train and validation loss every fixed number of updates, and compare generation before and after training. A mean loss of 2 gives perplexity about 7.39. Compare greedy output with temperature 0.7 and top-k 3 using a fixed seed; record the sampling configuration.
+
+## CPU lab 5 — Separate optimization from decoding
+
+Each of 28 windows contributes eight labels. Flatten the first two axes so the loss sees 224 distributions over five tokens. Cross entropy consumes raw logits. Applying softmax beforehand compresses the scores twice. Gradients accumulate by default, so clear them before each backward pass. Clipping bounds the update input before AdamW applies its own scaling.
+
+Run after the earlier lab sections in the same session. [Complete Python script](https://github.com/mohsen104/fumadocs-app/blob/main/examples/mini_gpt.py).
+
+```python
+def loss(net, inputs, targets):
+    return F.cross_entropy(net(inputs).flatten(0, 1), targets.reshape(-1))
+
+def fit(net, inputs, targets, steps):
+    opt = torch.optim.AdamW(net.parameters(), lr=0.005)
+    net.train()
+    for _ in range(steps):
+        opt.zero_grad()
+        err = loss(net, inputs, targets)
+        err.backward()
+        torch.nn.utils.clip_grad_norm_(net.parameters(), 1.)
+        opt.step()
+    net.eval()
+
+@torch.no_grad()
+def generate(net, prompt, count):
+    ids = encode(prompt)[None]
+    for _ in range(count):
+        nxt = net(ids[:, -T:])[:, -1].argmax(-1, keepdim=True)
+        ids = torch.cat((ids, nxt), dim=1)
+    return decode(ids[0])
+
+before = loss(model, vx, vy).item()
+fit(model, x, y, 80)
+after = loss(model, vx, vy).item()
+assert after < before
+print("validation", before, after, generate(model, "ab", 9))
+
+@torch.no_grad()
+def sample(net, prompt, k=3, temp=0.7):
+    assert 1 <= k <= V and temp > 0
+    values, ids = net(encode(prompt[-T:])[None])[0, -1].topk(k)
+    pick = torch.multinomial((values / temp).softmax(0), 1)
+    return decode(ids[pick])
+
+with torch.random.fork_rng():
+    torch.manual_seed(19)
+    print("sample", sample(model, "ab"))
+    assert "ab" + sample(model, "ab", 1) == generate(model, "ab", 1)
+```
+
+### Interpret the result
+
+A CPU run reduced cycle loss from about 1.94 to 0.003. This only tests the periodic rule. Greedy generation crops to the last eight symbols and recomputes positions each time. Sampling rescales the selected logits and draws one token. With one candidate the probability is one at any positive temperature. Compare ten draws on an unfamiliar prefix and record both variation and correctness.
 
 ## Sources
 

@@ -127,3 +127,11 @@ The second shape is not “more code for sport” — it localizes payment varia
 ## Summary
 
 This handbook is a map of the Gang of Four catalog for modern TypeScript teams. Read Chapter 1 for mindset, Chapter 2 for a worked design story, then work through creational, structural, and behavioral patterns as a toolbox. Revisit entries when a design review exposes a recurring pain — patterns earn their place when they make change cheaper.
+
+## Practice lab — Choose the extension point
+
+A report service needs PDF and CSV output plus optional timing and retries. How many subclasses would a separate class for each combination require?
+
+### Worked solution
+
+Two formats times four wrapper combinations gives eight classes before considering wrapper order. Inject a format strategy and compose timing and retry decorators. Timing outside retries measures total delay. Timing inside measures individual attempts. Simulate two failures and a success and predict one outer measurement versus three inner measurements.

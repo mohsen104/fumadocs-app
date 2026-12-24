@@ -53,6 +53,33 @@ A query has two relevant passages D2 and D7. Keyword ranking starts D9, D2, D8. 
 
 Each ranker finds one of two relevant passages, so both score 0.5. Candidate fusion can expose both to a reranker. Keep exact code relationships and revision checks during fusion. Select a route using relevance and latency data, then verify separately whether the generated answer uses both passages correctly.
 
+## Distinguish a retrieval failure from a ranking failure
+
+Three questions each have one relevant passage. Compare candidate recall at three with mean reciprocal rank. Give a missing passage zero credit. A reranker can change positions inside the candidate set but cannot recover a missing passage.
+
+```python
+gold = ["reset", "billing", "shipping"]
+base = [["faq","reset","login"], ["billing","faq","tax"],
+        ["returns","tax","faq"]]
+def score(rows):
+    ranks = [row.index(g)+1 if g in row else 0
+             for row, g in zip(rows, gold)]
+    return (sum(bool(r) for r in ranks)/len(gold),
+            sum(1/r for r in ranks if r)/len(gold))
+
+reranked = [["reset","faq","login"], *base[1:]]
+expanded = [*reranked[:2], ["returns","shipping","faq"]]
+assert score(base) == (2/3, 0.5)
+assert score(reranked) == (2/3, 2/3)
+assert score(expanded) == (1, 2.5/3)
+```
+
+### Read the result
+
+The second change needs a different candidate generator. Try a lexical match alongside vector retrieval for rare product IDs. For each query record retrieved IDs, document version and the exact passage used in the response. A relevant document can still contain an obsolete policy. Add an unanswerable fourth question and report abstention separately because it has no gold passage.
+
+[Further reading](https://github.com/HandsOnLLM/Hands-On-Large-Language-Models)
+
 ## Sources
 
 - [Publisher chapter outline](https://www.oreilly.com/library/view/hands-on-large-language/9781098150952/)

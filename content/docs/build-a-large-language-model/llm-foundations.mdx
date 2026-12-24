@@ -11,6 +11,38 @@ Pretraining learns broad sequence patterns; supervised adaptation changes behavi
 
 Sketch the inputs and targets for the sequence A B C D. Predict B, C, and D from the respective prefixes. Explain why showing D to the prediction of B would invalidate the objective. Compare parameter count, context length, and training data as independent design choices.
 
+## CPU lab 1 — Predict a distribution before writing a model
+
+Suppose the prompt ends in ab. In a repeating abc stream the next symbol is always c. A uniform predictor gives the correct symbol probability 0.2 and pays about 1.609 nats. A predictor assigning 0.8 pays only 0.223. Both can output c on a single draw. Loss distinguishes their confidence across repeated trials.
+
+Run after the earlier lab sections in the same session. [Complete Python script](https://github.com/mohsen104/fumadocs-app/blob/main/examples/mini_gpt.py).
+
+```python
+import math
+from copy import deepcopy
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+torch.manual_seed(7)
+torch.set_num_threads(1)
+alphabet = "abc:?"
+V, T, D, H = len(alphabet), 8, 24, 3
+
+def encode(s):
+    return torch.tensor([alphabet.index(c) for c in s])
+
+def decode(ids):
+    return "".join(alphabet[i] for i in ids.tolist())
+
+assert decode(encode("ab:c?")) == "ab:c?"
+print("uniform loss", math.log(V))
+```
+
+### Interpret the result
+
+Try replacing c with an uppercase C. Encoding fails because this alphabet is closed. A byte tokenizer has a much larger base vocabulary but can represent every UTF-8 byte. A learned merge table can compress frequent sequences. Freeze that table when evaluating a checkpoint, since a different ID assignment silently changes the meaning of its embedding rows.
+
 ## Sources
 
 - [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)

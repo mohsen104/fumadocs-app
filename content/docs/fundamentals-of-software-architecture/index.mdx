@@ -35,3 +35,11 @@ This study path groups selected concepts from the verified edition around origin
 - [Companion architecture katas](https://fundamentalsofsoftwarearchitecture.com/)
 - [C4 model diagrams](https://c4model.com/)
 - [AWS architecture decision records](https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/adr-process.html)
+
+## Practice lab — Turn a quality goal into a test
+
+Orders must survive a reporting outage. Separate the two workloads and define an architecture fitness check.
+
+### Worked solution
+
+Commit the order and an outbox entry together. Deliver events asynchronously to an idempotent reporting consumer. Pause reporting for ten minutes at 50 orders per second. Expect 30,000 pending entries. A consumer processing 150 per second drains the backlog in five minutes while new traffic continues. Alert on age as well as count.

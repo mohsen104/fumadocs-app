@@ -27,3 +27,11 @@ The lessons pair the topics of the first edition, 2010 with original engineering
 ## Source
 
 [Book edition and scope](https://man7.org/tlpi/toc-detailed.html)
+
+## Practice lab — Follow a file descriptor across fork
+
+A parent opens a six-byte file containing abcdef. After fork the child reads two bytes and signals completion. The parent reads two bytes. Predict the result.
+
+### Worked solution
+
+Both descriptors refer to the same open file description, so the shared offset advances and the parent reads cd. A separate open gives an independent offset. A positional read at offset zero returns ab without moving the shared offset. Synchronize with a pipe so scheduling does not obscure the experiment.

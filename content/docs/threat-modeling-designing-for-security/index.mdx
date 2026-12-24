@@ -28,3 +28,11 @@ Bring one bounded feature, a picture of its architecture, and a question about w
 
 - [Wiley first edition](https://www.wiley.com/en-us/shop/general-introductory-computer-science/threat-modeling-designing-for-security-p-9781118809990)
 - [Author’s first-edition contents and errata](https://adam.shostack.org/books/threat-modeling-book/supplemental#first-edition)
+
+## Practice lab — Revisit a trust boundary
+
+A report generator moves from a synchronous request to a queue. Which assumption about authorization can expire before delivery?
+
+### Worked solution
+
+The requester may lose access while the job waits. Draw producer, queue, worker, storage and recipient separately. Bind tenant and requester to the job, recheck access before release and expire stored results. Revoke a synthetic user after enqueueing. Verify no file is delivered and that the denial is recorded without exposing report data.

@@ -27,6 +27,35 @@ A deployment is healthy in kubectl, but one release cohort receives zero traffic
 
 Inspect the Service selector and EndpointSlices in the correct namespace. Use a dedicated canary Service for controlled routing, or make one Service select only the common label once both versions are intended to share normal traffic. Explicitly verify readiness and the caller's target Service before shifting traffic.
 
+## Diagnose three similar probe failures
+
+A process warms its cache for 45 seconds. A dependency becomes unavailable at second 70 and recovers at second 95. At second 120 the process deadlocks. Predict which failure should remove traffic and which should trigger a restart. This Python simulation assumes instantaneous probes, fixed intervals, one container and no termination delay.
+
+```python
+started = False
+failures = 0
+for t in range(0, 151, 5):
+    if not started:
+        started = t >= 45
+        if not started:
+            continue
+    alive = t < 120
+    ready = alive and not (70 <= t < 95)
+    failures = 0 if alive else failures + 1
+    if t in (45, 70, 95, 120):
+        print(t, ready, failures)
+    if failures == 3:
+        print("restart", t)
+        break
+assert t == 130
+```
+
+### Read the result
+
+The first failed liveness check is at 120, followed by 125 and 130. The dependency outage changes readiness alone. Coupling liveness to a shared database could restart every replica during an outage. Give startup twelve attempts at five-second intervals for this warm-up. In a real cluster watch Pod conditions, events, restart counts and EndpointSlices. Endpoint propagation and termination grace can shift the observed times. Test a startup longer than the budget separately.
+
+[Further reading](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/)
+
 ## References
 
 - [Workloads and Pods](https://kubernetes.io/docs/concepts/workloads/pods/)

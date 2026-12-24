@@ -124,3 +124,11 @@ This handbook is a working map of one hundred Go pitfalls, organized for daily e
 ## Apply the numbered mistakes
 
 The chapter links provide the reading order. Each chapter adds an original diagnostic exercise with an explanation of the expected outcome. Refer to the [author’s numbered companion index](https://100go.co/) for exact individual mistake references and version notes. The examples use the first edition as their scope. Updates such as new range bindings, timer semantics, or scheduler behavior are linked and labeled by Go version.
+
+## Practice lab — Find the slice alias
+
+A Go function appends a checksum to the first two bytes of a four-byte packet. The caller still needs byte three. Predict when the packet changes.
+
+### Worked solution
+
+The two-element slice retains spare capacity. Append can write the checksum over byte three. Limit capacity with `packet[:2:2]` to force allocation on append. This still shares the first two bytes. Copy the prefix if those bytes might be edited. Test both a full backing array and a slice with spare capacity.

@@ -25,3 +25,11 @@ Use these original lessons to review systems as combinations of policy, people, 
 
 - [Author’s edition and chapter navigation](https://www.cl.cam.ac.uk/archive/rja14/book.html)
 - [Wiley edition and detailed third-edition contents](https://www.oreilly.com/library/view/security-engineering-3rd/9781119642787/navigation.xhtml)
+
+## Practice lab — Measure the cost of false alarms
+
+Among 10,000 monitored events, ten are genuine incidents. A detector catches nine and incorrectly flags one percent of ordinary events. Estimate the review queue.
+
+### Worked solution
+
+Expect about 100 false alarms and nine true alarms. Roughly eight percent of reviews uncover incidents. Compare review time with the cost of missed events before raising thresholds. Evaluate separately by event source because a change in prevalence alters precision even if detector behavior is unchanged.

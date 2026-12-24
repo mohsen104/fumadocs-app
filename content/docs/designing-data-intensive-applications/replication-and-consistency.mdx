@@ -54,6 +54,33 @@ Write a timeline with a commit, a delayed replica, a failover, and a duplicate r
 
 Identify an allowed stale read and an invalid double assignment. Explain how your chosen guarantee behaves during failover and which operations clients can retry.
 
+## Reproduce write skew with two snapshots
+
+Two dispatchers must keep at least one driver available. Each transaction reads two available drivers and removes a different one. A database that checks only overlapping writes can accept both. The invariant spans rows, so a unique key on each driver cannot enforce it. Run this schedule in Python. The shared revision below models an atomic compare-and-set on the roster. A real system must check the revision and change membership in the same transaction.
+
+```python
+def schedule(guard):
+    live = {"Ana", "Bo"}
+    revision = 0
+    reads = [(name, live.copy(), revision) for name in sorted(live)]
+    for name, view, seen in reads:
+        if len(view) > 1:
+            if guard and seen != revision:
+                continue
+            live.remove(name)
+            revision += 1
+    return live
+
+assert schedule(False) == set()
+assert schedule(True) == {"Bo"}
+```
+
+### Read the result
+
+Retry the rejected operation from a fresh snapshot. It sees one driver and declines the removal. A blind retry of the old write would still break the rule. A single global revision also serializes unrelated cities. Partition the guard by city only if each invariant is local to that city. For a cross-city minimum use a wider transaction boundary or a coordinated reservation scheme.
+
+[Further reading](https://www.postgresql.org/docs/current/transaction-iso.html)
+
 ## Sources
 
 - [Official chapter inventory](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/)

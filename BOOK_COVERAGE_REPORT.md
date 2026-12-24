@@ -1,5 +1,40 @@
 # Book coverage report
 
+## Current scope and practical checks
+
+The catalogue contains 26 books. All 26 introductions now include an original problem and worked solution. The percentages below describe an earlier review of 25 titles. They are rubric scores, not fractions of full text or independent certification of 75% mastery. These additions do not automatically change any score.
+
+### Build a Large Language Model (From Scratch), first edition
+
+[Publisher](https://www.manning.com/books/build-a-large-language-model-from-scratch) · [Author repository](https://github.com/rasbt/LLMs-from-scratch) · [Executable lab](examples/mini_gpt.py)
+
+| Chapter | Local evidence | Check |
+| --- | --- | --- |
+| 1 | [Predict a distribution before writing a model](content/docs/build-a-large-language-model/llm-foundations.mdx) | Round-trip IDs and uniform baseline |
+| 2 | [Split first and shift once](content/docs/build-a-large-language-model/text-and-tokens.mdx) | Shifted labels and window dimensions |
+| 3 | [Read a single attention row](content/docs/build-a-large-language-model/attention.mdx) | Causal mask tested in step 4 |
+| 4 | [Trace the residual stream](content/docs/build-a-large-language-model/gpt-architecture.mdx) | Prefix invariance and logits shape |
+| 5 | [Separate optimization from decoding](content/docs/build-a-large-language-model/pretraining.mdx) | Validation loss decreases and top-1 agrees with greedy |
+| 6 | [Measure a frozen representation](content/docs/build-a-large-language-model/classification.mdx) | Frozen probe on four held-out words |
+| 7 | [Count the supervised positions](content/docs/build-a-large-language-model/instruction-tuning.mdx) | Answer-only labels and three unseen prompts |
+| Integration | [Prove the checkpoint is usable](content/docs/build-a-large-language-model/implementation-lab.mdx) | Weight reload and single-batch overfit |
+
+All seven main chapters have topical evidence. Depth remains unscored. The exercise uses characters, a small periodic dataset and random initialization. Production tokenizers, external GPT weight conversion, full dataset evaluation and a complete LoRA implementation remain outside the lab. Appendix material is supplementary.
+
+### Additional runnable exercises
+
+- [Reproduce write skew with two snapshots](content/docs/designing-data-intensive-applications/replication-and-consistency.mdx)
+- [Replay a late event and a delayed label](content/docs/designing-machine-learning-systems/temporal-data-and-labels.mdx)
+- [Distinguish a retrieval failure from a ranking failure](content/docs/hands-on-large-language-models/embeddings-and-search.mdx)
+- [Recover after a successful action loses its reply](content/docs/agentic-design-patterns/approval-and-recovery.mdx)
+- [Diagnose three similar probe failures](content/docs/kubernetes-up-and-running/workloads-and-probes.mdx)
+
+These are local simulations. No live cluster, payment system or distributed database is required.
+
+The historical table contains 502 scored units. Recomputing the weighted averages reproduces all 25 displayed totals to one decimal place. The 685 local lesson references resolve. This checks arithmetic and paths only. Additional design rehearsals cover managed agent sessions, independent authorization, continuity and telemetry minimization. No historical scores were raised.
+
+## Historical assessment of 25 books
+
 Baseline snapshot: GitHub main at `605cf909f2abdccfbad0c160c753ae8423ee08ec`.
 
 ## Scoring

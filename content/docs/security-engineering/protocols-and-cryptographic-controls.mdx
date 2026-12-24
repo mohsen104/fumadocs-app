@@ -50,3 +50,17 @@ Suppose an application generates a signed artifact whose recipient may need to v
 - [Ross Anderson’s third-edition chapter listing](https://www.cl.cam.ac.uk/archive/rja14/book.html)
 - [TLS 1.3 specification](https://www.rfc-editor.org/rfc/rfc8446)
 - [NIST key management recommendations](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)
+
+## Keep sensitive data out of telemetry
+
+A billing API encrypts transport but its diagnostics record complete request URLs. A query contains a customer email. The logging pipeline now holds another copy of personal data with different readers, backups and retention. Start by drawing the application, collector, export queue and external dashboard as separate data stores.
+
+Build an event from approved fields such as route template, response class and duration bucket. Avoid copying a raw request and deleting known secrets afterward. A new parameter could otherwise become visible without review. Keep debugging exports separate from ordinary service access and set a short retention period.
+
+### Verify with a synthetic marker
+
+Send a fixture containing a unique dummy value in a query, header and validation error. Exercise success, failure and retry paths. Inspect the captured test exports, exception messages and queued records. Expect the marker to be absent but the route template and response class to remain. Repeat with the collector offline because fallback logging often uses another formatter.
+
+**Interpretation.** If the dashboard hides the marker but the queued payload retains it, disclosure is still possible. Remove the field before export and verify deletion behavior for retained copies. Document which operational questions the remaining fields can answer.
+
+[OpenTelemetry guidance on sensitive data](https://opentelemetry.io/docs/security/handling-sensitive-data/)

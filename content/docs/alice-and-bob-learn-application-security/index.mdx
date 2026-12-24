@@ -24,3 +24,11 @@ Use a synthetic web application with an API, a report worker and one managed dep
 
 - [Wiley first edition, detailed table of contents](https://www.wiley-vch.de/en?isbn=9781119687351&option=com_eshop&view=product)
 - [OWASP Application Security Verification Standard](https://asvs.owasp.org/)
+
+## Practice lab — Write a release acceptance test
+
+A customer can download invoices. Define checks for ownership, revoked membership and support access without using real customer data.
+
+### Worked solution
+
+Create two synthetic tenants and separate users. Assert the owner can download their fixture, the second tenant receives no document and revoked membership takes effect within the stated bound. Support access needs explicit scope and expiry. Check that logs record the decision and omit invoice content. Treat stale cached permissions as a separate test.

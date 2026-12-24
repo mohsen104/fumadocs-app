@@ -123,3 +123,11 @@ Work through the new chapter exercises using a local Go toolchain. The language 
 - [Official first-edition contents, code, and errata](https://www.gopl.io/).
 - [Publisher’s expanded contents](https://www.informit.com/store/go-programming-language-9780134190440).
 - [Go language specification](https://go.dev/ref/spec).
+
+## Practice lab — Stop a blocked producer
+
+A Go search returns the first matching result from eight workers. The other seven may be sending on an unbuffered channel. Who releases them?
+
+### Worked solution
+
+Cancel a shared context on return. Each worker selects between sending and cancellation, and passes the context into blocking I/O. A coordinator waits for workers before closing results. Test immediate success, no matches and cancellation during I/O. Use a completion signal for each worker so the test detects leaks even when the response arrives quickly.

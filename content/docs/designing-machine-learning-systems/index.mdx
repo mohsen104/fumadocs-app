@@ -23,3 +23,11 @@ These lessons use original scenarios and exercises to teach the source book’s 
 
 - [Publisher table of contents](https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/)
 - [Author companion](https://github.com/chiphuyen/dmls-book)
+
+## Practice lab — Size a rollout
+
+A binary error rate is near ten percent. Estimate the sample size for a single proportion with a 95 percent margin of about one percentage point.
+
+### Worked solution
+
+Using the normal approximation gives 1.96 squared times 0.1 times 0.9 divided by 0.01 squared, or 3,458 independent observations rounded up. Repeated events from one user reduce effective sample size. A two-arm improvement test needs a separate power calculation. Split by user and check delayed labels before calling a winner.

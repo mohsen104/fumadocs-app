@@ -7,6 +7,12 @@ description: "Build and train a GPT-style language model with PyTorch, from toke
 
 Review Python, basic linear algebra, probability, and PyTorch tensors and gradients. Use small models and synthetic data before running expensive experiments.
 
+## Run the project
+
+[Complete Python script](https://github.com/mohsen104/fumadocs-app/blob/main/examples/mini_gpt.py) · [PyTorch installation](https://pytorch.org/get-started/locally/)
+
+Use a fresh Python environment with CPU PyTorch. From the repository root run `python examples/mini_gpt.py`. No dataset, API key or GPU is needed. Alternatively, run the numbered Python sections in order in one notebook. The five-character alphabet makes every training target inspectable. The project tests implementation mechanics on synthetic data.
+
 ## Reading path
 
 These original study notes and exercises follow the major topics of Sebastian Raschka's 2024 book. They are a companion to the book, not a reproduction or a complete substitute for it.
@@ -24,3 +30,11 @@ These original study notes and exercises follow the major topics of Sebastian Ra
 
 - [Publisher](https://www.manning.com/books/build-a-large-language-model-from-scratch/)
 - [Author companion code](https://github.com/rasbt/LLMs-from-scratch)
+
+## Practice lab — Explain the gap between a demo and a model evaluation
+
+A tiny decoder predicts every next symbol of abc correctly. Which single experiment would expose a memorized local transition?
+
+### Worked solution
+
+Create two streams where the same final token needs different successors depending on an earlier marker. Balance both outcomes. Compare the decoder with a one-token lookup and mask the marker at evaluation. If performance falls to the lookup baseline, the marker was useful. Keep the new test separate from the periodic smoke test.

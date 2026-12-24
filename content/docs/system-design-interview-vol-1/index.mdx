@@ -36,3 +36,11 @@ This study path groups selected concepts from the verified edition around origin
 - [HTTP semantics](https://www.ietf.org/rfc/rfc9110.html)
 - [Redis throughput and rate limits](https://redis.io/learn/howtos/ratelimiting/)
 - [Memcached design overview](https://docs.memcached.org/)
+
+## Practice lab — Size a hot key
+
+A cache serves 100,000 reads per second. One key receives 30 percent. Ten evenly sized shards each sustain 15,000 reads per second. Does adding shards solve the bottleneck?
+
+### Worked solution
+
+The hot key alone exceeds one shard’s capacity. With uniform background traffic its shard sees roughly 37,000 reads per second. Spread popular reads across replicas or use a short local cache. Test synchronized expiry with request coalescing. Track origin requests per miss burst and the maximum tolerated staleness.

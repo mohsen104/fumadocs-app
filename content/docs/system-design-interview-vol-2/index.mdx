@@ -37,3 +37,11 @@ This study path groups selected concepts from the verified edition around origin
 - [OpenTelemetry metrics data model](https://opentelemetry.io/docs/specs/otel/metrics/data-model/)
 - [AWS S3 multipart upload](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html)
 - [Apache Kafka documentation](https://kafka.apache.org/documentation/)
+
+## Practice lab — Reconcile an ambiguous transfer
+
+A wallet sends 40 units and the caller times out. The sender shows a debit but the receiver UI has no credit. Decide whether to retry.
+
+### Worked solution
+
+Look up the original transfer ID in the authoritative journal. A balanced debit and credit with a lagging projection calls for rebuilding the view. A pending transfer requires reconciliation. Retry only under the original identity with deduplication. Test duplicate deliveries and assert the sum across both accounts stays constant after settlement.

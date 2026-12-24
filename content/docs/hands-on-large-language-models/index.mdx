@@ -23,3 +23,11 @@ These lessons use original scenarios and exercises to teach the source book’s 
 
 - [Publisher table of contents](https://www.oreilly.com/library/view/hands-on-large-language/9781098150952/)
 - [Author companion](https://github.com/HandsOnLLM/Hands-On-Large-Language-Models)
+
+## Practice lab — Test a multimodal shortcut
+
+A classifier labels damaged parcels using photographs and captions. Nearly all positive examples include the word broken. Design a test that reveals reliance on text.
+
+### Worked solution
+
+Compare image only, caption only and paired inputs on unseen shipments. Swap captions between matched photographs while keeping visual damage labels fixed. A prediction that follows the swapped caption suggests a shortcut. Inspect ambiguous photos manually and measure recall on damaged parcels with neutral captions before changing the training mix.

@@ -52,3 +52,19 @@ In a controlled rehearsal, three synthetic reports arrive from independent measu
 - [Ross Anderson’s third-edition chapter listing](https://www.cl.cam.ac.uk/archive/rja14/book.html)
 - [NIST security and privacy controls, including physical and environmental protection](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)
 - [NIST systems security engineering guidance](https://csrc.nist.gov/pubs/sp/800/160/v1/r1/final)
+
+## Separate initiation, authorization and recovery
+
+A hospital equipment desk releases reserve devices during outages. One operator requests five devices for ward A. A second operator approves the request. A third person later changes the destination to ward B. Does the earlier approval still hold?
+
+Approval must identify a specific action, quantity, destination, time window and revision. A material edit returns the request to review. Compare human identities as well as account IDs. Two roles assigned to the same person cannot supply independent judgment. Record the approving identity and the inventory change together so a reviewer can reconstruct the decision.
+
+### Rehearse a communications outage
+
+The primary inventory service becomes unavailable. The shift lead follows a preapproved fallback roster, verifies the destination through an independent directory and records a numbered paper issue slip. A second authorized person checks quantities. Specify which emergency actions may proceed with one person, their limits, the expiration time and the required retrospective review.
+
+When service returns, reconcile by slip ID before importing totals. If paper slip 42 records five devices and a delayed digital record references the same slip, count one release. If quantities conflict, quarantine the discrepancy for review rather than silently choosing the newest record.
+
+**Exercise.** Start with 20 devices. Slip 42 releases five, its duplicate arrives online, and slip 43 returns two. The reconciled stock is 17. A result of 12 indicates a duplicated release. Record time to restore service and time to reconcile inventory separately.
+
+[Further study on separation of duties and contingency planning](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final)

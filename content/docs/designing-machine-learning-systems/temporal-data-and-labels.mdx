@@ -44,6 +44,34 @@ For a January 10 prediction, an inspection event occurred January 9, arrived Jan
 
 Exclude the inspection event as a feature because it was not yet available on January 10. The January 15 ticket is an eligible positive after the seven-day label window closes. Fit preprocessing on the January training split only, freeze it, and apply the same transformation to February. Keep duplicated vehicles in a group-aware temporal split if the intended deployment is on unseen vehicles.
 
+## Replay a late event and a delayed label
+
+A purchase happened at minute 8 but arrived at minute 13. A score produced at minute 10 cannot use it. Store both clocks. Separately, a negative label requires a complete observation horizon. A score made too recently is unresolved even when no purchase is recorded.
+
+```python
+events = [(3, 4, 10), (8, 13, 90), (14, 14, 20)]
+def feature(t, known):
+    return sum(value for happened, arrived, value in events
+               if happened <= t and arrived <= known)
+
+def label(t, cutoff, conversions, horizon=5):
+    if cutoff < t + horizon:
+        return None
+    return int(any(t < c <= t + horizon for c in conversions))
+
+assert feature(10, 10) == 10
+assert feature(10, 20) == 100
+assert label(10, 14, []) is None
+assert label(10, 15, [15]) == 1
+assert label(10, 15, [16]) == 0
+```
+
+### Read the result
+
+Rebuilding yesterday with today's warehouse adds 90 to a feature the online model never saw. Materialize features at their decision and knowledge cutoffs, then wait for labels. Here conversion reporting is assumed instantaneous. With a two-minute maximum reporting delay, move the safe cutoff to minute 17. Compare online and replayed values by request ID before retraining. A random split preserves this leak in both sets.
+
+[Further reading](https://github.com/chiphuyen/dmls-book)
+
 ## Sources
 
 - [Publisher chapter outline](https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/)

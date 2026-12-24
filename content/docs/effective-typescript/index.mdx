@@ -104,3 +104,11 @@ greet(admin);
 ## Summary
 
 Effective TypeScript is a playbook of concrete habits. Use this handbook chapter by chapter to deepen how you model values, trust inference, contain unsoundness, and migrate with intent — so TypeScript becomes a design tool, not just a linter with types.
+
+## Practice lab — Test the exported declaration
+
+A library changes a parameter from a mutable string array to a readonly array. It also makes the returned array readonly. Which edit breaks an existing caller that pushes into the result?
+
+### Worked solution
+
+The wider input accepts mutable callers. The readonly output removes their mutation permission. Build declarations, install the packed artifact into a clean consumer and type-check both a readonly input and a mutation of the result. If callers need ownership, return a fresh mutable copy. Readonly alone gives no runtime freeze.

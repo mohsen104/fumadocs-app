@@ -21,3 +21,11 @@ These lessons use original scenarios and exercises to teach the source book’s 
 
 - [Publisher table of contents](https://www.oreilly.com/library/view/ai-engineering/9781098166298/)
 - [Author companion](https://github.com/chiphuyen/aie-book)
+
+## Practice lab — Evaluate a cheaper model
+
+A small model costs $0.002 per request and escalates 20 percent to a $0.02 model. Compare 10,000 requests with sending everything to the larger model.
+
+### Worked solution
+
+The small pass costs $20 and escalation costs $40 for a total of $60 versus $200. Replay identical examples and compare missed escalations by severity. If the fallback is sequential, measure tail latency separately. Reject the cheaper configuration if it misses a critical case even when average quality improves.

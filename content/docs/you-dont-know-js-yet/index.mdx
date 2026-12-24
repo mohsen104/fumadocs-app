@@ -119,3 +119,11 @@ Even tiny examples encode the pillars this series teaches.
 ## Summary
 
 *You Don’t Know JS Yet* is not a put-down — it is an invitation. This handbook follows the available second-edition volumes and drafts so you can reason about JavaScript with confidence: first the map, then scope and closures, then objects and classes, then types and coercion.
+
+## Practice lab — Compare JavaScript realms
+
+A same-origin iframe returns an array. The parent checks it with instanceof Array and rejects it. Explain why and write a safer boundary check.
+
+### Worked solution
+
+The frame has a different Array constructor and prototype. Use Array.isArray for the brand, then validate each element separately. Test a local array, a frame array and an object with a numeric length. Passing the brand check alone says nothing about element shape or whether the caller may mutate the value.

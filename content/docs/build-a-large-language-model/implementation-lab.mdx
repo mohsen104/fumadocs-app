@@ -17,6 +17,33 @@ Build a small reproducible PyTorch project with modules for dataset preparation,
 
 Explain which components are specific to the educational GPT architecture and which are reusable. Record runtime, hardware, context size, parameter count and known limitations. Review the author's companion notebooks for deeper implementation and appendix material, including PyTorch fundamentals, training details, and low-rank adaptation.
 
+## CPU lab 8 — Prove the checkpoint is usable
+
+Load into a newly initialized model and compare complete logits before comparing generated strings. Different distributions can have the same maximum. The buffer stores weights and registered masks. The architecture and alphabet come from the running script. For a portable artifact also store the ordered alphabet, context length, layer count, dimensions and preprocessing version. To resume training include optimizer and random generator states.
+
+Run after the earlier lab sections in the same session. [Complete Python script](https://github.com/mohsen104/fumadocs-app/blob/main/examples/mini_gpt.py).
+
+```python
+from io import BytesIO
+
+buf = BytesIO()
+torch.save(model.state_dict(), buf)
+buf.seek(0)
+restored = GPT()
+restored.load_state_dict(torch.load(buf, weights_only=True))
+restored.eval()
+torch.testing.assert_close(model(vx), restored(vx))
+assert generate(model, "ab", 16) == generate(restored, "ab", 16)
+tiny = GPT()
+fit(tiny, x[:1], y[:1], 80)
+assert loss(tiny, x[:1], y[:1]).item() < 0.1
+print("round trip and tiny batch passed")
+```
+
+### Interpret the result
+
+Diagnose a failed run in order. If a single batch cannot overfit, inspect the target shift and gradients. If the prefix test fails, inspect the mask axes. If reload changes outputs, check model configuration and evaluation mode. If those pass but a new corpus fails, compare its distribution with the training data. Record the seed, losses, correct counts and one failed prediction before increasing capacity.
+
 ## Sources
 
 - [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)

@@ -124,3 +124,11 @@ function formatStatement(order: Order, total: number): string {
 ## Summary
 
 Refactoring is how professionals keep software soft. Use this handbook for principles, smells, testing discipline, and a TypeScript-flavored catalog so every change can leave the design healthier than before.
+
+## Practice lab — Preserve the rounding boundary
+
+Two line items cost five cents each. A ten percent fee rounds half up to whole cents. Can a refactor move the rounding operation outside the loop?
+
+### Worked solution
+
+Per-line rounding produces two cents. Invoice rounding produces one. Freeze the existing contract with a test before extracting the fee function. Keep amounts in integer minor units and define ties explicitly. If finance wants invoice rounding, ship that behavior change separately with migration examples.

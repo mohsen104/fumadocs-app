@@ -128,3 +128,11 @@ In production teams, clean code shows up as:
 ## Summary
 
 This handbook is a working map of Clean Code’s ideas for modern TypeScript teams. Read chapters in order once, then return to specific chapters when a PR or refactor exposes a weakness. Craftsmanship is a daily practice — start small, stay consistent, leave every file better than you found it.
+
+## Practice lab — Publish a consistent snapshot
+
+A Java worker sets a price and a ready flag in separate ordinary fields. Can a reader rely on seeing the price once it sees the flag? Design a minimal publication rule and a regression check.
+
+### Worked solution
+
+Publish one immutable quote through a volatile reference after construction. Read the reference once per operation. Two separate reads could combine different versions. Run concurrent writers producing pairs of price and version with a fixed relationship and assert the relationship for every observed pair. Stress tests can reveal failures. The visibility guarantee comes from the publication rule.

@@ -24,3 +24,11 @@ The lessons pair the topics of the third edition, 2022 with original engineering
 ## Source
 
 [Book edition and scope](https://www.oreilly.com/library/view/kubernetes-up-and/9781098110192/)
+
+## Practice lab — Calculate surge capacity
+
+Six replicas each request 500 millicores. A rollout permits two extra pods and zero unavailable pods. The cluster has 600 millicores free. Will the rollout necessarily stall?
+
+### Worked solution
+
+Only one extra pod fits initially. If it becomes ready, one old pod can retire and free capacity for the next. If the new pod never becomes ready, progress stops. Check scheduling events before blaming probes. Include termination delays, memory requests and placement constraints in the next rehearsal.

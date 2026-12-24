@@ -36,3 +36,11 @@ This study path groups selected concepts from the verified edition around origin
 - [AWS saga implementation guidance](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga.html)
 - [AWS transactional outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)
 - [Zhamak Dehghani on data mesh](https://martinfowler.com/articles/data-mesh-principles.html)
+
+## Practice lab — Price a service boundary
+
+A checkout path makes four sequential network calls taking 35 ms each in a measured trace. Two checks are independent. Compare parallelization with merging services.
+
+### Worked solution
+
+The measured path spends 140 ms in calls. Overlapping two equal checks saves about 35 ms before coordination overhead. Merging may remove network hops but couples releases and ownership. Trace real requests under partial failure. Individual p99 values cannot simply be added to infer end-to-end p99.

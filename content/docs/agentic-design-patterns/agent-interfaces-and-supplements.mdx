@@ -27,3 +27,19 @@ The required capabilities are read-only authorized policy access, typed draft ou
 
 - [Publisher chapter outline](https://link.springer.com/book/10.1007/978-3-032-01402-3?page=2)
 - [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)
+
+## Rehearse a managed runtime migration
+
+A support assistant runs locally with an in-memory conversation list. A managed runtime may distribute two turns across different instances. Treat the runtime, session store, long-term memory and tool identity as separate responsibilities. An authenticated user supplies a request, while the application derives tenant membership from the authenticated session. Never let a generated tool argument select the tenant.
+
+### Walk through a staging release
+
+1. Package a versioned handler with a read-only mock inventory tool. Record the model configuration and prompt revision alongside the release.
+2. Give the runtime a dedicated identity. Grant only the reads needed by the mock service. Separate deployment permissions from execution permissions.
+3. Create two test sessions under distinct synthetic users. Save a preference in the first. Route its next turn through a fresh handler and confirm the preference survives. Ask the second user for the same preference and expect no value.
+4. Force a tool timeout in the fixture. Verify that the trace records a correlation ID, elapsed time and bounded retry count without storing the raw customer message.
+5. Compare a staged revision with the previous one using the same scripted requests. Roll back routing if a session crosses users, even if average latency improves.
+
+**Check your design.** After rollback, old workers fail to parse a newly persisted session. Routing alone cannot undo a data migration. Keep a version field, test both readers against fixtures and delay incompatible writes until the rollback window closes.
+
+Use the [managed runtime documentation](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview) to map these responsibilities to a provider. This is a design rehearsal with mock data.

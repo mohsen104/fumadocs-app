@@ -11,6 +11,28 @@ For a context of four tokens, take five consecutive IDs and shift the targets by
 
 Use IDs 10, 20, 30, 40, 50, 60 with context length four and stride one. The first input is 10, 20, 30, 40 and its target is 20, 30, 40, 50. Construct the next pair and verify equal input and target lengths. With a vocabulary of 1000 and dimension 64, calculate 64,000 token-embedding parameters, excluding positions.
 
+## CPU lab 2 — Split first and shift once
+
+A length-nine slice supplies eight questions. For abcabcabc the first input is a and its target is b. The final input is b and its target is c. A stride of one yields 36 minus 9 plus 1 windows. The views overlap, so mutating a row in place could also change its neighbors.
+
+Run after the earlier lab sections in the same session. [Complete Python script](https://github.com/mohsen104/fumadocs-app/blob/main/examples/mini_gpt.py).
+
+```python
+def windows(s):
+    rows = encode(s).unfold(0, T + 1, 1)
+    return rows[:, :-1], rows[:, 1:]
+
+x, y = windows("abc" * 12)
+vx, vy = windows("bcabcabcabca")
+assert x.shape == (28, 8)
+assert torch.equal(x[:, 1:], y[:, :-1])
+print(decode(x[0]), decode(y[0]))
+```
+
+### Interpret the result
+
+Set stride to three. Ten windows remain, all starting at a. The model now sees fewer starting phases. The validation string here deliberately repeats the same rule and even shares substrings. This is a wiring test. For a generalization claim split independent documents before making windows, remove near duplicates and keep a final test set untouched.
+
 ## Sources
 
 - [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)

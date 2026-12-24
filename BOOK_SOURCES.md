@@ -294,3 +294,9 @@ Publisher and author resources identify the intended work and baseline scope. Ot
 - [NIST Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final)
 
 **Verification limits** The first edition's nineteen chapters were cross-checked against the author and Wiley. Its appendices, source case studies, and separate modern LLM supplements fall outside the chapter denominator. Modern practice is independently attributed.
+
+## Build a Large Language Model (From Scratch)
+
+- [Manning, first edition and contents](https://www.manning.com/books/build-a-large-language-model-from-scratch)
+- [Sebastian Raschka’s chapter notebooks](https://github.com/rasbt/LLMs-from-scratch)
+- [PyTorch cross entropy and ignored labels](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html)
