@@ -1,0 +1,23 @@
+---
+title: "End-to-end implementation lab"
+description: "Integrate the concepts and verify model behavior."
+---
+
+Build a small reproducible PyTorch project with modules for dataset preparation, causal attention, decoder blocks, training, generation and adaptation. Keep configurations separate from checkpoints. Begin with a CPU-friendly toy corpus and scale only after correctness checks pass.
+
+## Acceptance checks
+
+- Token windows align with shifted targets and validation data is separate.
+- Attention cannot leak future tokens and logits have the expected shape.
+- The model can overfit a tiny batch, then train on a larger split with validation monitoring.
+- A saved checkpoint reproduces greedy outputs when reloaded in evaluation mode.
+- Classification and instruction experiments report held-out results rather than training examples alone.
+
+## Reflection
+
+Explain which components are specific to the educational GPT architecture and which are reusable. Record runtime, hardware, context size, parameter count and known limitations. Review the author's companion notebooks for deeper implementation and appendix material, including PyTorch fundamentals, training details, and low-rank adaptation.
+
+## Sources
+
+- [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)
+- [Author companion code](https://github.com/rasbt/LLMs-from-scratch)

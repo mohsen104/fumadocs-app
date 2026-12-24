@@ -1,0 +1,17 @@
+---
+title: "Instruction tuning and efficient adaptation"
+description: "Train on instruction-response pairs and evaluate behavior."
+---
+
+Instruction tuning teaches a pretrained model to produce responses conditioned on formatted tasks. Convert examples into token sequences, pad batches, and exclude padding from loss. Optionally mask prompt tokens when optimizing response-only behavior; document that choice. Keep training and evaluation tasks separate.
+
+An adapter such as LoRA represents a weight update through a low-rank factorization while leaving the base weights fixed. This reduces trainable parameters but does not remove all activation memory costs. Evaluate the adapted model on unseen instructions, including ambiguous requests, and compare against the original checkpoint.
+
+## Exercise
+
+Prepare ten synthetic instruction-response records with consistent delimiters. Hold out two distinct tasks. Inspect the shifted targets and padding mask before training. Compare outputs for held-out tasks using a simple rubric for correctness, format and unsupported claims. Record the base model revision, adapter configuration and decoding settings.
+
+## Sources
+
+- [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)
+- [Author companion code](https://github.com/rasbt/LLMs-from-scratch)

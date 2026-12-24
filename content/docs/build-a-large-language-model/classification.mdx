@@ -1,0 +1,17 @@
+---
+title: "Adapt a decoder for classification"
+description: "Replace the language-model output with a task-specific classifier."
+---
+
+A pretrained decoder provides contextual hidden vectors. For classification, choose a representation of the sequence, for example the last valid token, and project it to class logits. Padding must not accidentally become the selected representation. Freeze the backbone for a baseline, then selectively unfreeze layers if validation evidence supports it.
+
+Use cross-entropy over class labels rather than next-token targets. Accuracy alone can hide failure on minority classes, so record precision, recall and a confusion matrix. Keep repeated or near-duplicate records within the same split.
+
+## Exercise
+
+Create synthetic support messages labeled billing or technical. Compare a frozen decoder with a trainable classification head against partial fine-tuning. Use a held-out test set only after selecting the configuration. Inspect errors involving ambiguous messages and document how padding and sequence length are handled.
+
+## Sources
+
+- [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)
+- [Author companion code](https://github.com/rasbt/LLMs-from-scratch)

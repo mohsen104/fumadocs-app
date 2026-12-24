@@ -8,7 +8,7 @@ export function BookCover({ book, eager = false }: {
 }) {
   return (
     <Image
-      src={`/covers/${book.slug}.webp`}
+      src={book.slug === "build-a-large-language-model" ? "/covers/build-a-large-language-model.svg" : `/covers/${book.slug}.webp`}
       alt={eager ? `Cover of ${book.title}` : ''}
       width={120}
       height={180}

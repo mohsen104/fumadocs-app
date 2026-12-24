@@ -1,0 +1,17 @@
+---
+title: "Pretraining, evaluation, and decoding"
+description: "Train a small model and measure generalization."
+---
+
+Cross-entropy compares vocabulary logits with target IDs. Average over valid positions; perplexity is the exponential of average negative log likelihood. Keep validation examples separate and evaluate without gradient tracking. Training uses backpropagation, optimizer updates, and periodic checkpoints. A decreasing training loss without improving validation loss may indicate overfitting.
+
+Greedy decoding selects the largest logit. Temperature rescales logits before sampling; top-k restricts candidates to the highest-scoring tokens. Neither guarantees factual correctness. Save weights and configuration, and save optimizer state when resuming training. When importing compatible pretrained weights, verify tensor shapes, orientation, vocabulary and architecture.
+
+## Exercise
+
+Train a tiny decoder on a synthetic corpus, record train and validation loss every fixed number of updates, and compare generation before and after training. A mean loss of 2 gives perplexity about 7.39. Compare greedy output with temperature 0.7 and top-k 10 using a fixed seed; record the sampling configuration.
+
+## Sources
+
+- [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)
+- [Author companion code](https://github.com/rasbt/LLMs-from-scratch)

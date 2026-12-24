@@ -1,0 +1,15 @@
+{
+  "title": "Build a Large Language Model (From Scratch)",
+  "defaultOpen": false,
+  "pages": [
+    "index",
+    "llm-foundations",
+    "text-and-tokens",
+    "attention",
+    "gpt-architecture",
+    "pretraining",
+    "classification",
+    "instruction-tuning",
+    "implementation-lab"
+  ]
+}

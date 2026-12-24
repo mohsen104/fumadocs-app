@@ -1,0 +1,17 @@
+---
+title: "Assemble a GPT-style decoder"
+description: "Connect attention, normalization, feed-forward layers, and generation."
+---
+
+A decoder block combines causal attention and a position-wise feed-forward network with residual connections. Layer normalization controls activation scale; GELU supplies a nonlinear transformation. A pre-normalized design feeds normalized activations into each sublayer and adds the result to the residual stream.
+
+Stack blocks over token and position embeddings, then normalize and project each hidden state to vocabulary logits. For a batch of B sequences of length T and vocabulary size V, logits have shape B by T by V. Generation repeatedly selects a token from the last position, appends it, and respects the maximum context length.
+
+## Exercise
+
+Construct a tiny configuration with vocabulary 100, context 16, hidden dimension 32, four heads and two blocks. Verify the head dimension is eight. Check output shape for two sequences of length five. Test deterministic greedy generation in evaluation mode and check that gradients reach the embedding table during training.
+
+## Sources
+
+- [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)
+- [Author companion code](https://github.com/rasbt/LLMs-from-scratch)

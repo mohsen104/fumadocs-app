@@ -1,0 +1,17 @@
+---
+title: "Text, tokens, and embeddings"
+description: "Prepare next-token examples and position-aware representations."
+---
+
+A tokenizer maps strings to vocabulary IDs. Subword tokenizers can represent rare words as smaller units. Token IDs are categorical indices, not numerical measures of meaning. A trainable embedding table maps IDs to vectors; learned position embeddings distinguish the same token at different locations.
+
+For a context of four tokens, take five consecutive IDs and shift the targets by one. A dataset of sliding windows can use a configurable stride. Split the raw corpus before windowing to avoid leakage across training and validation. Batch tensors have shape B by T; embeddings add a hidden dimension D.
+
+## Exercise
+
+Use IDs 10, 20, 30, 40, 50, 60 with context length four and stride one. The first input is 10, 20, 30, 40 and its target is 20, 30, 40, 50. Construct the next pair and verify equal input and target lengths. With a vocabulary of 1000 and dimension 64, calculate 64,000 token-embedding parameters, excluding positions.
+
+## Sources
+
+- [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)
+- [Author companion code](https://github.com/rasbt/LLMs-from-scratch)

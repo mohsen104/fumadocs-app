@@ -1,0 +1,17 @@
+---
+title: "Causal self-attention"
+description: "Implement scaled attention and test masking."
+---
+
+Each position projects its hidden vector into query, key, and value vectors. Query-key dot products determine compatibility; divide by the square root of the head dimension to control score scale. Softmax normalizes the allowed scores into weights, and the weighted sum of values becomes the attention output.
+
+A causal mask excludes positions later than the query before softmax. Multi-head attention learns distinct projections, combines their outputs, and applies an output projection. Attention weights depend on the input; they are not permanent token associations.
+
+## Exercise
+
+For a sequence of three positions, the first can attend only to itself, the second to the first two, and the third to all three. Implement this mask with PyTorch and assert every row sums to one after softmax. Modify the last input token and verify earlier outputs remain unchanged in evaluation mode. Compare the quadratic score matrix size for context lengths 128 and 256.
+
+## Sources
+
+- [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)
+- [Author companion code](https://github.com/rasbt/LLMs-from-scratch)

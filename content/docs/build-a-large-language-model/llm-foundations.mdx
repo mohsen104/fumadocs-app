@@ -1,0 +1,17 @@
+---
+title: "Language model foundations"
+description: "Distinguish model architecture, training objectives, and deployment."
+---
+
+A decoder-only language model assigns probabilities to the next token given earlier tokens. During training, many positions can be evaluated together with a causal mask; during generation, newly sampled tokens become part of the next input. The model learns statistical regularities, not a guaranteed database of facts.
+
+Pretraining learns broad sequence patterns; supervised adaptation changes behavior for a particular task. Inference uses fixed weights. A small educational GPT model is valuable for inspecting each operation even though it cannot match the capabilities of a production-scale model.
+
+## Exercise
+
+Sketch the inputs and targets for the sequence A B C D. Predict B, C, and D from the respective prefixes. Explain why showing D to the prediction of B would invalidate the objective. Compare parameter count, context length, and training data as independent design choices.
+
+## Sources
+
+- [Publisher and chapter outline](https://www.manning.com/books/build-a-large-language-model-from-scratch/)
+- [Author companion code](https://github.com/rasbt/LLMs-from-scratch)
